@@ -145,6 +145,52 @@ void main() {
     expect(api.saves.single.password, 'long-enough-password');
   });
 
+  testWidgets('explains a failed worker start in readable copy', (
+    tester,
+  ) async {
+    final api = _FakeAutoBackupApi()
+      ..current = const AutoBackupSettings(
+        enabled: true,
+        folderSelected: true,
+        folderAvailable: true,
+        encrypt: false,
+        hasPassword: false,
+        lastResult: 'WORKER_FAILED',
+      );
+    await _pump(tester, api);
+
+    expect(
+      find.text(
+        'The last automatic backup failed: Clockrove could not start the '
+        'background backup service.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('WORKER_FAILED'), findsNothing);
+  });
+
+  testWidgets('keeps an unrecognized failure code for diagnostics', (
+    tester,
+  ) async {
+    final api = _FakeAutoBackupApi()
+      ..current = const AutoBackupSettings(
+        enabled: true,
+        folderSelected: true,
+        folderAvailable: true,
+        encrypt: false,
+        hasPassword: false,
+        lastResult: 'NEW_FAILURE',
+      );
+    await _pump(tester, api);
+
+    expect(
+      find.text(
+        'The last automatic backup failed: Unknown error (NEW_FAILURE).',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('runs now only after automatic backups are enabled', (
     tester,
   ) async {
