@@ -316,6 +316,42 @@ class _AutoBackupSettingsSectionState
     }
   }
 
+  /// Maps a stored worker result code to a localized explanation. Unknown
+  /// codes keep the raw code so support can identify new failure modes.
+  String _failureReason(String code) {
+    final reason = switch (code) {
+      'SETTINGS_UNAVAILABLE' => AppMessage.autoBackupFailureSettings,
+      'SETTINGS_CHANGED' => AppMessage.autoBackupFailureChanged,
+      'FOLDER_REQUIRED' ||
+      'FOLDER_UNAVAILABLE' ||
+      'FOLDER_PERMISSION' => AppMessage.autoBackupFailureFolder,
+      'PASSWORD_REQUIRED' => AppMessage.autoBackupFailurePassword,
+      'STORAGE_UNAVAILABLE' ||
+      'FOLDER_READ_FAILED' ||
+      'FOLDER_WRITE_FAILED' ||
+      'AUTO_BACKUP_UNAVAILABLE' => AppMessage.autoBackupFailureStorage,
+      'TIMEOUT' => AppMessage.autoBackupFailureTimeout,
+      'BUSY' => AppMessage.autoBackupFailureBusy,
+      'DISABLED' => AppMessage.autoBackupFailureDisabled,
+      'CANCELLED' ||
+      'CRYPTO_CLEANUP' => AppMessage.autoBackupFailureInterrupted,
+      'SIZE_MISMATCH' ||
+      'OFFSET_MISMATCH' ||
+      'NO_RUN' ||
+      'FORMAT' ||
+      'STATE' ||
+      'INVALID_ARGUMENT' => AppMessage.autoBackupFailureData,
+      'WORKER_FAILED' ||
+      'ENGINE_UNAVAILABLE' ||
+      'PLATFORM' ||
+      'FAILED' => AppMessage.autoBackupFailureService,
+      _ => AppMessage.autoBackupFailureUnknown,
+    };
+    return reason == AppMessage.autoBackupFailureUnknown
+        ? reason.format(context, {'code': code})
+        : reason.of(context);
+  }
+
   AppMessage _messageFor(String code) => switch (code) {
     'FOLDER_REQUIRED' => AppMessage.autoBackupFolderRequired,
     'FOLDER_UNAVAILABLE' => AppMessage.autoBackupFolderUnavailable,
@@ -516,8 +552,9 @@ class _AutoBackupSettingsSectionState
         if (settings.lastResult != null && settings.lastResult != 'SUCCESS')
           Text(
             AppMessage.autoBackupLastFailed.format(context, {
-              'code': settings.lastResult!,
+              'reason': _failureReason(settings.lastResult!),
             }),
+            key: const ValueKey('auto-backup-last-failed'),
             style: TextStyle(color: colors.error),
           ),
         if (settings.lastFileName != null)

@@ -12,6 +12,18 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
+internal class AutoBackupWorkerStartFailure(
+    val code: String,
+    cause: Throwable,
+) : Exception(cause)
+
+/**
+ * Bounded, user-facing codes for failures before Dart can report its own code.
+ * The Flutter surface maps these to localized explanations.
+ */
+internal fun headlessFailureCode(failure: Throwable): String =
+    (failure as? AutoBackupWorkerStartFailure)?.code ?: "WORKER_FAILED"
+
 /** Runs even when Clockrove has no Activity, using a short-lived headless engine. */
 class AutoBackupWorker(
     appContext: Context,
@@ -36,8 +48,8 @@ class AutoBackupWorker(
         }
         val outcome = try {
             runHeadlessBackup()
-        } catch (_: Exception) {
-            recordFailure(store, "WORKER_FAILED")
+        } catch (failure: Exception) {
+            recordFailure(store, headlessFailureCode(failure))
             return retryOrFail()
         }
         return when {
@@ -54,11 +66,21 @@ class AutoBackupWorker(
     private fun runHeadlessBackup(): AutoBackupWorkerBridge.Outcome? {
         // FlutterEngine's platform task runner is the Android main thread.
         // Build and destroy it there, then wait on WorkManager's worker thread.
-        val session = onMainThread { createHeadlessSession() }
+        val session = try {
+            onMainThread { createHeadlessSession() }
+        } catch (failure: Exception) {
+            throw AutoBackupWorkerStartFailure("ENGINE_UNAVAILABLE", failure)
+        }
         return try {
             session.bridge.await(DART_TIMEOUT_MILLIS)
         } finally {
-            onMainThread { session.close() }
+            // A completed backup must not be reported as failed just because
+            // the headless engine could not be torn down cleanly.
+            try {
+                onMainThread { session.close() }
+            } catch (_: Exception) {
+                // The worker host also cleans up on detach.
+            }
         }
     }
 
