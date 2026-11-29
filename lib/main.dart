@@ -42,6 +42,24 @@ void main() {
 @pragma('vm:entry-point')
 Future<void> autoBackupMain() => runAutoBackup();
 
+/// Keeps every route, dialog, and sheet inside the screen area that Android
+/// does not cover with its system bars.
+///
+/// Android 15 and newer draw apps edge to edge for a target SDK of 35 or
+/// higher, so a screen that does not reserve the insets places its bottom
+/// controls under the back/home/menu bar. Reserving them once at the navigator
+/// covers screens added later and is harmless where a screen already uses
+/// [SafeArea], because the inner one then sees no remaining inset. The top
+/// inset stays with each screen's app bar, which already draws behind it.
+class SystemBarSafeArea extends StatelessWidget {
+  const SystemBarSafeArea({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(top: false, child: child);
+}
+
 class ClockroveApp extends ConsumerWidget {
   const ClockroveApp({super.key});
 
@@ -56,6 +74,7 @@ class ClockroveApp extends ConsumerWidget {
       ...GlobalMaterialLocalizations.delegates,
     ],
     debugShowCheckedModeBanner: false,
+    builder: (context, child) => SystemBarSafeArea(child: child ?? const SizedBox.shrink()),
     onGenerateTitle: AppMessage.appName.of,
     theme: ClockroveTheme.light(),
     darkTheme: ClockroveTheme.dark(),
