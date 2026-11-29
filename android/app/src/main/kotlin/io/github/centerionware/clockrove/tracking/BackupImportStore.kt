@@ -514,8 +514,13 @@ internal class BackupImportStore(
             }
         } catch (failure: Failure) {
             throw failure
-        } catch (_: Exception) {
-            throw Failure("APPLY_FAILED", "The backup could not be applied atomically.")
+        } catch (exception: Exception) {
+            throw Failure(
+                "APPLY_FAILED",
+                "The backup could not be applied atomically " +
+                    "(${safeDiagnostic(exception.javaClass.simpleName)}: " +
+                    "${safeDiagnostic(exception.message.orEmpty())}).",
+            )
         }
 
         // The durable transaction has succeeded. Retire the one-shot preview even if staged-file
@@ -551,8 +556,11 @@ internal class BackupImportStore(
     /** Revalidate the graph after conflict choices have removed staged rows. */
 
 
-    internal fun appliedGraphInvalid(): Nothing =
-        throw Failure("APPLY_FAILED", "The backup could not be applied atomically.")
+    internal fun appliedGraphInvalid(detail: String = "unspecified"): Nothing =
+        throw Failure(
+            "APPLY_FAILED",
+            "The backup could not be applied atomically (${safeDiagnostic(detail)}).",
+        )
 
     @Synchronized
     fun readConflictPage(

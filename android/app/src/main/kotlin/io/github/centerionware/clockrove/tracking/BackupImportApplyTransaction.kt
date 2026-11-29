@@ -77,6 +77,19 @@ internal data class BackupImportApplyCounts(
     val changed: Long,
 )
 
+/**
+ * Names the first table and constraint the merged database rejected. The message
+ * contains identifiers only, so a restore report can identify the failing row
+ * shape without exposing personal data.
+ */
+private fun applyInsertFailure(table: String, exception: Exception): ApplyFailure =
+    ApplyFailure(
+        "APPLY_FAILED",
+        "The backup could not be applied atomically (table: ${safeDiagnostic(table)} · " +
+            "${safeDiagnostic(exception.javaClass.simpleName)}: " +
+            "${safeDiagnostic(exception.message.orEmpty())}).",
+    )
+
 internal fun BackupImportStore.applyRowsWithinTransaction(
     db: SQLiteDatabase,
     handle: ApplyHandle,
@@ -358,6 +371,9 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                     orderedTables
                 }
                 val runtimeNormalizedEntities = linkedSetOf<Pair<String, String>>()
+                // Capture purged jobs before this import inserts its own fences, so a
+                // restored job deletion keeps its revision and head.
+                val locallyDeletedJobs = locallyDeletedJobIds(db)
                 tableOrder.forEach { table ->
                     handle.database.rawQuery(
                         "SELECT r.ordinal,r.row_json,c.ordinal,c.selected_choice FROM import_rows r " +
@@ -372,7 +388,9 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                             val values = jsonValue(rowJson.getJSONObject("values")) as? Map<String, Any?>
                                 ?: throw ApplyFailure("STORAGE_UNAVAILABLE", "A staged backup row is invalid.")
                             if (isOmittedBackupGraphRow(table, values, omittedBackupGraph, ordinal)) continue
-                            if (rowBelongsToLocallyDeletedJob(db, handle, table, values)) continue
+                            if (rowBelongsToLocallyDeletedJob(
+                                    db, handle, table, values, locallyDeletedJobs,
+                                )) continue
                             if (table == "task_comment_events" && values["action"] == "DELETED") {
                                 val commentId = values["comment_id"]?.toString()
                                 if (commentId != null && BackupImportDeletionResolution.alreadyMergedCommentDeletion(
@@ -412,8 +430,8 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                                     )
                                     try {
                                         db.insertOrThrow(table, null, event)
-                                    } catch (_: Exception) {
-                                        throw ApplyFailure("APPLY_FAILED", "The backup could not be applied atomically.")
+                                    } catch (exception: Exception) {
+                                        throw applyInsertFailure(table, exception)
                                     }
                                     inserted++
                                     changed++
@@ -562,8 +580,8 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                             val content = applyContentValues(handle, ApplyApplyRow(ordinal, table, values, blobs))
                             try {
                                 db.insertOrThrow(table, null, content)
-                            } catch (_: Exception) {
-                                throw ApplyFailure("APPLY_FAILED", "The backup could not be applied atomically.")
+                            } catch (exception: Exception) {
+                                throw applyInsertFailure(table, exception)
                             }
                             when (table) {
                                 "automation_policies" -> values["job_id"]?.toString()?.let {
@@ -584,7 +602,10 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                 if (changed > 0) {
                     db.execSQL("UPDATE state SET version=version+1 WHERE id=1")
                     if (stateVersion(db) != expectedLocalStateVersion + 1L) {
-                        throw ApplyFailure("APPLY_FAILED", "The backup could not be applied atomically.")
+                        throw ApplyFailure(
+                            "APPLY_FAILED",
+                            "The backup could not be applied atomically (state-version).",
+                        )
                     }
                 }
                 clearRevisionValidation(handle)
