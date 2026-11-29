@@ -112,6 +112,13 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
 
     @Test
     fun restoresABackupAcrossDevicesAfterTheOnlyJobWasDeleted() {
+        assertNull(
+            repository.archiveJob(
+                "cross-device-archive",
+                repository.snapshot().version,
+                jobId,
+            ).conflict,
+        )
         database.execSQL("UPDATE jobs SET archived_ms=0 WHERE id=?", arrayOf<Any?>(jobId))
         assertNull(
             repository.deleteJob(
