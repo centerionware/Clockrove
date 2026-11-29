@@ -40,7 +40,9 @@ void main() {
     expect(tester.getRect(find.text('side')).left, 32);
   });
 
-  testWidgets('the status bar inset stays with each screen app bar', (tester) async {
+  testWidgets('the status bar inset stays with each screen app bar', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _padded(
         const EdgeInsets.only(top: 24, bottom: _bar),

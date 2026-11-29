@@ -74,7 +74,8 @@ class ClockroveApp extends ConsumerWidget {
       ...GlobalMaterialLocalizations.delegates,
     ],
     debugShowCheckedModeBanner: false,
-    builder: (context, child) => SystemBarSafeArea(child: child ?? const SizedBox.shrink()),
+    builder: (context, child) =>
+        SystemBarSafeArea(child: child ?? const SizedBox.shrink()),
     onGenerateTitle: AppMessage.appName.of,
     theme: ClockroveTheme.light(),
     darkTheme: ClockroveTheme.dark(),
