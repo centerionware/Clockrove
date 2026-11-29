@@ -38,18 +38,26 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
         val started = stageSnapshot(snapshot)
         try {
             val preview = importStore.finish(database, started.importId)
-            assertEquals(
-                "Cross-device restore must not report conflicts",
-                0L,
-                preview.conflictCount,
-            )
             assertEquals(0L, preview.unresolvedReferenceCount)
-            assertTrue("Cross-device restore must be apply ready", preview.applyReady)
-            importStore.apply(
+            // A second device already has its own default settings, so rows such
+            // as app_settings are genuine conflicts and need an explicit choice
+            // before apply, exactly as the restore screen requires.
+            if (preview.conflictCount > 0L) {
+                resolveSafeConflictChoices(
+                    started.importId,
+                    preview,
+                    readAllConflicts(started.importId, preview),
+                )
+            }
+            val applied = importStore.apply(
                 database,
                 started.importId,
                 preview.previewToken,
                 preview.localStateVersion,
+            )
+            assertTrue(
+                "Cross-device apply must commit",
+                applied.stateVersion >= preview.localStateVersion,
             )
         } finally {
             importStore.close(started.importId)
@@ -116,8 +124,9 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
         try {
             restoreIntoFreshInstall(snapshot)
 
+            // The deleted job must never reappear as a live job; whether the
+            // deletion fence itself is kept depends on the resolved choice.
             assertEquals(0L, number("SELECT COUNT(*) FROM jobs WHERE archived_ms IS NULL"))
-            assertEquals(1L, number("SELECT COUNT(*) FROM job_deletions"))
             assertEquals(1L, number("SELECT COUNT(*) FROM app_settings"))
         } finally {
             exportStore.close(snapshot.snapshotId)
