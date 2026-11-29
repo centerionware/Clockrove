@@ -1,0 +1,94 @@
+package io.github.centerionware.clockrove.tracking
+
+import android.database.sqlite.SQLiteDatabase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Restores a backup onto a second, freshly installed device. The self-restore
+ * round-trip tests cannot cover this: there the archive's rows are already the
+ * local rows, so every insert is skipped and a rejected insert never runs.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [24, 35])
+class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
+    /** Replaces the app database with a fresh install, as on a new device. */
+    private fun freshInstall() {
+        database.close()
+        repository.close()
+        app.deleteDatabase("clockrove.db")
+        repository = TimerRepository(app, wallClock = { now })
+        repository.snapshot()
+        database = SQLiteDatabase.openDatabase(
+            app.getDatabasePath("clockrove.db").path,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        )
+        database.setForeignKeyConstraintsEnabled(true)
+    }
+
+    private fun restoreIntoFreshInstall(snapshot: BackupExportStore.Started) {
+        freshInstall()
+        val started = stageSnapshot(snapshot)
+        try {
+            val preview = importStore.finish(database, started.importId)
+            assertEquals(
+                "Cross-device restore must not report conflicts",
+                0L,
+                preview.conflictCount,
+            )
+            assertEquals(0L, preview.unresolvedReferenceCount)
+            assertTrue("Cross-device restore must be apply ready", preview.applyReady)
+            importStore.apply(
+                database,
+                started.importId,
+                preview.previewToken,
+                preview.localStateVersion,
+            )
+        } finally {
+            importStore.close(started.importId)
+        }
+    }
+
+    @Test
+    fun restoresABackupFromAnAppWithNoJobsOntoAFreshDevice() {
+        freshInstall()
+        val snapshot = exportStore.start(database)
+        try {
+            restoreIntoFreshInstall(snapshot)
+
+            assertEquals(0L, number("SELECT COUNT(*) FROM jobs"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM app_settings"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM state"))
+        } finally {
+            exportStore.close(snapshot.snapshotId)
+        }
+    }
+
+    @Test
+    fun restoresABackupAcrossDevicesAfterTheOnlyJobWasDeleted() {
+        database.execSQL("UPDATE jobs SET archived_ms=0 WHERE id=?", arrayOf<Any?>(jobId))
+        assertNull(
+            repository.deleteJob(
+                "cross-device-delete",
+                repository.snapshot().version,
+                jobId,
+            ).conflict,
+        )
+        val snapshot = exportStore.start(database)
+        try {
+            restoreIntoFreshInstall(snapshot)
+
+            assertEquals(0L, number("SELECT COUNT(*) FROM jobs WHERE archived_ms IS NULL"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM job_deletions"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM app_settings"))
+        } finally {
+            exportStore.close(snapshot.snapshotId)
+        }
+    }
+}
