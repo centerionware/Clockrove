@@ -598,7 +598,7 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                 }
                 changed += normalizeImportedRuntimeRevisions(db, handle, runtimeNormalizedEntities)
                 changed += applyGpsRangeDeletionChoices(db, omittedBackupGraph.gpsDeletionParentsByPoint)
-                validateAppliedState(db)
+                validateAppliedState(db, handle)
                 if (changed > 0) {
                     db.execSQL("UPDATE state SET version=version+1 WHERE id=1")
                     if (stateVersion(db) != expectedLocalStateVersion + 1L) {
