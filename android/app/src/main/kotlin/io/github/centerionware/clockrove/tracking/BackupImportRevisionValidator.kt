@@ -829,7 +829,21 @@ internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase) {
         )
         if (liveJobsWithDeletionFence != 0L || invalidJobDeletionFences != 0L) {
             appliedGraphInvalid(
-                "job-deletion-fence:$liveJobsWithDeletionFence:$invalidJobDeletionFences",
+                "job-deletion-fence:$liveJobsWithDeletionFence:$invalidJobDeletionFences:" +
+                    diagnosticSample(
+                        db,
+                        "SELECT d.id||':'||CASE " +
+                            "WHEN r.id IS NULL THEN 'revision-missing' " +
+                            "WHEN r.deleted<>1 THEN 'revision-live' " +
+                            "WHEN r.kind<>'job' OR r.entity_id<>d.id THEN 'revision-mismatch' " +
+                            "WHEN h.entity_id IS NULL THEN 'head-missing' " +
+                            "ELSE 'head-mismatch' END " +
+                            "FROM job_deletions d " +
+                            "LEFT JOIN entity_revisions r ON r.id=d.revision_id " +
+                            "LEFT JOIN entity_heads h ON h.kind='job' AND h.entity_id=d.id " +
+                            "WHERE r.id IS NULL OR r.kind<>'job' OR r.entity_id<>d.id OR r.deleted<>1 " +
+                            "OR h.revision_id IS NOT d.revision_id LIMIT 1",
+                    ),
             )
         }
         val invalidRangeHeads = scalarLong(
