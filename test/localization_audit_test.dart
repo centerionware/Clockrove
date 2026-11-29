@@ -49,9 +49,7 @@ void copy() {
   final message = 'Backup is ready';
 }
 ''');
-    expect(findings.map((finding) => finding.text.trim()), [
-      'Backup is ready',
-    ]);
+    expect(findings.map((finding) => finding.text.trim()), ['Backup is ready']);
   });
 
   test(
