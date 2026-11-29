@@ -82,6 +82,12 @@ accepted.
 - Not reproduced: the owner's exact archive. If a retry still fails, the detail
   in `Details:` now names the failing table, constraint, or graph invariant; add
   that shape here and fix it next.
-- PR #114 merged as `45ad79c`. The `location-graph` fix and its cross-device test
-  are on a new branch based on that main; exact-head CI validation is pending
-  when this line was written.
+- PR #114 merged as `45ad79c`; PR #115 is based on that main. Validate run
+  [46244942075](https://github.com/centerionware/Clockrove/actions/runs/46244942075)
+  passed on code head `8db99b3`: formatting, localization audit and parity,
+  Dart behavior tests, native unit tests (including
+  `restoresABackupWhoseSessionEndPrunedASample`), API 24/35 journeys, the
+  invoice viewer, and release tooling. The remaining commit changes these two
+  documents only. No local build or test ran.
+- Pre-existing and unrelated: the Cloudflare `Workers Builds: clockrove` check
+  fails on `main` as well.
