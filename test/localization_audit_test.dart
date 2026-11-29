@@ -35,6 +35,25 @@ void openMap() {
     ]);
   });
 
+  test('compiler pragmas are not presentation copy', () {
+    final findings = auditDart('lib/main.dart', r'''
+@pragma('vm:entry-point')
+Future<void> autoBackupMain() => runAutoBackup();
+
+@pragma(
+  'vm:entry-point',
+)
+void wrapped() {}
+
+void copy() {
+  final message = 'Backup is ready';
+}
+''');
+    expect(findings.map((finding) => finding.text.trim()), [
+      'Backup is ready',
+    ]);
+  });
+
   test(
     'catalog parameters and platform identifiers are not presentation copy',
     () {
