@@ -420,20 +420,29 @@ internal fun BackupImportStore.hasJobDeletionTombstone(db: SQLiteDatabase, jobId
             .use { it.moveToFirst() }
     }
 
+/** Job ids this database had already purged before an import started. */
+internal fun locallyDeletedJobIds(db: SQLiteDatabase): Set<String> =
+    db.rawQuery("SELECT id FROM job_deletions", null).use { rows ->
+        buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
+    }
+
 /**
  * True when a staged backup row describes state owned by a job this database purged.
  * The purge is the newer local decision, so those rows are omitted rather than applied.
+ * Pass the ids captured before the import applied its own rows: a restored fence is
+ * not a local decision and must keep its revision and head.
  */
 internal fun BackupImportStore.rowBelongsToLocallyDeletedJob(
         localDb: SQLiteDatabase,
         handle: OmittedGraphHandle,
         table: String,
         values: Map<String, Any?>,
+        locallyDeletedJobs: Set<String> = locallyDeletedJobIds(localDb),
     ): Boolean {
         val jobId = values["job_id"]?.toString()?.takeIf(String::isNotEmpty)
             ?: rowOwnerJobId(localDb, handle, table, values)
             ?: return false
-        return hasJobDeletionTombstone(localDb, jobId)
+        return jobId in locallyDeletedJobs
     }
 
 private fun BackupImportStore.rowOwnerJobId(
