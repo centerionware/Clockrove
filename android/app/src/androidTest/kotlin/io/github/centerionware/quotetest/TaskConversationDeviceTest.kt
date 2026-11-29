@@ -145,6 +145,7 @@ class TaskConversationDeviceTest {
 
     private fun commentSemantics(): AccessibilityNodeInfo? {
         fun visit(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            if (!node.refresh()) return null
             if (node.viewIdResourceName == "task-comment-body") return node
             for (index in 0 until node.childCount) node.getChild(index)?.let { visit(it)?.let { found -> return found } }
             return null
@@ -152,21 +153,46 @@ class TaskConversationDeviceTest {
         return automation.rootInActiveWindow?.let(::visit)
     }
 
-    private fun pasteComment(field: AccessibilityNodeInfo, value: String) {
+    /** Live comment field; Flutter replaces the node whenever focus or text changes. */
+    private fun commentField(): AccessibilityNodeInfo? = find("Add a comment", editable = true)
+
+    private fun commentText(): String? = commentField()?.text?.toString()
+
+    private fun focusCommentField() {
+        for (node in listOfNotNull(commentSemantics(), commentField())) {
+            node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+    }
+
+    private fun pasteComment(value: String): Boolean {
         instrumentation.runOnMainSync {
             (app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                 .setPrimaryClip(ClipData.newPlainText("comment", value))
         }
-        val semantic = commentSemantics()
-        for (node in listOfNotNull(semantic, field)) {
+        for (node in listOfNotNull(commentSemantics(), commentField())) {
             node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE) &&
-                commentTextEntered(value, 5_000)
-            ) return
+                commentTextEntered(value, 2_000)
+            ) return true
         }
+        return false
     }
 
-    private fun typeWithKeyEvents(value: String) {
+    private fun setCommentText(value: String): Boolean {
+        val field = commentField() ?: return false
+        if (field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }) return false
+        val applied = field.performAction(
+            AccessibilityNodeInfo.ACTION_SET_TEXT,
+            android.os.Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            },
+        )
+        return applied && commentTextEntered(value, 2_000)
+    }
+
+    private fun typeWithKeyEvents(value: String): Boolean {
+        focusCommentField()
         for (character in value) {
             when {
                 character == ' ' -> instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_SPACE)
@@ -176,6 +202,24 @@ class TaskConversationDeviceTest {
                 else -> throw AssertionError("Unsupported comment character '$character'")
             }
             SystemClock.sleep(25)
+        }
+        return commentTextEntered(value, 2_000)
+    }
+
+    private fun shellTypeText(value: String): Boolean {
+        automation.executeShellCommand("input text ${value.replace(" ", "%s")}").use {
+            ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()
+        }
+        return commentTextEntered(value, 2_000)
+    }
+
+    /** Drops a partially applied attempt so the next strategy cannot append to it. */
+    private fun clearCommentText() {
+        if (commentText().isNullOrEmpty()) return
+        setCommentText("")
+        val deadline = SystemClock.uptimeMillis() + 2_000
+        while (!commentText().isNullOrEmpty() && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(50)
         }
     }
 
@@ -207,43 +251,38 @@ class TaskConversationDeviceTest {
 
     private fun enterComment(value: String) {
         reveal("Add a comment", editable = true)
-        val field = waitFor("Add a comment", editable = true)
-        assertTrue("Comment field would not focus", field.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        waitFor("Add a comment", editable = true)
+        focusCommentField()
         val keyboardDeadline = SystemClock.uptimeMillis() + 10000
         while (!keyboardVisible() && SystemClock.uptimeMillis() < keyboardDeadline) SystemClock.sleep(100)
         if (!keyboardVisible()) {
-            // The headless AOSP image may have no IME package. Focus and
-            // ACTION_SET_TEXT still exercise the real text-commit path, so keep
-            // the comment/photo assertions and only record the missing window.
+            // The headless AOSP image may have no IME package. A focused field
+            // still commits accessibility text, so keep the comment/photo
+            // assertions and only record the missing window.
             File(captures, "comment-keyboard-missing-windows.txt").writeText(keyboardWindows())
             capture("comment-keyboard-missing")
         }
-        val editable = waitFor("Add a comment", editable = true)
-        if (!commentTextEntered(value)) pasteComment(editable, value)
-        if (!commentTextEntered(value) &&
-            editable.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
-        ) {
-            editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
-            })
+        // Every strategy below re-reads the live semantics node first: Flutter
+        // rebuilds the node when focus or text changes, and actions sent to a
+        // cached node are silently dropped. Retry the supported paths until the
+        // field really contains the text instead of asserting after one pass.
+        val deadline = SystemClock.uptimeMillis() + 60_000
+        while (!commentTextEntered(value, 1_000) && SystemClock.uptimeMillis() < deadline) {
+            clearCommentText()
+            focusCommentField()
+            if (setCommentText(value)) break
+            if (pasteComment(value)) break
+            if (typeWithKeyEvents(value)) break
+            if (shellTypeText(value)) break
         }
-        if (!commentTextEntered(value)) {
-            // Flutter's headless semantics can acknowledge set-text without
-            // committing it. Hardware key events still reach the focused field.
-            field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-            typeWithKeyEvents(value)
-        }
-        if (!commentTextEntered(value)) {
-            instrumentation.sendStringSync(value)
-        }
-        if (!commentTextEntered(value)) {
-            automation.executeShellCommand("input text ${value.replace(" ", "%s")}").use {
-                ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()
-            }
-        }
-        assertTrue("Comment text was not entered", commentTextEntered(value, 30_000))
-        hideKeyboard()
+        assertTrue(
+            "Comment text was not entered; the field showed '${commentText()}'",
+            commentTextEntered(value, 10_000),
+        )
+                hideKeyboard()
     }
+
+
 
     private fun capture(name: String) {
         automation.waitForIdle(200, 3000)

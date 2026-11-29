@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auto_backup_worker.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_preference.dart';
 import 'app_theme.dart';
@@ -33,6 +34,13 @@ void main() {
   }
   runApp(const ProviderScope(child: ClockroveApp()));
 }
+
+/// Headless entrypoint for the automatic backup worker. It must live in the
+/// app's root library: a release snapshot only contains libraries reachable
+/// from `main`, so an entrypoint in a library no app code imports is absent at
+/// runtime and the worker engine starts without running any Dart.
+@pragma('vm:entry-point')
+Future<void> autoBackupMain() => runAutoBackup();
 
 class ClockroveApp extends ConsumerWidget {
   const ClockroveApp({super.key});

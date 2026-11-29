@@ -72,6 +72,15 @@ class AutoBackupWorker(
             throw AutoBackupWorkerStartFailure("ENGINE_UNAVAILABLE", failure)
         }
         return try {
+            // An engine that never reaches Dart (a missing entrypoint in the
+            // release snapshot, for example) would otherwise look like a slow
+            // backup and be reported as a timeout many minutes later.
+            if (!session.bridge.awaitStarted(ENGINE_START_TIMEOUT_MILLIS)) {
+                throw AutoBackupWorkerStartFailure(
+                    "ENGINE_UNAVAILABLE",
+                    IllegalStateException("The backup engine did not reach Dart"),
+                )
+            }
             session.bridge.await(DART_TIMEOUT_MILLIS)
         } finally {
             // A completed backup must not be reported as failed just because
@@ -97,9 +106,8 @@ class AutoBackupWorker(
                 engine.dartExecutor.binaryMessenger,
                 bridge,
             )
-            // The first DartEntrypoint argument is the Flutter asset bundle,
-            // not the Dart library. Put the package URI in the library slot so
-            // the headless release engine can find autoBackupMain.
+            // autoBackupMain lives in the root library so the release snapshot
+            // always contains it; see AutoBackupEntrypoint.
             engine.dartExecutor.executeDartEntrypoint(
                 AutoBackupEntrypoint.create(
                     FlutterInjector.instance().flutterLoader().findAppBundlePath(),
@@ -155,6 +163,7 @@ class AutoBackupWorker(
     }
 
     private companion object {
+        const val ENGINE_START_TIMEOUT_MILLIS = 60L * 1000L
         const val DART_TIMEOUT_MILLIS = 9L * 60L * 1000L
         const val MAIN_THREAD_TIMEOUT_SECONDS = 10L
         const val MAX_ATTEMPTS = 2

@@ -23,6 +23,38 @@
   frames, limited only by the storage provider and free space. v2 envelopes
   and v1 archives remain readable.
 
+## Repair: headless entrypoint never ran (November 29)
+
+Every “Back up now” attempt recorded `TIMEOUT`, which surfaced as “The last
+automatic backup failed: The backup took too long and was stopped.” The worker
+engine started, but no Dart ran, and the only evidence was the nine-minute
+bridge timeout.
+
+- The `@pragma('vm:entry-point')` worker function lived in
+  `lib/auto_backup_worker.dart`, which no app code imports. A release snapshot
+  contains only libraries reachable from `main`, so `autoBackupMain` was absent
+  and the engine had nothing to run. The entrypoint now lives in the root library
+  (`lib/main.dart`) and delegates to `runAutoBackup`.
+- The engine is started with the two-argument `DartEntrypoint(bundle, function)`,
+  so the bundle and function slots cannot be swapped by a differing third-argument
+  order across Flutter versions.
+- Dart now reports `workerStarted` before `beginSession`. The worker waits at most
+  60 s for that signal and records `ENGINE_UNAVAILABLE` (localized as “Clockrove
+  could not start the background backup service.”) instead of a misleading
+  timeout, so a future entrypoint or engine regression fails quickly and clearly.
+- `AutoBackupEntrypointTest` and the new `AutoBackupWorkerBridgeTest` cover the
+  root-library entrypoint and the start/outcome handshake; the Dart worker test
+  asserts the new first call and that the root library exposes the entrypoint.
+- The `TaskConversationDeviceTest` comment step was flaky: it re-used cached
+  accessibility nodes after focus and text changes (actions on a stale Flutter
+  semantics node are dropped) and asserted only after a single pass. It now
+  re-reads the live field for each strategy, clears a partial attempt before
+  retrying, and retries set-text, paste, key events and shell input within a
+  bounded deadline with the actual field text in the failure message.
+
+Device/WorkManager validation of this repair remains open until the next exact-head
+Android run and an owner check against a real provider.
+
 ## Validation status
 
 - Local: `dart format` parsed all changed Dart files; catalog generation and

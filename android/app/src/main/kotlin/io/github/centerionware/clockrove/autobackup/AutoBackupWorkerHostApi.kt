@@ -43,6 +43,10 @@ internal class AutoBackupWorkerHostApi(
         channel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "workerStarted" -> {
+                        bridge.signalStarted()
+                        result.success(true)
+                    }
                     "beginSession" -> result.success(beginSession())
                     "startDocument" -> result.success(start(call))
                     "writeChunk" -> result.success(write(call))
