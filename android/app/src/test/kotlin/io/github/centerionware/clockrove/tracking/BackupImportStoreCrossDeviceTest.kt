@@ -1,6 +1,7 @@
 package io.github.centerionware.clockrove.tracking
 
 import android.database.sqlite.SQLiteDatabase
+import java.math.BigInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -65,6 +66,37 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
             assertEquals(0L, number("SELECT COUNT(*) FROM jobs"))
             assertEquals(1L, number("SELECT COUNT(*) FROM app_settings"))
             assertEquals(1L, number("SELECT COUNT(*) FROM state"))
+        } finally {
+            exportStore.close(snapshot.snapshotId)
+        }
+    }
+
+    @Test
+    fun restoresABackupWithCustomizedSettingsOntoAFreshDevice() {
+        freshInstall()
+        assertNull(
+            repository.saveBusinessSettings(
+                "cross-device-settings",
+                repository.snapshot().version,
+                repository.businessSnapshot().settings.copy(
+                    currency = "USD",
+                    companyName = "Synthetic cross-device company",
+                    companyEmail = "company@example.test",
+                    defaultHourlyMinor = BigInteger.valueOf(12345),
+                    defaultTaxUnits = 75000,
+                ),
+            ).conflict,
+        )
+        val snapshot = exportStore.start(database)
+        try {
+            restoreIntoFreshInstall(snapshot)
+
+            // Settings, money and tax rows already exist on the fresh device, so
+            // this path exercises the merge-only tables that a job-less backup
+            // carries and the self-restore round trip never inserts.
+            assertEquals(1L, number("SELECT COUNT(*) FROM app_settings"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM app_settings WHERE id=1"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM settings_money"))
         } finally {
             exportStore.close(snapshot.snapshotId)
         }
