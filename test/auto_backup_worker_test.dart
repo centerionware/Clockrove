@@ -1,5 +1,6 @@
 import 'package:clockrove/auto_backup_worker.dart';
 import 'package:clockrove/backup/backup_snapshot_exporter.dart';
+import 'package:clockrove/main.dart' show autoBackupMain;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +16,8 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       switch (call.method) {
+        case 'workerStarted':
+          return null;
         case 'beginSession':
           return {'encrypt': false, 'password': ''};
         case 'startDocument':
@@ -43,6 +46,13 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
+  test('the app root library exposes the headless worker entrypoint', () {
+    // A release snapshot only keeps libraries reachable from main.dart. The
+    // worker engine starts by name in the root library, so removing this
+    // wiring silently stops every automatic backup.
+    expect(autoBackupMain, isA<Function>());
+  });
+
   test('streams a plaintext snapshot and reports worker success', () async {
     var closed = false;
     final snapshot = BackupSnapshotStreamExport(
@@ -63,6 +73,7 @@ void main() {
     await runAutoBackup(channel: channel, exportSnapshot: () async => snapshot);
 
     expect(calls.map((call) => call.method), [
+      'workerStarted',
       'beginSession',
       'startDocument',
       'writeChunk',

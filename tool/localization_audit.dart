@@ -238,9 +238,14 @@ bool _isDartDirectiveString(String source, int offset) {
   final lineBreak = offset == 0 ? -1 : source.lastIndexOf('\n', offset - 1);
   final lineStart = lineBreak + 1;
   final prefix = source.substring(lineStart, offset).trimLeft();
+  // `@pragma('vm:entry-point')` names a compiler directive, not copy. Look back
+  // past a line break so a wrapped pragma argument is still a directive.
+  final contextStart = (offset - 128).clamp(0, offset);
+  final context = source.substring(contextStart, offset);
   return prefix.startsWith('import ') ||
       prefix.startsWith('export ') ||
-      prefix.startsWith('part ');
+      prefix.startsWith('part ') ||
+      RegExp(r'@pragma\(\s*$').hasMatch(context);
 }
 
 bool _looksLikeCopy(String value) {

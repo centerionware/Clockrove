@@ -8,12 +8,12 @@ const _autoBackupChannel = MethodChannel('clockrove/auto-backup/v1');
 const _maxChunkBytes = 192 * 1024;
 
 /// Runs in a short-lived headless Flutter engine created by [AutoBackupWorker].
-/// Errors are reduced to bounded codes; the native worker records the status.
-@pragma('vm:entry-point')
-Future<void> autoBackupMain() => runAutoBackup();
-
-/// Testable body of the headless entrypoint. Native passes no arguments; tests
-/// inject a channel and snapshot source to exercise the same protocol.
+/// The `@pragma('vm:entry-point')` wrapper lives in `main.dart` so the release
+/// snapshot keeps this library. Errors are reduced to bounded codes; the native
+/// worker records the status.
+///
+/// Native passes no arguments; tests inject a channel and snapshot source to
+/// exercise the same protocol.
 Future<void> runAutoBackup({
   MethodChannel? channel,
   Future<BackupSnapshotStreamExport> Function()? exportSnapshot,
@@ -23,6 +23,9 @@ Future<void> runAutoBackup({
   String? runId;
   BackupSnapshotStreamExport? snapshot;
   try {
+    // Tell the host the engine reached Dart. Without this the host can only
+    // time out, which also covers a broken entrypoint that never runs.
+    await autoBackupChannel.invokeMethod<void>('workerStarted');
     final session = await autoBackupChannel.invokeMapMethod<String, Object?>(
       'beginSession',
     );
