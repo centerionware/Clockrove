@@ -12,6 +12,22 @@ Details: The backup could not be applied atomically
 The same generic text came from eleven different checks, so neither the owner nor
 support could tell which row or invariant failed.
 
+## Root cause
+
+The cross-device tests found a real defect behind the generic error. The apply
+loop skips rows owned by a job this database has purged, detected by reading
+`job_deletions`. It applied the backup's own fence before `entity_heads`, so a
+restore of a backup whose jobs were deleted dropped the deleted job's head, and
+the applied-state check then rejected the restored fence:
+
+```
+The backup could not be applied atomically (job-deletion-fence:0:1:<job>:head-missing)
+```
+
+A self-restore never showed this because every row already exists locally. The
+purge ids are now captured before the import applies any row, so a restored fence
+is not mistaken for a local decision and keeps its revision and head.
+
 ## Change
 
 - Every `APPLY_FAILED` path now appends a bounded diagnostic to the existing
@@ -31,7 +47,11 @@ support could tell which row or invariant failed.
 
 - Local: catalog parity is unchanged (the wrapper "Details: {detail}" message is
   already in every catalog); no local build or test ran.
-- CI: exact-head GitHub Actions run pending. The new cross-device tests must pass,
-  or their failure now names the exact table and constraint.
-- Not yet reproduced: the owner's exact archive. If the named detail still points
-  at a data shape these tests miss, record it here and fix that shape next.
+- CI: Validate run
+  [46234812775](https://github.com/centerionware/Clockrove/actions/runs/46234812775)
+  passed on exact head `e3420dc` — 321 Flutter tests, 800 native tests (including
+  the three cross-device restores), all API 24/35 journeys, the document viewer
+  and release tooling.
+- Not reproduced: the owner's exact archive. If a retry still fails, the detail
+  in `Details:` now names the failing table, constraint, or graph invariant; add
+  that shape here and fix it next.
