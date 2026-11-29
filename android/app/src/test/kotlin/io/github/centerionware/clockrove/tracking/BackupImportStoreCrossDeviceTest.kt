@@ -111,6 +111,82 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
     }
 
     @Test
+    fun restoresABackupWhoseSessionEndPrunedASample() {
+        assertNull(
+            repository.execute(
+                TimerRepository.Command(
+                    "truncate-start",
+                    repository.snapshot().version,
+                    TimerRepository.Action.START,
+                    jobId,
+                    now,
+                    "Etc/UTC",
+                    0,
+                    TimerRepository.Origin.MANUAL,
+                ),
+            ).conflict,
+        )
+        val sessionId = requireNotNull(repository.snapshot().running).id
+        assertEquals(
+            TimerRepository.SampleResult.RECORDED,
+            repository.recordLocation(
+                TimerRepository.LocationPoint(
+                    "truncated-sample",
+                    sessionId,
+                    now + 2_000L,
+                    now + 2_000L,
+                    12.0,
+                    -34.0,
+                    5.0,
+                ),
+            ),
+        )
+        // Ending the session before the sample's measured time is how the app
+        // prunes samples past the finalized end: the point row is deleted while
+        // its live head stays, because point deletion writes no revision.
+        assertNull(
+            repository.execute(
+                TimerRepository.Command(
+                    "truncate-stop",
+                    repository.snapshot().version,
+                    TimerRepository.Action.STOP,
+                    null,
+                    now + 1_000L,
+                    "Etc/UTC",
+                    0,
+                    TimerRepository.Origin.MANUAL,
+                ),
+            ).conflict,
+        )
+        assertEquals(0L, number("SELECT COUNT(*) FROM location_points WHERE id='truncated-sample'"))
+        assertEquals(
+            1L,
+            number(
+                "SELECT COUNT(*) FROM entity_heads h JOIN entity_revisions r ON r.id=h.revision_id " +
+                    "WHERE h.kind='location' AND h.entity_id='truncated-sample' AND r.deleted=0",
+            ),
+        )
+
+        val snapshot = exportStore.start(database)
+        try {
+            restoreIntoFreshInstall(snapshot)
+
+            // The backup carries this headless sample, so the restore must keep it
+            // rather than reject the archive as an invalid location graph.
+            assertEquals(
+                1L,
+                number(
+                    "SELECT COUNT(*) FROM entity_heads h WHERE h.kind='location' " +
+                        "AND h.entity_id='truncated-sample'",
+                ),
+            )
+            assertEquals(0L, number("SELECT COUNT(*) FROM location_points"))
+        } finally {
+            exportStore.close(snapshot.snapshotId)
+        }
+    }
+
+    @Test
     fun restoresABackupAcrossDevicesAfterTheOnlyJobWasDeleted() {
         assertNull(
             repository.archiveJob(

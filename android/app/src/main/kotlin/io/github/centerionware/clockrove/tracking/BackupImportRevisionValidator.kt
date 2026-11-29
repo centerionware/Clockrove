@@ -806,7 +806,7 @@ internal fun BackupImportStore.localForeignKeyExists(
         }
     }
 
-internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase) {
+internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase, handle: RevisionValidatorHandle) {
         db.rawQuery("PRAGMA foreign_key_check", null).use { rows ->
             if (rows.moveToFirst()) {
                 appliedGraphInvalid(
@@ -857,12 +857,25 @@ internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase) {
             "SELECT COUNT(*) FROM entity_revisions r WHERE r.kind='location_deletion_range' AND NOT EXISTS(" +
                 "SELECT 1 FROM location_deletion_ranges d WHERE d.id=r.entity_id AND d.revision_id=r.id)",
         )
-        val livePointHeadsWithoutPoints = scalarLong(
-            db,
-            "SELECT COUNT(*) FROM entity_heads h JOIN entity_revisions r ON r.id=h.revision_id " +
+        // Samples are deleted without a revision when a session ends before the
+        // sample's measured time (an earlier stop, a corrected end, a finalized
+        // departure), so a live location head may legitimately outlive its point
+        // row. That is portable state the backup carries, not apply corruption:
+        // only a head this import restored while dropping the point the backup
+        // also carried is a failure. Comparison is by entity and revision so a
+        // head that a local revision kept is never blamed on the import.
+        val restoredHeadlessPoints = db.rawQuery(
+            "SELECT h.entity_id,h.revision_id FROM entity_heads h " +
+                "JOIN entity_revisions r ON r.id=h.revision_id " +
                 "WHERE h.kind='location' AND r.deleted=0 AND NOT EXISTS(" +
                 "SELECT 1 FROM location_points p WHERE p.id=h.entity_id)",
-        )
+            null,
+        ).use { rows ->
+            buildList {
+                while (rows.moveToNext()) add(rows.getString(0) to rows.getString(1))
+            }
+        }.filter { (pointId, revisionId) -> stagedHeadLostPoint(handle, pointId, revisionId) }
+        val livePointHeadsWithoutPoints = restoredHeadlessPoints.size.toLong()
         val pointsWithoutLiveHeads = scalarLong(
             db,
             "SELECT COUNT(*) FROM location_points p LEFT JOIN entity_heads h " +
@@ -885,7 +898,8 @@ internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase) {
             appliedGraphInvalid(
                 "location-graph:$invalidRangeHeads:$orphanedRangeRevisions:" +
                     "$livePointHeadsWithoutPoints:$pointsWithoutLiveHeads:" +
-                    "$coveredPointsWithoutCausalParent",
+                    "$coveredPointsWithoutCausalParent" +
+                    (restoredHeadlessPoints.firstOrNull()?.first?.let { ":$it" } ?: ""),
             )
         }
         validateAppliedRevisionGraph(db)
@@ -945,6 +959,29 @@ internal fun BackupImportStore.validateAppliedRevisionGraph(db: SQLiteDatabase) 
                 try { db.execSQL("DROP TABLE IF EXISTS ${quote(table)}") } catch (_: Exception) { }
             }
         }
+    }
+
+/**
+ * True when the backup restored [revisionId] as the live head for [pointId] and
+ * also staged a point row for it, yet the applied database has none: the import
+ * dropped a row it carried. A head the local revision kept is not attributable
+ * to the import, and a backup whose own head has no point row is expected state.
+ */
+private fun BackupImportStore.stagedHeadLostPoint(
+        handle: RevisionValidatorHandle,
+        pointId: String,
+        revisionId: String,
+    ): Boolean {
+        val stagedRevision = handle.database.rawQuery(
+            "SELECT revision_id FROM validation_heads WHERE kind='location' AND entity_id=?",
+            arrayOf(pointId),
+        ).use { rows -> if (rows.moveToFirst()) rows.getString(0) else null } ?: return false
+        if (stagedRevision != revisionId) return false
+        return scalarLong(
+            handle.database,
+            "SELECT COUNT(*) FROM validation_points WHERE id=?",
+            arrayOf(pointId),
+        ) != 0L
     }
 
 /** One bounded identifier sample lets a restore report name the failing graph edge. */
