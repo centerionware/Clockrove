@@ -3,8 +3,8 @@
 Local-first Android timekeeping, location history and job boards. Implementation
 is in milestone 2: manual timer controls, native persistence and location
 integrations are being validated as a development prototype. Android launch
-requires all milestones 1–8 in [app_plan.md](app_plan.md). Track individual tasks
-and actual validation in [plan_status.md](plan_status.md).
+requires all milestones 1–8 in [app_plan.md](https://github.com/centerionware/Clockrove/blob/documentation/app_plan.md). Track individual tasks
+and actual validation in [plan_status.md](https://github.com/centerionware/Clockrove/blob/documentation/plan_status.md).
 
 ## Rights and contribution
 
@@ -40,7 +40,7 @@ Gradle inputs select AGP 9.1.0, Kotlin 2.4.0 and Gradle 9.3.1; minimum SDK **24*
 **28.2.13676358** are pinned. API 24 follows the selected Flutter minimum;
 recheck the target API against Play requirements before release.
 The permanent upload key is stored in repository secrets. Tagged production
-submission remains readiness-gated; see [Play delivery](docs/PLAY_DELIVERY.md).
+submission remains readiness-gated; see [Play delivery](https://github.com/centerionware/Clockrove/blob/documentation/docs/PLAY_DELIVERY.md).
 
 Use the checked-in tool versions and workflows for validation. No host-specific
 SDK/JDK path belongs in committed Gradle settings. Historical VM setup attempts
@@ -62,9 +62,9 @@ Ordinary clones use normal `git`. No remote is configured by the wrapper. Review
 staged paths and source terms before creating or pushing a public repository.
 Never publish `.local-skills`, `.tools`, `.local`, real data, or credentials.
 
-Architecture and dependency inventory are in `docs/`. No private local skill is
+Architecture and dependency inventory are in the [documentation branch](https://github.com/centerionware/Clockrove/tree/documentation/docs). No private local skill is
 required to contribute. Validation runs formatting, analysis, implemented tests,
 UI previews, Android debug builds and native unit tasks without publishing secrets.
 Signed internal uploads are confirmed; tester installation, physical tracking and
-production release remain unproven. See the [device checklist](docs/DEVICE_VALIDATION.md)
-and [UI direction](docs/UI_DESIGN.md).
+production release remain unproven. See the [device checklist](https://github.com/centerionware/Clockrove/blob/documentation/docs/DEVICE_VALIDATION.md)
+and [UI direction](https://github.com/centerionware/Clockrove/blob/documentation/docs/UI_DESIGN.md).
