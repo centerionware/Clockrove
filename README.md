@@ -31,8 +31,8 @@ source locally, push a reviewed change, then inspect the Validate workflow run.
 CI exports formatter corrections and continues independent checks in the same run;
 a final required gate still fails validation when formatting differs.
 The workflow installs pinned tools, resolves the lockfile, and runs checks on
-GitHub-hosted ubuntu-24.04. Successful validated main pushes publish to Play
-closed testing (`alpha`) through a separate protected workflow.
+GitHub-hosted ubuntu-24.04. Validated pull requests merged to main publish to
+Play closed testing (`alpha`) through a separate protected workflow.
 
 CI JDK: Eclipse Temurin **17.0.17+10** (exact setup-java-compatible pin). Android debug and signed bundle builds are verified in Actions.
 Do not interpret analysis success as Android build or device validation. Generated
