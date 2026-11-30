@@ -1,3 +1,4 @@
+require_relative '../fastlane/release_notes'
 require_relative '../fastlane/versioning'
 
 def expect(value, expected)
@@ -24,5 +25,18 @@ rejects { v.next_code(['not-a-code']) }
 rejects { v.next_code([-1]) }
 expect(v.production_name('v1.2.3'), '1.2.3')
 %w[1.2.3 v01.2.3 v1.2 v1.2.3-beta].each { |tag| rejects { v.production_name(tag) } }
-expect(v.internal_name('0.1.0', 12, 2), '0.1.0-internal.12.2')
-puts 'Release version allocation and tag tests passed'
+expect(v.next_closed_testing_name([]), '0.2.1')
+expect(v.next_closed_testing_name(['0.1.0-internal.9.1', '0.2.1', nil]), '0.2.2')
+expect(v.next_closed_testing_name(['0.2.1', '0.2.7', '0.3.1']), '0.2.8')
+
+n = ClockroveReleaseNotes
+expect(n.from_subjects([]), n::FALLBACK)
+expect(n.from_subjects(["  Show  samples\n"]), '- Show samples')
+expect(n.from_subjects(["Fix A", "Fix A", "Fix B"]), "- Fix A\n- Fix B")
+long = n.from_subjects(["x" * 600])
+expect(long.length, n::MAX_CHARS)
+expect(long.start_with?('- '), true)
+capped = n.from_subjects(["a" * 200, "b" * 200, "c" * 300])
+expect(capped.length <= n::MAX_CHARS, true)
+expect(capped, "- #{'a' * 200}\n- #{'b' * 200}")
+puts 'Release version, tag and release-note tests passed'

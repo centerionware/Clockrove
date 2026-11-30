@@ -103,6 +103,26 @@ class ReportingTest {
         assertNull(repository.saveJobSettings("hour-mode", version, repository.jobDetail(job).job.settings.copy(billingMode = "HOURLY")).conflict)
         assertEquals(BigInteger.valueOf(6000), repository.report(selection()).report.totals.single().amountMinor)
     }
+    @Test fun runningSessionSamplesAreViewableBeforeClockOutButStayOutOfFinalizedGps() {
+        session("2026-11-01T03:00:00.000Z", null)
+        val sessionId = repository.snapshot().running!!.id
+        val measured = at("2026-11-01T05:30:00.000Z")
+        assertEquals(TimerRepository.SampleResult.RECORDED,
+            repository.recordLocation(TimerRepository.LocationPoint("live-point", sessionId, measured, measured, 1.0, 2.0, 9.0)))
+        val open = repository.report(selection()).report
+        assertTrue(open.points.isEmpty())
+        assertEquals(listOf("live-point"), open.provisionalPoints.map { it.id })
+        assertEquals(BigInteger.ZERO, open.totals.single().durationMillis)
+        val context = RuntimeEnvironment.getApplication()
+        assertEquals(1, ReportCsv.gps(context, open).split("\r\n").count { it.isNotEmpty() })
+
+        assertNull(repository.execute(TimerRepository.Command("finish-live", version, TimerRepository.Action.STOP, null,
+            at("2026-11-01T06:00:00.000Z"), "UTC", 0, TimerRepository.Origin.MANUAL)).conflict)
+        val stopped = repository.report(selection()).report
+        assertEquals(listOf("live-point"), stopped.points.map { it.id })
+        assertTrue(stopped.provisionalPoints.isEmpty())
+    }
+
     @Test fun gpsAndCsvUseTheSameFinalizedClippedSelectionAndProtectUntrustedText() {
         session("2026-11-01T03:00:00.000Z", null)
         val sessionId = repository.snapshot().running!!.id
