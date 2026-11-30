@@ -31,7 +31,7 @@ The current catalog set covers 17 locales. Settings uses the phone's language
 preferences by default. An explicit language is saved on the Android
 installation. English is the fallback when the device has no supported
 language. Full app copy coverage remains in progress; track uncovered surfaces
-and validation evidence in `plan_status.md`.
+and validation evidence in `plan_status.md` on the `documentation` branch.
 
 GitHub Actions uploads a localization audit on each validation. It inventories
 likely untranslated Dart and Kotlin literals, hard-coded Android XML labels,
