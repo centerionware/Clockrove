@@ -1,8 +1,25 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-11-26. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-11-30. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## November 30 closed testing delivery and commit release notes
+
+PR #117 now delivers validated main pushes to Play's closed testing `alpha`
+track instead of internal testing. Closed testing versionNames use the automated
+`0.2.N` series beginning at `0.2.1`, and each submission publishes en-US release
+notes from commit subjects since the previous published build. Exact-head Validate
+run [46374636823](https://github.com/centerionware/Clockrove/actions/runs/46374636823)
+passed with 0 formatting changes, analysis, behavior tests, native tests, API 24/35
+journeys, the actual-document viewer, and the release-version and release-note
+policy tests. The prior run failed only on Dart formatting.
+
+This proves source validation, not delivery. No `alpha` upload has been submitted,
+and the Play closed testing track and testers must exist before the first post-merge
+delivery. Review approval and tester availability remain separate evidence. The
+Cloudflare Workers build check on the PR is unrelated website infrastructure and
+is not addressed here.
 
 ## November 26 worksite address lookup
 
