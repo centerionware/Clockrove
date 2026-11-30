@@ -2,8 +2,6 @@ name: Validate
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       prepare_dependencies:
@@ -283,7 +281,7 @@ jobs:
           bundle exec ruby test/release_version_test.rb
           bundle exec ruby -c fastlane/Fastfile
       - name: Publishing status
-        run: echo 'Validation only. Successful main pushes trigger separate Play closed testing delivery; production tags remain readiness-gated.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Validation gates pull requests into main. Merged PRs trigger separate Play closed testing delivery; production tags remain readiness-gated.' >> "$GITHUB_STEP_SUMMARY"
       - name: Summarize validation failures
         if: always()
         env:

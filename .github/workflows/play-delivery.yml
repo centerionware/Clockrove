@@ -1,10 +1,7 @@
 name: Play delivery
 on:
-  workflow_run:
-    workflows: [Validate]
-    types: [completed]
-    branches: [main]
   push:
+    branches: [main]
     tags: ['v*']
 permissions:
   contents: read
@@ -20,9 +17,7 @@ env:
   BUNDLE_FROZEN: 'true'
 jobs:
   verify:
-    if: >-
-      github.repository == 'centerionware/Clockrove' &&
-      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) || github.event_name == 'push')
+    if: github.repository == 'centerionware/Clockrove'
     runs-on: ubuntu-24.04
     outputs:
       eligible: ${{ steps.release.outputs.eligible }}
@@ -32,25 +27,23 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify source eligibility and pinned release version
+      - name: Verify merged source eligibility and pinned release version
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           PRODUCTION_READY: ${{ vars.PRODUCTION_READY }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SOURCE_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           git fetch --no-tags origin main
           current_main="$(git rev-parse FETCH_HEAD)"
           git merge-base --is-ancestor "$SOURCE_SHA" "$current_main"
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$PRODUCTION_READY" = true || { echo 'Production readiness/testing eligibility is not enabled.'; exit 1; }
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/validate.yml/runs?head_sha=$SOURCE_SHA&status=success" --jq '.workflow_runs[] | select(.head_branch == "main" and .event == "push") | .id' > "$RUNNER_TEMP/eligible-runs"
-            test -s "$RUNNER_TEMP/eligible-runs" || { echo 'No successful main validation exists for this tag commit.'; exit 1; }
             echo 'track=production' >> "$GITHUB_OUTPUT"
             echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
@@ -144,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           base=''
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             git fetch --tags origin
             base="$(git describe --tags --abbrev=0 --match 'v*' "$SOURCE_SHA^" 2>/dev/null || true)"
           else
@@ -158,7 +151,7 @@ jobs:
                 base="$sha"
                 break
               fi
-            done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-delivery.yml/runs?event=workflow_run&status=success&per_page=30" --jq '.workflow_runs[] | [.id, .head_sha] | @tsv')
+            done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-delivery.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.event == "push" and .head_branch == "main") | [.id, .head_sha] | @tsv')
           fi
           if [[ -n "$base" ]]; then
             subjects="$(git log --reverse --no-merges --format=%s --max-count=200 "$base..$SOURCE_SHA")"
