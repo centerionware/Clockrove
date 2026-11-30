@@ -25,8 +25,6 @@ class WorkLocationService : Service() {
     private var callback: LocationCallback? = null
     private var requestedSession: String? = null
     private var startupFix: CancellationTokenSource? = null
-    private var startupRetry: Runnable? = null
-    private var startupAttempts = 0
     @Volatile private var closed = false
 
     override fun onBind(intent: Intent?) = null
@@ -116,73 +114,30 @@ class WorkLocationService : Service() {
         }
     }
 
-    /**
-     * Try a real fix immediately so a clock-in gets its boundary sample without
-     * waiting for the ten-minute periodic request. A slow or unusable fix is
-     * retried a bounded number of times; the periodic request remains the only
-     * sampler once these attempts are done.
-     */
+    /** Attempt one real fix immediately; the periodic request remains the source of later samples. */
     private fun requestCurrentLocation(sessionId: String) {
-        cancelStartupSample()
-        startupAttempts = 0
-        attemptCurrentLocation(sessionId)
-    }
-
-    private fun attemptCurrentLocation(sessionId: String) {
-        if (closed || !StartupSampleRetry.shouldAttempt(startupAttempts)) return
-        val running = try { repository.snapshot().running } catch (_: Exception) { null } ?: return
-        if (running.id != sessionId || !repository.locationRecordingEnabled(running.jobId)) return
-        startupAttempts++
         startupFix?.cancel()
         val cancellation = CancellationTokenSource()
         startupFix = cancellation
         val request = CurrentLocationRequest.Builder()
             .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
             .setMaxUpdateAgeMillis(0)
-            .setDurationMillis(StartupSampleRetry.FIX_DURATION_MILLIS)
+            .setDurationMillis(15_000)
             .build()
         try {
             fused.getCurrentLocation(request, cancellation.token).addOnCompleteListener { result ->
                 val observed = if (result.isSuccessful) result.result else null
-                if (closed || startupFix !== cancellation) return@addOnCompleteListener
-                if (observed == null) {
-                    scheduleStartupRetry(sessionId)
-                    return@addOnCompleteListener
-                }
-                dispatch {
-                    if (repository.snapshot().running?.id != sessionId) return@dispatch
-                    val outcome = FusedSampleMapper.map(sessionId, observed, System.currentTimeMillis())
-                        ?.let { repository.recordLocation(it) }
-                    if (StartupSampleRetry.shouldRetry(outcome)) scheduleStartupRetry(sessionId)
+                if (!closed && startupFix === cancellation && observed != null) dispatch {
+                    if (repository.snapshot().running?.id == sessionId) {
+                        FusedSampleMapper.map(sessionId, observed, System.currentTimeMillis())?.let {
+                            repository.recordLocation(it)
+                        }
+                    }
                 }
             }
         } catch (_: SecurityException) {
             health = "PERMISSION_MISSING"
-        } catch (_: RuntimeException) {
-            scheduleStartupRetry(sessionId)
         }
-    }
-
-    private fun scheduleStartupRetry(sessionId: String) {
-        if (closed || !StartupSampleRetry.shouldAttempt(startupAttempts)) return
-        main.post {
-            if (closed || startupRetry != null) return@post
-            val runnable = object : Runnable {
-                override fun run() {
-                    startupRetry = null
-                    dispatch { attemptCurrentLocation(sessionId) }
-                }
-            }
-            startupRetry = runnable
-            main.postDelayed(runnable, StartupSampleRetry.RETRY_DELAY_MILLIS)
-        }
-    }
-
-    private fun cancelStartupSample() {
-        startupFix?.cancel()
-        startupFix = null
-        startupRetry?.let { main.removeCallbacks(it) }
-        startupRetry = null
     }
 
     private fun notification(state: TimerRepository.Snapshot?): Notification {
@@ -217,8 +172,8 @@ class WorkLocationService : Service() {
 
     override fun onDestroy() {
         closed = true
-        cancelStartupSample()
-        startupAttempts = 0
+        startupFix?.cancel()
+        startupFix = null
         worker.execute {
             subscription?.close()
             callback?.let { fused.removeLocationUpdates(it) }
