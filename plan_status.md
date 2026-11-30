@@ -1,8 +1,25 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-11-26. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-11-30. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## November 30 closed testing delivery and commit release notes
+
+PR #117 now delivers validated main pushes to Play's closed testing `alpha`
+track instead of internal testing. Closed testing versionNames use the automated
+`0.2.N` series beginning at `0.2.1`, and each submission publishes en-US release
+notes from commit subjects since the previous published build. Exact-head Validate
+run [46374636823](https://github.com/centerionware/Clockrove/actions/runs/46374636823)
+passed with 0 formatting changes, analysis, behavior tests, native tests, API 24/35
+journeys, the actual-document viewer, and the release-version and release-note
+policy tests. The prior run failed only on Dart formatting.
+
+This proves source validation, not delivery. No `alpha` upload has been submitted,
+and the Play closed testing track and testers must exist before the first post-merge
+delivery. Review approval and tester availability remain separate evidence. The
+Cloudflare Workers build check on the PR is unrelated website infrastructure and
+is not addressed here.
 
 ## November 26 worksite address lookup
 
@@ -619,7 +636,7 @@ there.
 | --- | --- | --- |
 | Email invoice handoff always reports failure | Source fix implemented; full Android/device acceptance pending | Email used `ACTION_SEND` with an `ACTION_SENDTO` selector while attaching a PDF; changed it to attachment-capable `ACTION_SEND`. The validated source head f088d0e passed formatting, analysis, Flutter behavior, Android build and native test steps; the complete device stage has not passed. Owner device acceptance remains required. |
 | Report map is blank with 49 recorded samples | Root cause reproduced in API-24 Actions; source fix and API-24/35 rerun pending | Run 43579662428 captured the actual red-screen exception: `Unsupported operation: Cannot modify unmodifiable map`. `NetworkTileProvider` receives a `const` headers map, then flutter_map mutates it to inject the package User-Agent. The provider now creates a fresh mutable headers map. The same run added a real job → report → map journey with 49 synthetic persisted samples and deterministic failed-tile widget coverage, but the new device journey stopped at the reproduced exception. A later WidgetHost assertion also failed; its relationship is unconfirmed. The map journey now closes its activities and removes its synthetic job/session in `finally`. Need exact-head Actions on API 24/35 and inspect captured maps before claiming repair. |
-| Manual clock-in does not record GPS | Source fix implemented; full Android/device acceptance pending | TimerHostApi now requests the foreground location service after a committed manual start/switch when permission exists; service also requests one fresh real fix and keeps 10-minute sampling. The current full Actions device stage does not pass; native/device delivery evidence remains pending. |
+| Job report shows 0 samples while clocked in | Source fix implemented; exact-head Actions and owner-device acceptance pending | Samples were already recorded; `ReportStore.read` skipped the open session before reading its points. The report now returns the running session's samples as separate `provisionalPoints`, and the report screen counts and maps finalized plus provisional samples. The map opens with only provisional samples and draws them, their traces and the selected accuracy circle in yellow while finalized markers stay green. Finalized totals, work intervals, the five-minute sampling floor, and the GPS CSV remain finalized-only. Native reporting and Flutter report/map coverage were added. No local build/test ran; exact-head Actions and owner-device confirmation remain pending. See [evidence](docs/plan/evidence/nov30-job-report-live-samples.md). |
 | Small worksite radius | Source/schema change implemented; owner-device transition acceptance pending | Radius supports 1.8–10,000 m, new sites default to 150 m, and the v9 migration rebuilds old site constraints without changing site records. Android geofences under 100–150 m remain best-effort. The owner's 150 m home test eventually auto-started; their manual stop while still inside did not test departure. |
 | Task and task-comment images | Moved into M6.5; increased-limit and multi-photo source/UI/device coverage pending Actions | Existing-image selection supports up to 10 items per batch; the complete batch is reviewed and committed atomically after explicit **Attach photos** acceptance. Source limit is 50 MB/250 MP; each normalized private PNG is at most 5 MB, with 30 MB per selection, 20 per task and 100 MB per job. Camera photos retain review/retake/cancel. Full-screen viewing starts at the chosen image and swipes chronologically across task and comment photos. Migration, count/size, batch atomicity, metadata stripping, removal and parent cleanup require exact-head Actions evidence. |
 | Full app UI/E2E screenshots and Cloudflare Pages documentation | Split into M7.6 and final public-release docs stage | The complete end-to-end inventory and reviewed per-screen/option screenshots now gate closed testing. Static user guides on Cloudflare Pages remain part of the full public release. |
