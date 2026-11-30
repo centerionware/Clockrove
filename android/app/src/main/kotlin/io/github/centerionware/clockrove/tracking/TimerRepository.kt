@@ -465,25 +465,26 @@ class TimerRepository internal constructor(context: Context,
     internal data class TaskConversationSnapshot(val version: Long, val conversation: TaskConversationStore.Conversation)
     @Synchronized
     internal fun taskConversation(jobId: String, taskId: String): TaskConversationSnapshot = TaskConversationSnapshot(
-        readSnapshot(helper.readableDatabase).version, TaskConversationStore.read(helper.readableDatabase, jobId, taskId),
+        TaskConversationStore.version(helper.readableDatabase, jobId, taskId),
+        TaskConversationStore.read(helper.readableDatabase, jobId, taskId),
     )
     @Synchronized
     internal fun taskAttachment(attachmentId: String): TaskConversationStore.Attachment? =
         TaskConversationStore.attachment(helper.readableDatabase, attachmentId)
     @Synchronized
     internal fun saveTaskComment(id: String, version: Long, jobId: String, taskId: String, commentId: String, body: String): Outcome =
-        boardChange(id, version, "TASK_COMMENT_SAVE", listOf(jobId, taskId, commentId, body)) {
+        conversationChange(id, version, jobId, taskId, "TASK_COMMENT_SAVE", listOf(commentId, body)) {
             TaskConversationStore.saveComment(it, jobId, taskId, commentId, body, wallClock())
         }
     @Synchronized
     internal fun removeTaskComment(id: String, version: Long, jobId: String, taskId: String, commentId: String): Outcome =
-        boardChange(id, version, "TASK_COMMENT_REMOVE", listOf(jobId, taskId, commentId)) {
+        conversationChange(id, version, jobId, taskId, "TASK_COMMENT_REMOVE", listOf(commentId)) {
             TaskConversationStore.removeComment(it, jobId, taskId, commentId, wallClock())
         }
     @Synchronized
     internal fun attachTaskImage(id: String, version: Long, jobId: String, taskId: String, commentId: String?, attachmentId: String, image: ByteArray): Outcome {
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(image).joinToString("") { "%02x".format(it) }
-        return boardChange(id, version, "TASK_IMAGE_ADD", listOf(jobId, taskId, commentId, attachmentId, digest)) {
+        return conversationChange(id, version, jobId, taskId, "TASK_IMAGE_ADD", listOf(commentId, attachmentId, digest)) {
             TaskConversationStore.addAttachment(it, jobId, taskId, commentId, attachmentId, image, wallClock())
         }
     }
@@ -492,13 +493,13 @@ class TimerRepository internal constructor(context: Context,
         val digests = attachments.map { (attachmentId, image) ->
             listOf(attachmentId, java.security.MessageDigest.getInstance("SHA-256").digest(image).joinToString("") { "%02x".format(it) })
         }
-        return boardChange(id, version, "TASK_IMAGES_ADD", listOf(jobId, taskId, commentId, digests)) {
+        return conversationChange(id, version, jobId, taskId, "TASK_IMAGES_ADD", listOf(commentId, digests)) {
             TaskConversationStore.addAttachments(it, jobId, taskId, commentId, attachments, wallClock())
         }
     }
     @Synchronized
     internal fun removeTaskImage(id: String, version: Long, jobId: String, taskId: String, attachmentId: String): Outcome =
-        boardChange(id, version, "TASK_IMAGE_REMOVE", listOf(jobId, taskId, attachmentId)) {
+        conversationChange(id, version, jobId, taskId, "TASK_IMAGE_REMOVE", listOf(attachmentId)) {
             TaskConversationStore.removeAttachment(it, jobId, taskId, attachmentId, wallClock())
         }
     @Synchronized
