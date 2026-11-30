@@ -1,3 +1,0 @@
-billingModeMinimumThenExact: "최소 시간 적용 후 실제 시간으로 계산"
-billingModeRoundTotalUp: "총 시간을 가장 가까운 시간으로 반올림"
-minimumHoursSummary: "{hours}시간"

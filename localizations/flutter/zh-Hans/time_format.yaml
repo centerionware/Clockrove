@@ -1,3 +1,0 @@
-durationHoursMinutes: "{hours}小时 {minutes}分钟"
-durationHoursMinutesSeconds: "{hours}小时 {minutes}分钟 {seconds}秒"
-timeUtcOffset: " (UTC{offset})"
