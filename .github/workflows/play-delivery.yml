@@ -57,11 +57,11 @@ jobs:
             if [[ "$SOURCE_SHA" != "$current_main" ]]; then
               echo 'eligible=false' >> "$GITHUB_OUTPUT"
               echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
-              echo "::notice::Skipping internal delivery for stale main commit $SOURCE_SHA; current main is $current_main."
-              echo "Internal delivery skipped: main advanced from $SOURCE_SHA to $current_main before publishing." >> "$GITHUB_STEP_SUMMARY"
+              echo "::notice::Skipping closed testing delivery for stale main commit $SOURCE_SHA; current main is $current_main."
+              echo "Closed testing delivery skipped: main advanced from $SOURCE_SHA to $current_main before publishing." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            echo 'track=internal' >> "$GITHUB_OUTPUT"
+            echo 'track=alpha' >> "$GITHUB_OUTPUT"
           fi
           echo 'eligible=true' >> "$GITHUB_OUTPUT"
           echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
@@ -129,16 +129,52 @@ jobs:
           printf '%s' "$ACCOUNT" > "$RUNNER_TEMP/play-secrets/account.json"
           echo "PLAY_SERVICE_ACCOUNT_FILE=$RUNNER_TEMP/play-secrets/account.json" >> "$GITHUB_ENV"
           echo "CLOCKROVE_UPLOAD_KEYSTORE=$RUNNER_TEMP/play-secrets/upload.p12" >> "$GITHUB_ENV"
-      - name: Allocate unique increasing versionCode from Play history
+      - name: Allocate versionCode and versionName from Play history
         id: code
-        run: bundle exec fastlane allocate_code
-      - name: Select automatic versionName
-        id: name
         env:
-          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
           PLAY_TRACK: ${{ needs.verify.outputs.track }}
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+        run: bundle exec fastlane allocate_code
+      - name: Compose Play release notes from commit subjects
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+          BUILD_CODE: ${{ steps.code.outputs.code }}
+        shell: bash
         run: |
-          bundle exec ruby -r ./fastlane/versioning -e 'base=File.read("pubspec.yaml").match(/^version: (.+)$/)[1].split("+")[0]; name=ENV["PLAY_TRACK"] == "production" ? ClockroveVersioning.production_name(ENV.fetch("RELEASE_TAG")) : ClockroveVersioning.internal_name(base,ENV.fetch("GITHUB_RUN_NUMBER"),ENV.fetch("GITHUB_RUN_ATTEMPT")); File.open(ENV.fetch("GITHUB_OUTPUT"),"a") { |f| f.puts("name=#{name}") }'
+          set -euo pipefail
+          base=''
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            git fetch --tags origin
+            base="$(git describe --tags --abbrev=0 --match 'v*' "$SOURCE_SHA^" 2>/dev/null || true)"
+          else
+            # Previous delivery whose publish job actually submitted a build.
+            while IFS=$'\t' read -r run_id sha; do
+              [[ -n "$sha" && "$sha" != "$SOURCE_SHA" ]] || continue
+              git cat-file -e "${sha}^{commit}" 2>/dev/null || continue
+              git merge-base --is-ancestor "$sha" "$SOURCE_SHA" || continue
+              conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.name == "publish") | .conclusion] | first // ""')"
+              if [[ "$conclusion" == success ]]; then
+                base="$sha"
+                break
+              fi
+            done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-delivery.yml/runs?event=workflow_run&status=success&per_page=30" --jq '.workflow_runs[] | [.id, .head_sha] | @tsv')
+          fi
+          if [[ -n "$base" ]]; then
+            subjects="$(git log --reverse --no-merges --format=%s --max-count=200 "$base..$SOURCE_SHA")"
+          else
+            echo '::warning::No previous published commit found; release notes cover the newest commits only.'
+            subjects="$(git log --no-merges --format=%s --max-count=10 "$SOURCE_SHA")"
+          fi
+          changelog="fastlane/metadata/android/en-US/changelogs/$BUILD_CODE.txt"
+          mkdir -p "$(dirname "$changelog")"
+          printf '%s\n' "$subjects" | bundle exec ruby -r ./fastlane/release_notes -e 'File.write(ARGV.fetch(0), ClockroveReleaseNotes.from_subjects(STDIN.read.lines))' "$changelog"
+          {
+            echo "Play release notes for version code $BUILD_CODE:"
+            echo '```'
+            cat "$changelog"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Configure Kotlin resolution for Flutter Gradle plugins
         shell: bash
         run: |
@@ -150,16 +186,16 @@ jobs:
           CLOCKROVE_UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
           CLOCKROVE_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           CLOCKROVE_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-          BUILD_NAME: ${{ steps.name.outputs.name }}
+          BUILD_NAME: ${{ steps.code.outputs.name }}
           BUILD_CODE: ${{ steps.code.outputs.code }}
         run: |
           flutter pub get --enforce-lockfile
           flutter build apk --release --config-only
           flutter build appbundle --release --no-pub --build-name="$BUILD_NAME" --build-number="$BUILD_CODE"
           jarsigner -verify -strict -keystore "$CLOCKROVE_UPLOAD_KEYSTORE" -storepass:env CLOCKROVE_UPLOAD_STORE_PASSWORD build/app/outputs/bundle/release/app-release.aab
-      - name: Recheck main before internal submission
+      - name: Recheck main before closed testing submission
         id: freshness
-        if: needs.verify.outputs.track == 'internal'
+        if: needs.verify.outputs.track == 'alpha'
         env:
           SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
         shell: bash
@@ -171,8 +207,8 @@ jobs:
             echo 'eligible=true' >> "$GITHUB_OUTPUT"
           else
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping internal submission for stale main commit $SOURCE_SHA; current main is $current_main."
-            echo "Internal submission skipped: main advanced from $SOURCE_SHA to $current_main during the build." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Skipping closed testing submission for stale main commit $SOURCE_SHA; current main is $current_main."
+            echo "Closed testing submission skipped: main advanced from $SOURCE_SHA to $current_main during the build." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload and submit selected Play track
         if: ${{ needs.verify.outputs.track == 'production' || steps.freshness.outputs.eligible == 'true' }}

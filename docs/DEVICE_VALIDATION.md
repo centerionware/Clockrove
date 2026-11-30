@@ -1,7 +1,7 @@
 # Prototype device validation
 
-Install the latest successful main build from the owner's Play internal-test
-listing. Confirm the version in Android App info and record its matching Play
+Install the latest successful main build from the owner's Play closed-testing
+(`alpha`) listing. Confirm the version in Android App info and record its matching Play
 delivery run. An accepted upload does not establish installation or behavior.
 
 Record device model, Android version, build version, location permission mode,

@@ -32,7 +32,7 @@ CI exports formatter corrections and continues independent checks in the same ru
 a final required gate still fails validation when formatting differs.
 The workflow installs pinned tools, resolves the lockfile, and runs checks on
 GitHub-hosted ubuntu-24.04. Successful validated main pushes publish to Play
-internal testing through a separate protected workflow.
+closed testing (`alpha`) through a separate protected workflow.
 
 CI JDK: Eclipse Temurin **17.0.17+10** (exact setup-java-compatible pin). Android debug and signed bundle builds are verified in Actions.
 Do not interpret analysis success as Android build or device validation. Generated
@@ -65,6 +65,6 @@ Never publish `.local-skills`, `.tools`, `.local`, real data, or credentials.
 Architecture and dependency inventory are in `docs/`. No private local skill is
 required to contribute. Validation runs formatting, analysis, implemented tests,
 UI previews, Android debug builds and native unit tasks without publishing secrets.
-Signed internal uploads are confirmed; tester installation, physical tracking and
-production release remain unproven. See the [device checklist](docs/DEVICE_VALIDATION.md)
+Signed uploads are confirmed on the internal track; closed testing installation,
+physical tracking and production release remain unproven. See the [device checklist](docs/DEVICE_VALIDATION.md)
 and [UI direction](docs/UI_DESIGN.md).
