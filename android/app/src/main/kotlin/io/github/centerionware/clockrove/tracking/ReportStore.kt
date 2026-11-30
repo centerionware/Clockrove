@@ -29,7 +29,9 @@ internal object ReportStore {
         val billingRule: String? = null, val policyHourlyMode: String? = null,
         val policyMinimumHours: String? = null, val policyTaskMinimumMinor: BigInteger? = null)
     data class Report(val selection: Selection, val days: List<Day>, val intervals: List<Interval>, val excluded: List<Excluded>,
-        val points: List<Point>, val tasks: List<Task>, val totals: List<Total>)
+        val points: List<Point>, val tasks: List<Task>, val totals: List<Total>,
+        /** Samples from the still-open session: viewable now, never finalized exports. */
+        val provisionalPoints: List<Point> = emptyList())
     private val utc = TimeZone.getTimeZone("UTC")
     private fun calendar(zone: TimeZone): GregorianCalendar = GregorianCalendar(zone, Locale.ROOT).apply { gregorianChange = Date(Long.MIN_VALUE) }
     private fun dateParts(value: String) = value.split('-').map { it.toInt() }
@@ -73,7 +75,8 @@ internal object ReportStore {
     fun read(db: SQLiteDatabase, selection: Selection): Report {
         val days = days(selection); val first = days.first().start; val end = days.last().end
         val jobs = selection.jobIds.map { BusinessStore.job(db, it) }
-        val intervals = mutableListOf<Interval>(); val excluded = mutableListOf<Excluded>(); val points = mutableListOf<Point>(); val tasks = mutableListOf<Task>()
+        val intervals = mutableListOf<Interval>(); val excluded = mutableListOf<Excluded>(); val points = mutableListOf<Point>()
+        val provisionalPoints = mutableListOf<Point>(); val tasks = mutableListOf<Task>()
         jobs.forEach { job ->
             val id = job.settings.id
             db.rawQuery("SELECT s.id,s.start_ms,s.end_ms,s.origin,s.timezone,s.offset_seconds,EXISTS(SELECT 1 FROM geofence_conflicts c WHERE c.session_id=s.id) FROM sessions s WHERE s.job_id=? AND s.start_ms<? AND (s.end_ms IS NULL OR s.end_ms>?) ORDER BY s.start_ms,s.id",
@@ -81,6 +84,14 @@ internal object ReportStore {
                 val sessionId = rows.getString(0); val sourceStart = rows.getLong(1); val sourceEnd = if (rows.isNull(2)) null else rows.getLong(2)
                 if (sourceEnd == null || rows.getInt(6) != 0) {
                     excluded.add(Excluded(sessionId, id, sourceStart, sourceEnd, if (rows.getInt(6) != 0) "NEEDS_REVIEW" else "ACTIVE_OR_PROVISIONAL"))
+                    // A running session is excluded from finalized time and totals, but its
+                    // measured samples are real and should be viewable before clock-out.
+                    if (sourceEnd == null) {
+                        db.rawQuery("SELECT id,measured_ms,latitude,longitude,accuracy FROM location_points WHERE session_id=? AND measured_ms>=? AND measured_ms<? AND measured_ms>=? ORDER BY measured_ms,id",
+                            arrayOf(sessionId, first.toString(), end.toString(), sourceStart.toString())).use { p -> while (p.moveToNext()) {
+                            provisionalPoints.add(Point(p.getString(0), sessionId, id, job.settings.name, p.getLong(1), p.getDouble(2), p.getDouble(3), p.getDouble(4)))
+                        } }
+                    }
                 } else {
                     days.forEach { day ->
                         val start = maxOf(sourceStart, day.start); val finish = minOf(sourceEnd, day.end)
@@ -105,7 +116,8 @@ internal object ReportStore {
             Total(job.settings.id, job.settings.name, job.settings.billingMode, job.settings.currency, duration, job.effectiveHourlyMinor, amount, missing)
         }
         return Report(selection, days, intervals.sortedWith(compareBy({ it.start }, { it.sessionId })), excluded.sortedBy { it.start },
-            points.sortedWith(compareBy({ it.measured }, { it.id })), tasks.sortedWith(compareBy({ it.completed }, { it.id })), totals)
+            points.sortedWith(compareBy({ it.measured }, { it.id })), tasks.sortedWith(compareBy({ it.completed }, { it.id })), totals,
+            provisionalPoints.sortedWith(compareBy({ it.measured }, { it.id })))
     }
 }
 

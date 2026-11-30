@@ -7,6 +7,8 @@ import 'package:clockrove/business/lifecycle_api.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/business/report_map.dart';
 import 'package:clockrove/business/report_screen.dart';
+import 'package:clockrove/maps/map_provider_settings.dart';
+import 'package:clockrove/maps/work_location_map.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/localized_copy.dart';
+import 'support/map_preview.dart';
 
 class _Versions extends TimerApi {
   final versions = StreamController<int>.broadcast();
@@ -121,6 +124,34 @@ class _Reports extends ReportApi {
     exported = s;
     return true;
   }
+}
+
+class _LiveReports extends _Reports {
+  _LiveReports(super.versions);
+  @override
+  Future<WorkReport> report(ReportSelection s) async => WorkReport(
+    1,
+    '',
+    '',
+    const [],
+    const [],
+    const [],
+    const [],
+    const [],
+    provisionalPoints: const [
+      ReportPoint(
+        'live',
+        'session',
+        'job',
+        'Synthetic renovation',
+        1000,
+        '2026-11-01T00:16:40.000Z',
+        1,
+        2,
+        9,
+      ),
+    ],
+  );
 }
 
 class _UnavailableReports extends _Reports {
@@ -271,6 +302,67 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  test('displayPoints keeps live samples out of the finalized point list', () {
+    const live = ReportPoint(
+      'live',
+      'session',
+      'job',
+      'Synthetic renovation',
+      1000,
+      '2026-11-01T00:16:40.000Z',
+      1,
+      2,
+      9,
+    );
+    const report = WorkReport(
+      1,
+      '',
+      '',
+      [],
+      [],
+      [],
+      [],
+      [],
+      provisionalPoints: [live],
+    );
+    expect(report.points, isEmpty);
+    expect(report.displayPoints, [live]);
+  });
+
+  testWidgets('running session samples are viewable before clock-out', (
+    tester,
+  ) async {
+    final versions = _Versions();
+    addTearDown(versions.versions.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportApiProvider.overrideWithValue(_LiveReports(versions)),
+          timerApiProvider.overrideWithValue(versions),
+          mapProviderSettingsApiProvider.overrideWithValue(
+            const TestMapProviderSettingsApi(),
+          ),
+          workMapTilesProvider.overrideWithValue((_, _) => SyntheticTiles()),
+        ],
+        child: const MaterialApp(home: ReportScreen(jobId: 'job')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = englishCopy(AppMessage.reportMapSamples, {'count': '1'});
+    await tester.scrollUntilVisible(
+      find.text(label),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(label), findsOneWidget);
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    final map = tester.widget<ReportMap>(find.byType(ReportMap));
+    expect(map.points, isEmpty);
+    expect(map.provisionalPoints.map((p) => p.id), ['live']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('CSV exports use exactly the displayed report selection', (
     tester,
   ) async {

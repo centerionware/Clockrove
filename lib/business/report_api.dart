@@ -464,15 +464,26 @@ class WorkReport {
     this.intervals,
     this.tasks,
     this.points,
-    this.excluded,
-  );
+    this.excluded, {
+    this.provisionalPoints = const [],
+  });
   final int version;
   final String workCsv, gpsCsv;
   final List<ReportTotal> totals;
   final List<ReportInterval> intervals;
   final List<ReportTask> tasks;
+
+  /// Finalized samples, the only points used by the GPS export.
   final List<ReportPoint> points;
+
+  /// Samples from the session that is still running. They are viewable before
+  /// clock-out but stay out of finalized totals and exports.
+  final List<ReportPoint> provisionalPoints;
   final List<ExcludedWork> excluded;
+
+  /// Everything the report map may show right now.
+  List<ReportPoint> get displayPoints => [...points, ...provisionalPoints];
+
   factory WorkReport.decode(Map<Object?, Object?> v) => WorkReport(
     v['version'] as int,
     v['workCsv'] as String,
@@ -491,6 +502,9 @@ class WorkReport {
         .toList(),
     (v['excluded'] as List)
         .map((e) => ExcludedWork.decode(e as Map<Object?, Object?>))
+        .toList(),
+    provisionalPoints: ((v['provisionalPoints'] as List?) ?? const [])
+        .map((e) => ReportPoint.decode(e as Map<Object?, Object?>))
         .toList(),
   );
 }

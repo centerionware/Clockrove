@@ -61,8 +61,19 @@ List<List<ReportPoint>> reportSegments(List<ReportPoint> points) {
 }
 
 class ReportMap extends ConsumerStatefulWidget {
-  const ReportMap({super.key, required this.points, required this.timezone});
+  const ReportMap({
+    super.key,
+    required this.points,
+    this.provisionalPoints = const [],
+    required this.timezone,
+  });
+
+  /// Finalized samples.
   final List<ReportPoint> points;
+
+  /// Samples from the running session. They are shown in yellow and are never
+  /// part of finalized totals or the GPS export.
+  final List<ReportPoint> provisionalPoints;
   final String timezone;
   @override
   ConsumerState<ReportMap> createState() => _ReportMapState();
@@ -77,9 +88,20 @@ class _ReportMapState extends ConsumerState<ReportMap> {
   MapProviderSettings? _tileSettings;
   TileProvider? _tiles;
   final _controller = MapController();
-  late ReportPoint? _selected = _firstMapPoint(widget.points);
+  ReportPoint? _selected;
   bool _failed = false;
   bool _loaded = false;
+
+  List<ReportPoint> get _allPoints => [
+    ...widget.points,
+    ...widget.provisionalPoints,
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = _firstMapPoint(_allPoints);
+  }
 
   TileProvider _tilesFor(MapProviderSettings settings) {
     if (!identical(_tileSettings, settings)) {
@@ -202,12 +224,17 @@ class _ReportMapState extends ConsumerState<ReportMap> {
     }
     final mapSettings = settingsState.requireValue;
     final tiles = _tilesFor(mapSettings);
-    final visible = widget.points.where(_isMapPoint).toList();
+    final allPoints = _allPoints;
+    final visible = allPoints.where(_isMapPoint).toList();
     final center = visible.isEmpty
         ? const LatLng(0, 0)
         : LatLng(visible.first.latitude, visible.first.longitude);
     final selected = _selected;
+    final provisionalIds = widget.provisionalPoints.map((p) => p.id).toSet();
     const ink = Color(0xff176b55);
+    const provisionalInk = Color(0xffca8a04);
+    Color pointColor(ReportPoint point) =>
+        provisionalIds.contains(point.id) ? provisionalInk : ink;
     return Scaffold(
       appBar: AppBar(title: Text(AppMessage.reportLocationHistory.of(context))),
       body: SafeArea(
@@ -246,7 +273,7 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                       }),
                     ),
                     Text(AppMessage.reportMapSampleLines.of(context)),
-                    if (visible.length != widget.points.length)
+                    if (visible.length != allPoints.length)
                       Text(AppMessage.reportMapOutsideRange.of(context)),
                   ],
                 ),
@@ -292,6 +319,16 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                               color: ink.withValues(alpha: .6),
                               strokeWidth: 3,
                             ),
+                          for (final segment in reportSegments(
+                            widget.provisionalPoints,
+                          ))
+                            Polyline(
+                              points: segment
+                                  .map((p) => LatLng(p.latitude, p.longitude))
+                                  .toList(),
+                              color: provisionalInk.withValues(alpha: .7),
+                              strokeWidth: 3,
+                            ),
                         ],
                       ),
                       if (selected != null &&
@@ -305,8 +342,8 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                               ),
                               radius: selected.accuracy,
                               useRadiusInMeter: true,
-                              color: ink.withValues(alpha: .1),
-                              borderColor: ink,
+                              color: pointColor(selected).withValues(alpha: .1),
+                              borderColor: pointColor(selected),
                               borderStrokeWidth: 1,
                             ),
                           ],
@@ -325,7 +362,7 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                                   point.id == selected?.id
                                       ? Icons.location_on
                                       : Icons.circle,
-                                  color: ink,
+                                  color: pointColor(point),
                                   size: point.id == selected?.id ? 36 : 14,
                                 ),
                               ),
@@ -394,7 +431,7 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.all(12),
                 children: [
-                  for (final point in widget.points)
+                  for (final point in allPoints)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ActionChip(

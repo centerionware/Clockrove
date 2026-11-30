@@ -473,11 +473,13 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
     private fun report(s: TimerRepository.ReportSnapshot): Map<String, Any?> {
         val r = s.report
         val strings = repository.localizedStrings()
+        fun point(p: ReportStore.Point) = mapOf("id" to p.id, "sessionId" to p.sessionId, "jobId" to p.jobId, "jobName" to p.jobName, "measured" to p.measured, "latitude" to p.latitude, "longitude" to p.longitude, "accuracy" to p.accuracy, "measuredLabel" to ReportCsv.instant(p.measured, r.selection.timezone))
         return mapOf("version" to s.version, "timezone" to r.selection.timezone, "workCsv" to ReportCsv.work(strings, r), "gpsCsv" to ReportCsv.gps(strings, r),
             "days" to r.days.map { mapOf("date" to it.date, "start" to it.start, "end" to it.end) },
             "intervals" to r.intervals.map { mapOf("sessionId" to it.sessionId, "jobId" to it.jobId, "jobName" to it.jobName, "date" to it.date, "start" to it.start, "end" to it.end, "sourceStart" to it.sourceStart, "sourceEnd" to it.sourceEnd, "origin" to it.origin, "startLabel" to ReportCsv.instant(it.start, r.selection.timezone), "endLabel" to ReportCsv.instant(it.end, r.selection.timezone)) },
             "excluded" to r.excluded.map { mapOf("sessionId" to it.sessionId, "jobId" to it.jobId, "start" to it.start, "end" to it.end, "reason" to it.reason, "startLabel" to ReportCsv.instant(it.start, r.selection.timezone)) },
-            "points" to r.points.map { mapOf("id" to it.id, "sessionId" to it.sessionId, "jobId" to it.jobId, "jobName" to it.jobName, "measured" to it.measured, "latitude" to it.latitude, "longitude" to it.longitude, "accuracy" to it.accuracy, "measuredLabel" to ReportCsv.instant(it.measured, r.selection.timezone)) },
+            "points" to r.points.map(::point),
+            "provisionalPoints" to r.provisionalPoints.map(::point),
             "tasks" to r.tasks.map { mapOf("id" to it.id, "jobId" to it.jobId, "title" to it.title, "completed" to it.completed, "priceMinor" to it.priceMinor?.toString(), "quantityUnits" to it.quantityUnits.toString(), "currency" to it.currency, "chargeType" to it.chargeType, "completedLabel" to ReportCsv.instant(it.completed, r.selection.timezone)) },
             "totals" to r.totals.map { mapOf("jobId" to it.jobId, "jobName" to it.jobName, "mode" to it.mode, "currency" to it.currency, "fractionDigits" to Currency.getInstance(it.currency).defaultFractionDigits,
                 "durationMillis" to it.durationMillis.toString(), "hourlyMinor" to it.hourlyMinor?.toString(), "amountMinor" to it.amountMinor?.toString(), "missingPrices" to it.missingPrices) })
