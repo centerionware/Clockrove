@@ -123,6 +123,34 @@ class _Reports extends ReportApi {
   }
 }
 
+class _LiveReports extends _Reports {
+  _LiveReports(super.versions);
+  @override
+  Future<WorkReport> report(ReportSelection s) async => WorkReport(
+    1,
+    '',
+    '',
+    const [],
+    const [],
+    const [],
+    const [],
+    const [],
+    provisionalPoints: const [
+      ReportPoint(
+        'live',
+        'session',
+        'job',
+        'Synthetic renovation',
+        1000,
+        '2026-11-01T00:16:40.000Z',
+        1,
+        2,
+        9,
+      ),
+    ],
+  );
+}
+
 class _UnavailableReports extends _Reports {
   _UnavailableReports(super.versions);
   @override
@@ -271,6 +299,58 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  test('displayPoints keeps live samples out of the finalized point list', () {
+    const live = ReportPoint(
+      'live',
+      'session',
+      'job',
+      'Synthetic renovation',
+      1000,
+      '2026-11-01T00:16:40.000Z',
+      1,
+      2,
+      9,
+    );
+    const report = WorkReport(
+      1,
+      '',
+      '',
+      [],
+      [],
+      [],
+      [],
+      [],
+      provisionalPoints: [live],
+    );
+    expect(report.points, isEmpty);
+    expect(report.displayPoints, [live]);
+  });
+
+  testWidgets('running session samples are viewable before clock-out', (
+    tester,
+  ) async {
+    final versions = _Versions();
+    addTearDown(versions.versions.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          reportApiProvider.overrideWithValue(_LiveReports(versions)),
+          timerApiProvider.overrideWithValue(versions),
+        ],
+        child: const MaterialApp(home: ReportScreen(jobId: 'job')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = englishCopy(AppMessage.reportMapSamples, {'count': '1'});
+    await tester.scrollUntilVisible(
+      find.text(label),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(label), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('CSV exports use exactly the displayed report selection', (
     tester,
   ) async {

@@ -488,13 +488,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                         ),
                       const SizedBox(height: 24),
                       OutlinedButton.icon(
-                        onPressed: report.points.isEmpty
+                        onPressed: report.displayPoints.isEmpty
                             ? null
                             : () => Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
                                   builder: (_) => ReportMap(
-                                    points: report.points,
+                                    points: report.displayPoints,
                                     timezone: selection.timezone,
                                   ),
                                 ),
@@ -502,7 +502,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                         icon: const Icon(Icons.map_outlined),
                         label: Text(
                           AppMessage.reportMapSamples.format(context, {
-                            'count': '${report.points.length}',
+                            'count': '${report.displayPoints.length}',
                           }),
                         ),
                       ),
