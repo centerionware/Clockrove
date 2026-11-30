@@ -9,13 +9,13 @@ the first automatic submission; an upload does not create or invite testers.
 ## Main pushes
 
 Pull requests into main run the Validate workflow, and the Protect Main ruleset
-requires the `android` check before a pull request can merge, so the merged main commit is
-not validated again. The Play delivery workflow listens to the main push and
-builds that exact commit; a push that never passed the pull-request gate cannot
-publish. PR runs have no publishing secrets and never trigger delivery. Queues
-retain up to GitHub's supported 100 pending runs instead of cancelling earlier
-pushes. One publishing queue covers both tracks, from version allocation through
-store submission.
+requires the `android` check before a pull request can merge, so the merged main
+commit is not validated again. The Play delivery workflow listens to the main
+push and builds that exact commit; a push that never passed the pull-request
+gate cannot publish. PR runs have no publishing secrets and never trigger
+delivery. Queues retain up to GitHub's supported 100 pending runs instead of
+cancelling earlier pushes. One publishing queue covers both tracks, from version
+allocation through store submission.
 
 Closed testing versionName is the automated `0.2.N` series beginning at `0.2.1`.
 N is one greater than the highest `0.2.N` name already published on Play, so no
