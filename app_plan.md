@@ -7,7 +7,7 @@ Prepared 2026-11-11. This is the concise product-contract index. The detailed co
 1. Read [AGENTS.md](AGENTS.md) and the project constraints in [getting-started.md](docs/plan/getting-started.md).
 2. Follow the behavior and architecture rules in [product-contract.md](docs/plan/product-contract.md).
 3. Implement [milestones.md](docs/plan/milestones.md) in order and verify each against [release-readiness.md](docs/plan/release-readiness.md).
-4. Keep [plan_status.md](plan_status.md) current and append evidence to the [implementation evidence archive](docs/plan/evidence/).
+4. Keep [plan_status.md](plan_status.md) current and append evidence to the [implementation evidence archive](docs/plan/evidence/) in a documentation-only pull request, separate from code changes.
 
 ## Product contract
 

@@ -1,6 +1,6 @@
 # Clockrove development instructions
 
-Read `app_plan.md` before implementing or changing behavior. It is the product-contract index and ordered handoff to Luna; follow its linked contract and milestone documents. Update `plan_status.md` and the linked evidence archive as work completes; do not mark work complete based on scaffolding or mocked native behavior.
+Read `app_plan.md` before implementing or changing behavior. It is the product-contract index and ordered handoff to Luna; follow its linked contract and milestone documents. Update `plan_status.md` and the linked evidence archive as work completes; do not mark work complete based on scaffolding or mocked native behavior. Record those documentation updates in their own documentation-only pull request, not in a code pull request.
 
 ## Working agreement
 
@@ -9,6 +9,7 @@ Read `app_plan.md` before implementing or changing behavior. It is the product-c
 - Implement one milestone at a time, in dependency order. Continue through independent work when credentials or devices block another step.
 - Inspect the actual environment, repository, and installed tools before assuming setup exists. Do not overwrite an existing remote or unrelated user work.
 - Record concrete validation results and unresolved blockers in the plan. Never claim an Android build, device test, store upload, or publication passed without evidence.
+- Put documentation-only changes in a separate pull request. Plan status, the evidence archive, contributor documentation, and other document edits must not be bundled with code changes, because a mixed pull request forces another full validation run for text that cannot affect the build.
 - Keep changes small enough to review. Avoid speculative server infrastructure and unrelated refactors.
 - Keep maintained source, test, and documentation files at or below 1,000 lines. Split by cohesive feature or topic before adding to an oversized file; the existing audited exceptions and non-conflicting order are tracked in `docs/plan/maintainability-audit.md`. Do not split files while an open PR is actively changing them.
 - Pin toolchains and dependencies when selected, commit application lockfiles, and document setup commands. Do not use floating `latest` versions in CI.
