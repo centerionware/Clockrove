@@ -130,6 +130,35 @@ internal object TaskConversationStore {
         }
     }
 
+    /**
+     * Optimistic concurrency token for one task conversation. It covers only the
+     * rows this screen edits, so location samples, timer commits and other board
+     * changes recorded while the user is clocked in do not invalidate an open
+     * comment editor. Two surfaces that loaded the same content share the token;
+     * any comment, photo or archive change produces a different value.
+     */
+    fun version(db: SQLiteDatabase, jobId: String, taskId: String): Long {
+        val canonical = StringBuilder()
+        fun put(value: Any?) { canonical.append(value?.toString() ?: "\u0000").append('\u0001') }
+        db.rawQuery("SELECT archived FROM jobs WHERE id=?", arrayOf(jobId)).use { rows ->
+            put(if (rows.moveToFirst()) rows.getInt(0) else -1)
+        }
+        db.rawQuery("SELECT id,body,created_ms,updated_ms FROM task_comments WHERE task_id=? ORDER BY id", arrayOf(taskId)).use { rows ->
+            while (rows.moveToNext()) {
+                put(rows.getString(0)); put(rows.getString(1)); put(rows.getLong(2)); put(rows.getLong(3))
+            }
+        }
+        db.rawQuery("SELECT id,comment_id,created_ms,length(data) FROM task_attachments WHERE task_id=? ORDER BY id", arrayOf(taskId)).use { rows ->
+            while (rows.moveToNext()) {
+                put(rows.getString(0)); put(if (rows.isNull(1)) null else rows.getString(1))
+                put(rows.getLong(2)); put(rows.getLong(3))
+            }
+        }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toString().toByteArray(Charsets.UTF_8))
+        return java.nio.ByteBuffer.wrap(digest).long and Long.MAX_VALUE
+    }
+
     fun read(db: SQLiteDatabase, jobId: String, taskId: String): Conversation {
         var archived = false
         db.rawQuery("SELECT archived FROM jobs WHERE id=? AND EXISTS(SELECT 1 FROM kanban_cards WHERE id=? AND job_id=?)", arrayOf(jobId, taskId, jobId)).use {

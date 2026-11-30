@@ -169,7 +169,7 @@ class BackupImportStoreDeletionResolutionTest : BackupImportStoreTestBase() {
             BoardStore.Draft(cardId, jobId, columnId, "Locally edited card", currency = currency),
         ).conflict)
         assertNull(repository.removeTaskComment(
-            "restore-backup-delete-comment", repository.snapshot().version, jobId, cardId, commentId,
+            "restore-backup-delete-comment", repository.taskConversation(jobId, cardId).version, jobId, cardId, commentId,
         ).conflict)
         val localCommentTombstone = currentHead("task_comment", commentId)
         val localAttachmentTombstone = currentHead("task_attachment", attachmentId)
@@ -256,7 +256,7 @@ class BackupImportStoreDeletionResolutionTest : BackupImportStoreTestBase() {
             BoardStore.Draft(cardId, jobId, columnId, "Keep this local card", currency = currency),
         ).conflict)
         assertNull(repository.removeTaskComment(
-            "keep-local-delete-comment", repository.snapshot().version, jobId, cardId, commentId,
+            "keep-local-delete-comment", repository.taskConversation(jobId, cardId).version, jobId, cardId, commentId,
         ).conflict)
         val localCommentTombstone = currentHead("task_comment", commentId)
         val localAttachmentTombstone = currentHead("task_attachment", attachmentId)
@@ -522,7 +522,7 @@ class BackupImportStoreDeletionResolutionTest : BackupImportStoreTestBase() {
             BoardStore.Draft(cardId, jobId, columnId, "Backup restore target", currency = currency),
         ).conflict)
         assertNull(repository.saveTaskComment(
-            "$prefix-comment-create", repository.snapshot().version, jobId, cardId, commentId,
+            "$prefix-comment-create", repository.taskConversation(jobId, cardId).version, jobId, cardId, commentId,
             "Comment restored from backup",
         ).conflict)
         val png = Base64.decode(
@@ -530,7 +530,7 @@ class BackupImportStoreDeletionResolutionTest : BackupImportStoreTestBase() {
             Base64.DEFAULT,
         )
         assertNull(repository.attachTaskImage(
-            "$prefix-attachment-create", repository.snapshot().version, jobId, cardId, commentId,
+            "$prefix-attachment-create", repository.taskConversation(jobId, cardId).version, jobId, cardId, commentId,
             attachmentId, png,
         ).conflict)
         return CommentImage(cardId, commentId, attachmentId, png)

@@ -24,6 +24,7 @@ class TaskConversationTest {
     private lateinit var job: String
     private lateinit var task: String
     private val version get() = repository.snapshot().version
+    private fun conversationVersion() = repository.taskConversation(job, task).version
     private fun png(): ByteArray = Base64.decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAEElEQVR4AQEFAPr/AP8AAP8FAAH/+lyI0QAAAABJRU5ErkJggg==",
         Base64.DEFAULT,
@@ -86,8 +87,8 @@ class TaskConversationTest {
         assertNull(repository.saveTaskComment("comment-add", initial.version, job, task, "comment-one", "First private progress note").conflict)
         var conversation = repository.taskConversation(job, task).conversation
         assertEquals("First private progress note", conversation.comments.single().body)
-        assertNull(repository.attachTaskImage("image-comment", version, job, task, "comment-one", "image-one", png()).conflict)
-        assertNull(repository.attachTaskImage("image-task", version, job, task, null, "image-two", png()).conflict)
+        assertNull(repository.attachTaskImage("image-comment", conversationVersion(), job, task, "comment-one", "image-one", png()).conflict)
+        assertNull(repository.attachTaskImage("image-task", conversationVersion(), job, task, null, "image-two", png()).conflict)
         assertArrayEquals(byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10), requireNotNull(repository.taskAttachment("image-one")).bytes.copyOfRange(0, 8))
         val dispatch = BusinessDispatch(repository)
         val imageResponse = dispatch.call(MethodCall("taskAttachment", mapOf("attachmentId" to "image-one"))) as Map<*, *>
@@ -98,13 +99,13 @@ class TaskConversationTest {
         val comments = conversationResponse["comments"] as List<*>
         assertEquals("First private progress note", (comments.single() as Map<*, *>)["body"])
 
-        assertNull(repository.saveTaskComment("comment-edit", version, job, task, "comment-one", "Edited private progress note").conflict)
+        assertNull(repository.saveTaskComment("comment-edit", conversationVersion(), job, task, "comment-one", "Edited private progress note").conflict)
         conversation = repository.taskConversation(job, task).conversation
         assertEquals("Edited private progress note", conversation.comments.single().body)
         assertTrue(conversation.comments.single().updatedMillis >= conversation.comments.single().createdMillis)
         assertTrue(conversation.events.any { it.action == "EDITED" })
 
-        assertNull(repository.removeTaskComment("comment-delete", version, job, task, "comment-one").conflict)
+        assertNull(repository.removeTaskComment("comment-delete", conversationVersion(), job, task, "comment-one").conflict)
         conversation = repository.taskConversation(job, task).conversation
         assertTrue(conversation.comments.isEmpty())
         assertTrue(conversation.events.any { it.action == "DELETED" })
@@ -118,13 +119,13 @@ class TaskConversationTest {
         assertEquals(
             "TASK_COMMENT_UNAVAILABLE",
             repository.saveTaskComment(
-                "comment-recreate-after-delete", version, job, task, "comment-one", "Do not resurrect this identity",
+                "comment-recreate-after-delete", conversationVersion(), job, task, "comment-one", "Do not resurrect this identity",
             ).conflict,
         )
         assertEquals(
             "TASK_IMAGE_ID_EXISTS",
             repository.attachTaskImage(
-                "image-recreate-after-delete", version, job, task, null, "image-one", png(),
+                "image-recreate-after-delete", conversationVersion(), job, task, null, "image-one", png(),
             ).conflict,
         )
 
@@ -137,10 +138,10 @@ class TaskConversationTest {
 
     @Test fun schema17UpgradeBackfillsLiveTaskCommentAndAttachmentHeadsIdempotently() {
         assertNull(repository.saveTaskComment(
-            "schema17-comment-add", version, job, task, "schema17-comment", "Backfilled note",
+            "schema17-comment-add", conversationVersion(), job, task, "schema17-comment", "Backfilled note",
         ).conflict)
         assertNull(repository.attachTaskImage(
-            "schema17-image-add", version, job, task, "schema17-comment", "schema17-image", png(),
+            "schema17-image-add", conversationVersion(), job, task, "schema17-comment", "schema17-image", png(),
         ).conflict)
         repository.close()
 
@@ -184,11 +185,11 @@ class TaskConversationTest {
 
     @Test fun normalizedImageBytesAreBoundedAndTaskAllowsAtMostTwentyAttachments() {
         val valid = png()
-        assertNotNull(repository.attachTaskImage("invalid-image", version, job, task, null, "invalid", byteArrayOf(1, 2, 3)).conflict)
+        assertNotNull(repository.attachTaskImage("invalid-image", conversationVersion(), job, task, null, "invalid", byteArrayOf(1, 2, 3)).conflict)
         for (index in 1..20) {
-            assertNull(repository.attachTaskImage("image-$index", version, job, task, null, "image-$index", valid).conflict)
+            assertNull(repository.attachTaskImage("image-$index", conversationVersion(), job, task, null, "image-$index", valid).conflict)
         }
-        assertEquals("TASK_IMAGE_LIMIT", repository.attachTaskImage("image-21", version, job, task, null, "image-21", valid).conflict)
+        assertEquals("TASK_IMAGE_LIMIT", repository.attachTaskImage("image-21", conversationVersion(), job, task, null, "image-21", valid).conflict)
         assertEquals(20, repository.taskConversation(job, task).conversation.taskAttachments.size)
     }
 
@@ -196,14 +197,14 @@ class TaskConversationTest {
         val valid = png()
         val invalid = byteArrayOf(1, 2, 3)
         val rejected = repository.attachTaskImages(
-            "batch-invalid", version, job, task, null,
+            "batch-invalid", conversationVersion(), job, task, null,
             listOf("first-selection" to valid, "second-selection" to invalid),
         )
         assertEquals("INVALID_TASK_IMAGE", rejected.conflict)
         assertTrue(repository.taskConversation(job, task).conversation.taskAttachments.isEmpty())
 
         val selected = listOf("first-selection" to valid, "second-selection" to valid)
-        val commandVersion = version
+        val commandVersion = conversationVersion()
         val accepted = repository.attachTaskImages(
             "batch-valid", commandVersion, job, task, null,
             selected,
@@ -216,9 +217,53 @@ class TaskConversationTest {
         )
     }
 
+    @Test fun openConversationSurvivesLocationSamplesWhileClockedIn() {
+        val opened = repository.taskConversation(job, task)
+        val stateBeforeClockIn = version
+        assertNull(repository.execute(TimerRepository.Command("clock-in-while-commenting", version,
+            TimerRepository.Action.START, job, 1_000_000, "UTC", 0, TimerRepository.Origin.MANUAL)).conflict)
+        val session = requireNotNull(repository.snapshot().running).id
+        assertEquals(
+            TimerRepository.SampleResult.RECORDED,
+            repository.recordLocation(TimerRepository.LocationPoint(
+                "comment-sample-one", session, 1_100_000, 1_100_100, 1.0, 2.0, 4.0,
+            )),
+        )
+        assertTrue(version > stateBeforeClockIn)
+        assertEquals(opened.version, repository.taskConversation(job, task).version)
+
+        assertNull(repository.saveTaskComment("comment-while-clocked-in", opened.version, job, task,
+            "clocked-in-comment", "Note while clocked in").conflict)
+        val withComment = repository.taskConversation(job, task)
+        assertEquals("Note while clocked in", withComment.conversation.comments.single().body)
+
+        assertEquals(
+            TimerRepository.SampleResult.RECORDED,
+            repository.recordLocation(TimerRepository.LocationPoint(
+                "comment-sample-two", session, 1_700_000, 1_700_100, 1.0, 2.0, 4.0,
+            )),
+        )
+        assertEquals(withComment.version, repository.taskConversation(job, task).version)
+        assertNull(repository.attachTaskImage("image-while-clocked-in", withComment.version, job, task,
+            null, "clocked-in-image", png()).conflict)
+        assertEquals(
+            listOf("clocked-in-image"),
+            repository.taskConversation(job, task).conversation.taskAttachments.map { it.id },
+        )
+    }
+
+    @Test fun conversationTokenStillRejectsWritesStaleFromAnotherCommentChange() {
+        val stale = repository.taskConversation(job, task)
+        assertNull(repository.saveTaskComment("concurrent-first", stale.version, job, task,
+            "concurrent-comment", "First note").conflict)
+        assertEquals("STALE_STATE", repository.saveTaskComment("concurrent-second", stale.version, job, task,
+            "concurrent-comment-two", "Second note").conflict)
+        assertEquals(1, repository.taskConversation(job, task).conversation.comments.size)
+    }
+
     @Test fun schemaUpgradeWidensImageStorageAndPreservesPriorAttachments() {
         val legacyImage = png()
-        assertNull(repository.attachTaskImage("legacy-image-add", version, job, task, null, "legacy-image", legacyImage).conflict)
+        assertNull(repository.attachTaskImage("legacy-image-add", conversationVersion(), job, task, null, "legacy-image", legacyImage).conflict)
         repository.close()
 
         SQLiteDatabase.openDatabase(
@@ -245,7 +290,7 @@ class TaskConversationTest {
         assertArrayEquals(legacyImage, repository.taskAttachment("legacy-image")!!.bytes)
         val largerImage = largePng()
         val added = repository.attachTaskImage(
-            "expanded-image-add", version, job, task, null, "expanded-image", largerImage,
+            "expanded-image-add", conversationVersion(), job, task, null, "expanded-image", largerImage,
         )
         assertNull(added.conflict)
         assertArrayEquals(largerImage, repository.taskAttachment("expanded-image")!!.bytes)

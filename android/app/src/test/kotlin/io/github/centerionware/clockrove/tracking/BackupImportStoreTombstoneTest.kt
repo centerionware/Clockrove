@@ -41,7 +41,7 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             ),
         ).conflict)
         assertNull(repository.saveTaskComment(
-            "comment-for-stale-restore", repository.snapshot().version,
+            "comment-for-stale-restore", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, "This comment and image must stay deleted.",
         ).conflict)
         val png = android.util.Base64.decode(
@@ -49,7 +49,7 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             android.util.Base64.DEFAULT,
         )
         assertNull(repository.attachTaskImage(
-            "image-for-stale-restore", repository.snapshot().version,
+            "image-for-stale-restore", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, attachmentId, png,
         ).conflict)
         val templateId = database.rawQuery(
@@ -149,7 +149,7 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             BoardStore.Draft(cardId, jobId, columnId, "Deletion test card", currency = currency),
         ).conflict)
         assertNull(repository.saveTaskComment(
-            "stale-individual-delete-comment-create", repository.snapshot().version,
+            "stale-individual-delete-comment-create", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, "This note will be deleted.",
         ).conflict)
         val png = android.util.Base64.decode(
@@ -157,11 +157,11 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             android.util.Base64.DEFAULT,
         )
         assertNull(repository.attachTaskImage(
-            "stale-individual-delete-comment-image-create", repository.snapshot().version,
+            "stale-individual-delete-comment-image-create", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, commentImageId, png,
         ).conflict)
         assertNull(repository.attachTaskImage(
-            "stale-individual-delete-standalone-image-create", repository.snapshot().version,
+            "stale-individual-delete-standalone-image-create", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, null, standaloneImageId, png,
         ).conflict)
 
@@ -172,10 +172,10 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
         assertTrue(staleRecords.any { it["table"] == "task_attachments" && values(it)["id"] == standaloneImageId })
 
         assertNull(repository.removeTaskComment(
-            "stale-individual-delete-comment-remove", repository.snapshot().version, jobId, cardId, commentId,
+            "stale-individual-delete-comment-remove", repository.taskConversation(jobId, cardId).version, jobId, cardId, commentId,
         ).conflict)
         assertNull(repository.removeTaskImage(
-            "stale-individual-delete-image-remove", repository.snapshot().version, jobId, cardId, standaloneImageId,
+            "stale-individual-delete-image-remove", repository.taskConversation(jobId, cardId).version, jobId, cardId, standaloneImageId,
         ).conflict)
         val deletedVersion = repository.snapshot().version
         val started = stageSnapshot(source)
@@ -388,7 +388,7 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             BoardStore.Draft(cardId, jobId, columnId, "Keep local content", currency = currency),
         ).conflict)
         assertNull(repository.saveTaskComment(
-            "backup-delete-choice-comment-create", repository.snapshot().version,
+            "backup-delete-choice-comment-create", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, "Local comment stays live.",
         ).conflict)
         val png = android.util.Base64.decode(
@@ -396,7 +396,7 @@ class BackupImportStoreTombstoneTest : BackupImportStoreTestBase() {
             android.util.Base64.DEFAULT,
         )
         assertNull(repository.attachTaskImage(
-            "backup-delete-choice-image-create", repository.snapshot().version,
+            "backup-delete-choice-image-create", repository.taskConversation(jobId, cardId).version,
             jobId, cardId, commentId, attachmentId, png,
         ).conflict)
         val commentHead = database.rawQuery(
