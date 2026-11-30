@@ -1,6 +1,6 @@
 # Clockrove development instructions
 
-Read `app_plan.md` before implementing or changing behavior. It is the product-contract index and ordered handoff to Luna; follow its linked contract and milestone documents. Update `plan_status.md` and the linked evidence archive as work completes; do not mark work complete based on scaffolding or mocked native behavior.
+Read the project documentation from the `documentation` branch before implementing or changing behavior. Fetch it with `git fetch origin documentation` and read [`app_plan.md`](https://github.com/centerionware/Clockrove/blob/documentation/app_plan.md); it is the product-contract index and ordered handoff to Luna, so follow its linked contract and milestone documents. Update `plan_status.md` and the evidence archive as work completes, in a documentation-only pull request targeting `documentation`; do not mark work complete based on scaffolding or mocked native behavior. `main` keeps code, tests, workflows, this file, the README, the contributor guide, the license, and the website.
 
 ## Working agreement
 
@@ -9,8 +9,10 @@ Read `app_plan.md` before implementing or changing behavior. It is the product-c
 - Implement one milestone at a time, in dependency order. Continue through independent work when credentials or devices block another step.
 - Inspect the actual environment, repository, and installed tools before assuming setup exists. Do not overwrite an existing remote or unrelated user work.
 - Record concrete validation results and unresolved blockers in the plan. Never claim an Android build, device test, store upload, or publication passed without evidence.
+- Put documentation-only changes in a separate pull request targeting the `documentation` branch. Plan status, the evidence archive, and other planning documentation do not live on `main`, and they must not be bundled with code changes because a mixed pull request forces another full validation run for text that cannot affect the build.
+- The `documentation` branch contains only `app_plan.md`, `plan_status.md`, and `docs/`. Do not add code, tests, workflows, or website files there; those belong on `main`, where validation runs.
 - Keep changes small enough to review. Avoid speculative server infrastructure and unrelated refactors.
-- Keep maintained source, test, and documentation files at or below 1,000 lines. Split by cohesive feature or topic before adding to an oversized file; the existing audited exceptions and non-conflicting order are tracked in `docs/plan/maintainability-audit.md`. Do not split files while an open PR is actively changing them.
+- Keep maintained source, test, and documentation files at or below 1,000 lines. Split by cohesive feature or topic before adding to an oversized file; the existing audited exceptions and non-conflicting order are tracked in [the maintainability audit](https://github.com/centerionware/Clockrove/blob/documentation/docs/plan/maintainability-audit.md). Do not split files while an open PR is actively changing them.
 - Pin toolchains and dependencies when selected, commit application lockfiles, and document setup commands. Do not use floating `latest` versions in CI.
 - Add tests for time calculations, concurrent commands, migrations, geofence transitions, CSV safety, and backup merge integrity as these behaviors are implemented.
 
@@ -52,4 +54,4 @@ The original workspace includes ignored skills in `.local-skills/`:
 - `clockrove-native-tracking/SKILL.md`: native location, widgets, and recovery validation.
 - `clockrove-release/SKILL.md`: release readiness and publishing workflow.
 
-These are local supplements, not build dependencies. If they are absent in a clone, use this file and `app_plan.md`. To use them in this workspace, read the relevant `SKILL.md` explicitly; automatic discovery is not assumed. Do not require contributors to have private skills or a particular AI model.
+These are local supplements, not build dependencies. If they are absent in a clone, use this file and `app_plan.md` from the `documentation` branch. To use them in this workspace, read the relevant `SKILL.md` explicitly; automatic discovery is not assumed. Do not require contributors to have private skills or a particular AI model.
