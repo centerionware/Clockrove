@@ -495,8 +495,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                 MaterialPageRoute<void>(
                                   builder: (_) => ReportMap(
                                     points: report.points,
-                                    provisionalPoints:
-                                        report.provisionalPoints,
+                                    provisionalPoints: report.provisionalPoints,
                                     timezone: selection.timezone,
                                   ),
                                 ),

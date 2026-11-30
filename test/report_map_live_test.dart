@@ -50,25 +50,19 @@ Widget _map({
 );
 
 void main() {
-  testWidgets(
-    'opens with only running-session samples and marks them yellow',
-    (tester) async {
-      final live = _point('live', 'session-live', 1000, 51.5, -0.1);
-      await tester.pumpWidget(_map(points: const [], provisionalPoints: [live]));
-      await tester.pumpAndSettle();
+  testWidgets('opens with only running-session samples and marks them yellow', (
+    tester,
+  ) async {
+    final live = _point('live', 'session-live', 1000, 51.5, -0.1);
+    await tester.pumpWidget(_map(points: const [], provisionalPoints: [live]));
+    await tester.pumpAndSettle();
 
-      expect(
-        find.text(englishCopy(AppMessage.reportMapNoSamples)),
-        findsNothing,
-      );
-      final selected = tester.widgetList<Icon>(
-        find.byIcon(Icons.location_on),
-      );
-      expect(selected, isNotEmpty);
-      expect(selected.first.color, _provisionalYellow);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.text(englishCopy(AppMessage.reportMapNoSamples)), findsNothing);
+    final selected = tester.widgetList<Icon>(find.byIcon(Icons.location_on));
+    expect(selected, isNotEmpty);
+    expect(selected.first.color, _provisionalYellow);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('keeps finalized samples green beside provisional samples', (
     tester,
