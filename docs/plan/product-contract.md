@@ -19,7 +19,7 @@
 | Maps | Keyless OpenStreetMap tiles by default; optional user-configured custom HTTPS raster tiles; Google Maps deferred beyond launch |
 | Reports | Calendar/date range, list, map, job filters, CSV and optional separate GPS CSV |
 | Backup | Password-encrypted full export; previewed conflict-aware merge restore |
-| Release automation | Main to internal testing; version tags to production submission once setup is ready |
+| Release automation | Main to closed testing (`alpha`); version tags to production submission once setup is ready |
 | Agent artifacts | Public `AGENTS.md`; local skills ignored by Git |
 
 The source-available terms are now published as the repository `LICENSE` (Clockrove Source-Available License 1.0) with a mirrored reader page at `website/legal/license.html`; the source is open for reading, audit and personal builds, but the terms are not a free or OSI-approved license: the built app and any fork may not be published, redistributed, sold or used commercially, and only GitHub contribution forks are permitted. Do not quietly choose MIT/GPL/Apache in place of the owner's selected rights. The owner must still confirm the legal identity, contact address, effective date, governing-law statement and counsel review before store publication, and the name check and store identity/account setup remain readiness gates. The Privacy Policy, Data Use Policy and Terms of Use are published under `website/legal/` as the pages the Play listing links to.

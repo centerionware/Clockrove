@@ -10,15 +10,27 @@ def play_key
 end
 
 lane :allocate_code do
+  track = ENV.fetch('PLAY_TRACK')
+  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
   client = Supply::Client.make_from_config(params: { json_key: play_key })
   begin
     client.begin_edit(package_name: play_package)
-    tracks = client.tracks.flat_map do |track|
-      Array(track.releases).flat_map { |release| Array(release.version_codes) }
+    play_tracks = client.tracks
+    published_codes = play_tracks.flat_map do |play_track|
+      Array(play_track.releases).flat_map { |release| Array(release.version_codes) }
     end
-    code = ClockroveVersioning.next_code(client.aab_version_codes + client.apks_version_codes + tracks)
-    File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') { |file| file.puts("code=#{code}") }
-    UI.message("Allocated Android versionCode #{code}")
+    code = ClockroveVersioning.next_code(client.aab_version_codes + client.apks_version_codes + published_codes)
+    name = if track == 'production'
+             ClockroveVersioning.production_name(ENV.fetch('RELEASE_TAG'))
+           else
+             published_names = play_tracks.flat_map { |play_track| Array(play_track.releases).map(&:name) }
+             ClockroveVersioning.next_closed_testing_name(published_names)
+           end
+    File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') do |file|
+      file.puts("code=#{code}")
+      file.puts("name=#{name}")
+    end
+    UI.message("Allocated Android versionCode #{code} and versionName #{name}")
   ensure
     client.abort_current_edit if client.current_edit
   end
@@ -26,7 +38,7 @@ end
 
 lane :deliver_play do
   track = ENV.fetch('PLAY_TRACK')
-  UI.user_error!('Unsupported publishing track') unless %w[internal production].include?(track)
+  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
   upload_to_play_store(
     package_name: play_package,
     json_key: play_key,
@@ -36,7 +48,7 @@ lane :deliver_play do
     skip_upload_metadata: true,
     skip_upload_images: true,
     skip_upload_screenshots: true,
-    skip_upload_changelogs: true,
+    skip_upload_changelogs: false,
     changes_not_sent_for_review: false,
     rescue_changes_not_sent_for_review: false
   )

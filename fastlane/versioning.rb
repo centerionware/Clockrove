@@ -16,9 +16,15 @@ module ClockroveVersioning
     match[1]
   end
 
-  def self.internal_name(base, run, attempt)
-    name = "#{base}-internal.#{Integer(run)}.#{Integer(attempt)}"
-    raise 'Android versionName too long' if name.length > 50
-    name
+  CLOSED_TESTING_SERIES = /\A0\.2\.([1-9][0-9]*)\z/
+
+  # Closed testing uses an automated 0.2.N series beginning at 0.2.1, derived
+  # from the version names already published on Play.
+  def self.next_closed_testing_name(published_names)
+    patches = Array(published_names).filter_map do |name|
+      match = CLOSED_TESTING_SERIES.match(name.to_s)
+      Integer(match[1]) if match
+    end
+    "0.2.#{(patches.max || 0) + 1}"
   end
 end
