@@ -9,13 +9,13 @@ deploy job: the project's build output directory must be `website` itself so tha
 `legal/` is published with the rest of the site. `_headers` sets the cache policy
 and security headers, and `python3 scripts/check-live-site.py <site-url>` confirms
 the deployed legal pages answer. See
-[website deployment](../docs/WEBSITE_DEPLOYMENT.md) for the Cloudflare settings,
+[website deployment](https://github.com/centerionware/Clockrove/blob/documentation/docs/WEBSITE_DEPLOYMENT.md) for the Cloudflare settings,
 the caching table and rollback.
 
 Before public deployment, add the reviewed version-specific screenshots and
 guides, publish the approved policy texts at stable URLs, and verify links,
 mobile layout, and images through the release validation process. The policy
-drafts are kept in [docs/policies](../docs/policies/) during review.
+drafts are kept in [docs/policies](https://github.com/centerionware/Clockrove/tree/documentation/docs/policies) during review.
 
 ## Published legal documents
 
