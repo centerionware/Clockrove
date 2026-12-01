@@ -1,8 +1,27 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-11-30. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-01. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 1 geofence auto-handoff and widget grace state
+
+Code PR [#123](https://github.com/centerionware/Clockrove/pull/123) implements a
+serialized handoff when a uniquely eligible job entry arrives while the running
+job has pending automatic-departure grace. The old session ends at its recorded
+exit, the new session starts at its observed entry, and the travel gap stays
+unassigned. Ambiguous arrivals, review holds, unarmed/suppressed jobs, paid
+travel and entries before the recorded exit do not switch. Running widgets now
+show the localized grace-end line, and the main timer banner shows the same
+time. Exact-head Validate run
+[46581381784](https://github.com/centerionware/Clockrove/actions/runs/46581381784)
+had passed formatting, analysis, Flutter behavior, Android build, release Java,
+instrumentation compilation and native unit tests by 2026-12-01T05:34Z; the API
+24/35 device stages were still running, so the run is not yet a completed pass.
+Physical Play Services delivery, launcher rendering, process-death/recovery and
+owner travel-boundary acceptance remain open.
+
+Details: [December 1 geofence evidence](docs/plan/evidence/geofence-dec1-handoff.md).
 
 ## November 30 closed testing delivery and commit release notes
 
@@ -496,7 +515,7 @@ exact-head rerun. Google Maps is deferred beyond launch by the owner decision da
 | M4.1 Manual tracker UI and history | Manual history UI merged and Actions verified; full M4 acceptance pending | Native start/stop/switch, board/settings/customer/report/archive/invoice views on main; history #32 exact-head Actions 43123810250 passed: 242 native plus 28 actual Android cases; eight final captures match reviewed views; launcher/configuration and physical manual journey remain |
 | M4.2 Widgets/configuration/notification actions | Responsive providers/setup/native actions merged, main verified and internal upload accepted | #33 final head 6cadef0 passed full 43158333007 and merged 8c2f3fd; main 43159664866 has 274 native and 20 actual tests per API (24/35), zero failures/errors/skips; final captures reviewed; delivery 43160879953 accepted internal.22.1 / 216624221; physical launcher/recovery acceptance remains |
 | M5.1 Permissions/site editor/capacity/entry/departure | Native implementation and CI verified; physical acceptance pending | PRs #12–16 cover policy, capacity, qualification, permission controls, maps and precise current-location setup; actual device journeys remain |
-| M5.2 Grace/re-entry/late events/pruning/health/recovery | Native transition and recovery checks verified; physical proof pending | Departure/alarm/geofence tests on main; #17 recovery passed 43101725472 and merged; screen-off/OEM/reboot/GPS evidence remains |
+| M5.2 Grace/re-entry/late events/pruning/health/recovery | Native transition/recovery checks verified; unique cross-job handoff source and widget grace state in PR #123; physical proof pending | Departure/alarm/geofence tests on main; #17 recovery passed 43101725472 and merged. PR #123 adds unique cross-job handoff with unassigned travel, review/ambiguity guards and widget/banner grace display; exact-head run 46581381784 is pending. Screen-off/OEM/reboot/GPS and physical launcher/TalkBack evidence remain |
 | M6.1 Boards and accessible moves | Implemented, integrated and Actions verified | PRs #20/#23 native card/column CRUD/reorder/completion and templates, drag plus accessible moves, reviewed light/dark previews; #29 refreshed move-dialog regression passed 43117726325 |
 | M6.2 Date/list/totals/map/timezones | Implemented, integrated and calendar checks verified | PRs #22/#28 selected date/range/list/map/totals and exact billing on main; six report/map previews reviewed; #29 ICU midnight overlap/gap/skipped-date checks passed 43117726325 |
 | M6.3 Provider settings/secure credentials/tile policy | Custom HTTPS raster provider and keyless OSM fallback integrated; API-24/35 emulator evidence passes; physical owner-device acceptance remains open | OSM fallback, encrypted Android Keystore storage, validated attribution/HTTPS/header settings, redirect blocking and URL-redacted transport errors are implemented. The early runs [43616875394](https://github.com/centerionware/Clockrove/actions/runs/43616875394), [43617956145](https://github.com/centerionware/Clockrove/actions/runs/43617956145) and [43619088354](https://github.com/centerionware/Clockrove/actions/runs/43619088354) exposed map-test fixture timing issues; those failures are historical and are not the current status. Later main validation [43673229775](https://github.com/centerionware/Clockrove/actions/runs/43673229775) passed the complete API-24/35 suite, including provider-settings and report-map journeys; screenshots show loaded OpenStreetMap tiles. Exact rerun [43687899077](https://github.com/centerionware/Clockrove/actions/runs/43687899077) and PR #51 run [43688694748](https://github.com/centerionware/Clockrove/actions/runs/43688694748) also passed. These are emulator/CI results. Owner decision dated 2026-11-15 defers Google Maps beyond launch; its SDK runtime-key setup and restricted-key/billing verification are not launch gates. Physical owner-device acceptance of OSM/custom HTTPS behavior remains open; emulator results do not prove owner-device operation. |

@@ -64,6 +64,7 @@ representative first-use journeys in the full-release E2E and screenshot review.
 - If the default job was archived or removed, open the picker with an explanation.
 - When a timer is running, Timer and Combined widgets show the actual running job and offers clock-out, regardless of its configured default.
 - An Android ongoing foreground-service notification shows the active job and clock-out action while location tracking is active.
+- While a running session has a pending automatic departure, Timer and Combined widgets show a visible provisional grace line with the local grace-end time; it disappears when the session is settled, idle or held for review. The main timer banner shows the same grace-end time.
 - All actions enter the same serialized native command path. Deduplicate repeated taps and callbacks using command IDs and committed state; do not trust a widget's stale snapshot.
 - Refresh widgets after committed changes, restore, configuration changes, and recovery. Display elapsed time from timestamps, not a counter that must wake every second.
 
@@ -89,17 +90,17 @@ representative first-use journeys in the full-release E2E and screenshot review.
 - Jobs support multiple sites. Enforce Android's active registration limit of 100 sites across the app with a visible capacity message; do not silently drop registrations. Recheck platform limits when implementing iOS.
 - A job is considered inside if any of its enabled sites is inside. Exiting one of several overlapping sites does not count as leaving the job.
 - Auto-start only when enabled, no session is active, and exactly one eligible job matches. If several match, post a selection notification/deep link; do not launch an activity unexpectedly from the background.
-- Geofence events never silently change the running job.
+- Geofence events never replace a job that is still being worked. When a uniquely eligible job entry arrives while the running job has a pending automatic departure grace, finalize the running session at its detected departure and start the arriving job at its observed entry in one serialized transaction. The gap between departure and entry stays unassigned. The old job's grace permits only that job's timely re-entry and does not transfer to the new job. Ambiguous arrivals, review holds, unarmed/suppressed jobs, paid-travel mode and arrivals observed before the recorded departure leave the session and pending grace unchanged.
 - At manual clock-out, suppress auto-start for that job until the device has exited all its sites and subsequently re-entered. Persist this suppression. A later explicit manual start is allowed.
 - Turning on automation while the last observation is inside starts work at that moment, in either order with setting a current-location fix: configuring the area you already stand in is the entry. With no observation and no usable fix, a save only records configuration and the next qualified entry starts work. Known outside state arms the next arrival, including when a job is re-enabled while away.
-- A manual stop, an unresolved history review, an already open session and a disabled or non-starting policy all take precedence over the configuration start. Automation never switches a running job. The automation screen reports the resulting state instead of asking the user to confirm a start that just happened.
+- A manual stop, an unresolved history review, an already open session and a disabled or non-starting policy all take precedence over the configuration start. Automation never replaces a session before a qualified departure. The automation screen reports the resulting state instead of asking the user to confirm a start that just happened.
 
 Each job selects one departure mode:
 
 1. **Automatic departure:** configurable whole-minute grace from 0 through 1,440 minutes, default 30. Start grace only after Android reports a qualified departure from all job sites; grace does not poll for or guarantee delivery of an exit event. Persist a departure candidate when leaving all job sites. Re-entry into any site for the same job before expiry cancels it. Otherwise finalize at the detected departure timestamp, not at expiry. Zero means no intentional grace.
 2. **Manual departure / paid travel:** departure never ends the session. Continue sampling until a manual stop or explicit manual job switch.
 
-The grace period includes travel when a same-job site is reached before expiry. It is not a guarantee of paid travel beyond expiry; use manual-departure mode for that case. Leaving for another job does not auto-switch.
+The grace period includes travel when a same-job site is reached before expiry. It is not a guarantee of paid travel beyond expiry; use manual-departure mode for that case. Leaving for another job during pending automatic-departure grace hands off to a uniquely eligible arriving job: the old session ends at its detected departure, the new session starts at its observed entry, and the travel gap is unassigned. The old job's grace does not extend the new session or attribute that gap. Multiple eligible arrivals, review holds and paid-travel mode do not hand off.
 
 Persist pending deadlines and reconcile them after process recovery. Use platform-compliant scheduling; a delayed wake may delay finalization but must not change the intended recorded boundary. Do not request exact-alarm permission solely for grace expiry. Reconcile known re-entry events before finalizing. Show unresolved/late-event conflicts for correction rather than silently overwriting subsequent manual work.
 
