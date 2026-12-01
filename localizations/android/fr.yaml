@@ -17,6 +17,7 @@ tasks_widget_description: "Tâches à venir et en retard. Touchez une tâche pou
 widget_idle: "Aucun chronomètre actif"
 widget_open: "Ouvrir Clockrove"
 widget_stop: "Pointer le départ"
+widget_departure_pending: "Départ en attente · fin %1$s"
 tracking_channel: "Lieu de travail"
 tracking_target: "Le relevé de position est prévu toutes les dix minutes. Le délai réel peut varier."
 automation_channel: "Automatisation par lieu de travail"

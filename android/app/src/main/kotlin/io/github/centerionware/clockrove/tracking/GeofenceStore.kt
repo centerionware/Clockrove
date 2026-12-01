@@ -326,11 +326,21 @@ internal object GeofenceStore {
 
     fun select(db: SQLiteDatabase, result: GeofenceMembership.Result, activeSessionId: String?): GeofenceMembership.StartSelection {
         val next = policies(db)
-        return GeofenceMembership.selectAutoStart(result,
-            next.filter { it.settings.enabled && it.settings.autoStart }.map { it.settings.jobId }.toSet(),
-            next.filter { it.armed }.map { it.settings.jobId }.toSet(),
-            next.filter { it.suppressed }.map { it.settings.jobId }.toSet() + unresolvedJobs(db), activeSessionId)
+        return GeofenceMembership.selectAutoStart(result, enabledJobs(next), armedJobs(next),
+            blockedJobs(db, next), activeSessionId)
     }
+
+    /** One eligible arrival may replace a session whose departure is already pending. */
+    fun selectAutoHandoff(db: SQLiteDatabase, result: GeofenceMembership.Result): String? {
+        val next = policies(db)
+        return GeofenceMembership.selectAutoHandoff(result, enabledJobs(next), armedJobs(next), blockedJobs(db, next))
+    }
+
+    private fun enabledJobs(next: List<Policy>) =
+        next.filter { it.settings.enabled && it.settings.autoStart }.map { it.settings.jobId }.toSet()
+    private fun armedJobs(next: List<Policy>) = next.filter { it.armed }.map { it.settings.jobId }.toSet()
+    private fun blockedJobs(db: SQLiteDatabase, next: List<Policy>) =
+        next.filter { it.suppressed }.map { it.settings.jobId }.toSet() + unresolvedJobs(db)
 
     fun departureBoundary(db: SQLiteDatabase, jobId: String): Long? = db.rawQuery(
         "SELECT MAX(s.observed_ms) FROM work_sites s JOIN automation_policies p ON p.job_id=s.job_id WHERE s.job_id=? AND s.enabled=1 AND p.enabled=1", arrayOf(jobId),

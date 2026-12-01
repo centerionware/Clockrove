@@ -18,7 +18,7 @@ automationStatusAttention: "साइट निगरानी पर ध्य�
 automationRefresh: "काम की साइट रीफ़्रेश करें"
 automationLoadFailed: "काम की साइट लोड नहीं हुईं। मैन्युअल टाइमर उपलब्ध है।"
 automationRetryChange: "बदलाव फिर से आज़माएँ"
-automationManualSafety: "मैन्युअल समय रिकॉर्ड करना हमेशा उपलब्ध है। आगमन कभी भी चल रहे काम को नहीं बदलता।"
+automationManualSafety: "मैन्युअल समय हमेशा उपलब्ध रहता है। चालू काम के स्थान छोड़ने के बाद ही कोई आगमन कार्यभार संभालता है।"
 automationRefreshMonitoring: "साइट निगरानी रीफ़्रेश करें"
 automationRetryMonitoring: "साइट निगरानी फिर आज़माएँ"
 automationDeparturePending: "प्रस्थान लंबित"

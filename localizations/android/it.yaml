@@ -17,6 +17,7 @@ tasks_widget_description: "Attività imminenti e scadute. Tocca un’attività p
 widget_idle: "Nessun timer attivo"
 widget_open: "Apri Clockrove"
 widget_stop: "Timbra l’uscita"
+widget_departure_pending: "Partenza in sospeso · termina %1$s"
 tracking_channel: "Posizione di lavoro"
 tracking_target: "Il rilevamento della posizione è previsto ogni dieci minuti. L’intervallo effettivo può variare."
 automation_channel: "Automazione per luogo di lavoro"

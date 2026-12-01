@@ -18,7 +18,7 @@ automationStatusAttention: "Мониторингу места требуется
 automationRefresh: "Обновить рабочие места"
 automationLoadFailed: "Не удалось загрузить рабочие места. Ручной таймер остается доступен."
 automationRetryChange: "Повторить изменение"
-automationManualSafety: "Ручной учет времени всегда доступен. Прибытие никогда не переключает текущее задание."
+automationManualSafety: "Ручной учёт времени всегда доступен. Новое прибытие принимает смену только после того, как вы покинете места текущей работы."
 automationRefreshMonitoring: "Обновить мониторинг места"
 automationRetryMonitoring: "Повторить мониторинг места"
 automationDeparturePending: "Ожидается выход"

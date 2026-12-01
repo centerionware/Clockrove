@@ -17,6 +17,7 @@ tasks_widget_description: "आगामी और बकाया कार्�
 widget_idle: "कोई टाइमर नहीं चल रहा"
 widget_open: "Clockrove खोलें"
 widget_stop: "समय दर्ज करना बंद करें"
+widget_departure_pending: "प्रस्थान लंबित · समाप्ति %1$s"
 tracking_channel: "काम करने की जगह"
 tracking_target: "हर दस मिनट में स्थान दर्ज करने का लक्ष्य है। वास्तविक अंतराल बदल सकता है।"
 automation_channel: "कार्यस्थल के आधार पर ऑटोमेशन"

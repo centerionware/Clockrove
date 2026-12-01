@@ -20,6 +20,7 @@
     <string name="widget_idle">"Нет активного таймера"</string>
     <string name="widget_open">"Открыть Clockrove"</string>
     <string name="widget_stop">"Завершить учёт времени"</string>
+    <string name="widget_departure_pending">"Выход ожидается · до %1$s"</string>
     <string name="tracking_channel">"Местоположение на работе"</string>
     <string name="tracking_target">"Местоположение записывается примерно каждые десять минут. Интервал может меняться."</string>
     <string name="automation_channel">"Автоматизация по месту работы"</string>

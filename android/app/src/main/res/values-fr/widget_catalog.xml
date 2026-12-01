@@ -20,6 +20,7 @@
     <string name="widget_idle">"Aucun chronomètre actif"</string>
     <string name="widget_open">"Ouvrir Clockrove"</string>
     <string name="widget_stop">"Pointer le départ"</string>
+    <string name="widget_departure_pending">"Départ en attente · fin %1$s"</string>
     <string name="tracking_channel">"Lieu de travail"</string>
     <string name="tracking_target">"Le relevé de position est prévu toutes les dix minutes. Le délai réel peut varier."</string>
     <string name="automation_channel">"Automatisation par lieu de travail"</string>

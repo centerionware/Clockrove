@@ -20,6 +20,7 @@
     <string name="widget_idle">"Tidak ada pencatat waktu yang aktif"</string>
     <string name="widget_open">"Buka Clockrove"</string>
     <string name="widget_stop">"Akhiri pencatatan"</string>
+    <string name="widget_departure_pending">"Keberangkatan tertunda · berakhir %1$s"</string>
     <string name="tracking_channel">"Lokasi kerja"</string>
     <string name="tracking_target">"Lokasi ditargetkan tercatat setiap sepuluh menit. Waktu penerimaan dapat berbeda."</string>
     <string name="automation_channel">"Otomatisasi berdasarkan lokasi kerja"</string>

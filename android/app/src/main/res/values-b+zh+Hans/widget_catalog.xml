@@ -20,6 +20,7 @@
     <string name="widget_idle">"当前没有计时"</string>
     <string name="widget_open">"打开 Clockrove"</string>
     <string name="widget_stop">"结束计时"</string>
+    <string name="widget_departure_pending">"待离开 · 结束 %1$s"</string>
     <string name="tracking_channel">"工作位置"</string>
     <string name="tracking_target">"目标为每十分钟采集一次位置，实际间隔可能不同。"</string>
     <string name="automation_channel">"工作地点自动化"</string>

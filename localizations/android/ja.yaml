@@ -17,6 +17,7 @@ tasks_widget_description: "期限が近いタスクと期限を過ぎたタス�
 widget_idle: "実行中のタイマーはありません"
 widget_open: "Clockroveを開く"
 widget_stop: "勤務を終了"
+widget_departure_pending: "出発待ち · 終了 %1$s"
 tracking_channel: "勤務場所"
 tracking_target: "位置情報は10分ごとの取得を目安とし、実際の取得間隔は変動します。"
 automation_channel: "勤務場所による自動化"

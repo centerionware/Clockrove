@@ -17,6 +17,7 @@ tasks_widget_description: "예정된 작업과 기한이 지난 작업. 항목�
 widget_idle: "실행 중인 타이머 없음"
 widget_open: "Clockrove 열기"
 widget_stop: "근무 종료"
+widget_departure_pending: "출발 대기 중 · 종료 %1$s"
 tracking_channel: "근무 위치"
 tracking_target: "10분마다 위치를 기록하는 것을 목표로 하며 실제 간격은 달라질 수 있습니다."
 automation_channel: "근무지 자동화"

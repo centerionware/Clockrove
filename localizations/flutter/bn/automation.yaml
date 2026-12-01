@@ -18,7 +18,7 @@ automationStatusAttention: "সাইট পর্যবেক্ষণে ম�
 automationRefresh: "কাজের সাইট রিফ্রেশ করুন"
 automationLoadFailed: "কাজের সাইট লোড করা যায়নি। ম্যানুয়াল টাইমার চালু থাকবে।"
 automationRetryChange: "পরিবর্তন আবার চেষ্টা করুন"
-automationManualSafety: "ম্যানুয়াল সময় রেকর্ড সবসময় চালু থাকে। আগমন কখনও চলমান কাজ বদলায় না।"
+automationManualSafety: "ম্যানুয়াল সময় গণনা সবসময় পাওয়া যায়। চলমান কাজের স্থানগুলো ছাড়ার পরেই নতুন আগমন তা গ্রহণ করে।"
 automationRefreshMonitoring: "সাইট পর্যবেক্ষণ রিফ্রেশ করুন"
 automationRetryMonitoring: "সাইট পর্যবেক্ষণ আবার চেষ্টা করুন"
 automationDeparturePending: "প্রস্থান মুলতুবি"

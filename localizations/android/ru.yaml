@@ -17,6 +17,7 @@ tasks_widget_description: "Предстоящие и просроченные з
 widget_idle: "Нет активного таймера"
 widget_open: "Открыть Clockrove"
 widget_stop: "Завершить учёт времени"
+widget_departure_pending: "Выход ожидается · до %1$s"
 tracking_channel: "Местоположение на работе"
 tracking_target: "Местоположение записывается примерно каждые десять минут. Интервал может меняться."
 automation_channel: "Автоматизация по месту работы"

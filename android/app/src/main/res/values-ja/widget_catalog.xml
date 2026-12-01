@@ -20,6 +20,7 @@
     <string name="widget_idle">"実行中のタイマーはありません"</string>
     <string name="widget_open">"Clockroveを開く"</string>
     <string name="widget_stop">"勤務を終了"</string>
+    <string name="widget_departure_pending">"出発待ち · 終了 %1$s"</string>
     <string name="tracking_channel">"勤務場所"</string>
     <string name="tracking_target">"位置情報は10分ごとの取得を目安とし、実際の取得間隔は変動します。"</string>
     <string name="automation_channel">"勤務場所による自動化"</string>

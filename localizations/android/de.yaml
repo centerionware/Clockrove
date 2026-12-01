@@ -17,6 +17,7 @@ tasks_widget_description: "Anstehende und überfällige Aufgaben. Tippe auf eine
 widget_idle: "Kein Timer aktiv"
 widget_open: "Clockrove öffnen"
 widget_stop: "Ausstempeln"
+widget_departure_pending: "Abfahrt ausstehend · endet %1$s"
 tracking_channel: "Arbeitsort"
 tracking_target: "Der Standort soll alle zehn Minuten erfasst werden. Die Übermittlung kann abweichen."
 automation_channel: "Automatisierung nach Arbeitsort"

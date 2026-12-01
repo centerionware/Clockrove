@@ -12,6 +12,9 @@
         <Chronometer android:id="@+id/widget_elapsed" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp"
             android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/widget_departure" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#FDE68A" android:textSize="11sp"
+            android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
     </LinearLayout>
     <ImageButton android:id="@+id/widget_action" android:layout_width="48dp"
         android:layout_height="48dp" android:minWidth="48dp" android:minHeight="48dp"

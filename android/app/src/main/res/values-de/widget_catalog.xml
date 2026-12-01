@@ -20,6 +20,7 @@
     <string name="widget_idle">"Kein Timer aktiv"</string>
     <string name="widget_open">"Clockrove öffnen"</string>
     <string name="widget_stop">"Ausstempeln"</string>
+    <string name="widget_departure_pending">"Abfahrt ausstehend · endet %1$s"</string>
     <string name="tracking_channel">"Arbeitsort"</string>
     <string name="tracking_target">"Der Standort soll alle zehn Minuten erfasst werden. Die Übermittlung kann abweichen."</string>
     <string name="automation_channel">"Automatisierung nach Arbeitsort"</string>

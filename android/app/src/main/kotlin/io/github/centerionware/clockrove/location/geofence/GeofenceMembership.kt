@@ -68,11 +68,27 @@ internal object GeofenceMembership {
     fun selectAutoStart(result: Result, enabledJobs: Set<String>, armedJobs: Set<String>,
         suppressedJobs: Set<String>, activeSessionId: String?): StartSelection {
         if (activeSessionId != null || result.lateOrConflictingSites.isNotEmpty()) return StartSelection()
-        val matches = result.insideJobs.intersect(enabledJobs).intersect(armedJobs) - suppressedJobs
+        val matches = autoStartMatches(result, enabledJobs, armedJobs, suppressedJobs)
         if (result.enteredJobs.intersect(matches).isEmpty()) return StartSelection()
         return if (matches.size == 1) StartSelection(startJobId = matches.single())
             else StartSelection(choices = matches)
     }
+
+    /**
+     * A uniquely eligible arrival can take over an already-departed session. Ambiguous arrivals,
+     * late facts and jobs that are not armed keep the running session and its pending departure.
+     */
+    fun selectAutoHandoff(result: Result, enabledJobs: Set<String>, armedJobs: Set<String>,
+        suppressedJobs: Set<String>): String? {
+        if (result.lateOrConflictingSites.isNotEmpty()) return null
+        val matches = autoStartMatches(result, enabledJobs, armedJobs, suppressedJobs)
+        if (result.enteredJobs.intersect(matches).isEmpty()) return null
+        return matches.singleOrNull()
+    }
+
+    private fun autoStartMatches(result: Result, enabledJobs: Set<String>, armedJobs: Set<String>,
+        suppressedJobs: Set<String>): Set<String> =
+        result.insideJobs.intersect(enabledJobs).intersect(armedJobs) - suppressedJobs
 
     private fun jobPresence(sites: List<Site>, records: Map<String, Observation>): Presence = when {
         sites.any { records[it.id]?.presence == Presence.INSIDE } -> Presence.INSIDE

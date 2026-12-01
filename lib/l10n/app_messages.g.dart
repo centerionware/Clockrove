@@ -1106,7 +1106,7 @@ enum AppMessage {
   automationRefresh("Refresh work sites"),
   automationLoadFailed("Work sites could not be loaded. Your manual timer remains available."),
   automationRetryChange("Retry change"),
-  automationManualSafety("Manual timing always stays available. Arrivals never switch a running job."),
+  automationManualSafety("Manual timing always stays available. An arrival only takes over after you have left the running job's sites."),
   automationRefreshMonitoring("Refresh site monitoring"),
   automationRetryMonitoring("Retry site monitoring"),
   automationDeparturePending("Departure pending"),

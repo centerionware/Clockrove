@@ -669,11 +669,27 @@ class AutomationNotice extends ConsumerWidget {
                 ? AppMessage.automationReviewTitle.of(context)
                 : AppMessage.automationDeparturePending.of(context),
           ),
-          subtitle: Text(
-            state.reviews.isNotEmpty
-                ? AppMessage.automationBannerManualHeld.of(context)
-                : AppMessage.automationBannerProvisional.of(context),
-          ),
+          subtitle: state.reviews.isNotEmpty
+              ? Text(AppMessage.automationBannerManualHeld.of(context))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(AppMessage.automationBannerProvisional.of(context)),
+                    if (state.deadline != null)
+                      Text(
+                        AppMessage.automationGraceEnds.format(context, {
+                          'time': MaterialLocalizations.of(context)
+                              .formatTimeOfDay(
+                                TimeOfDay.fromDateTime(
+                                  state.deadline!.toLocal(),
+                                ),
+                                alwaysUse24HourFormat: MediaQuery.of(context)
+                                    .alwaysUse24HourFormat,
+                              ),
+                        }),
+                      ),
+                  ],
+                ),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
