@@ -17,6 +17,7 @@ tasks_widget_description: "Tugas mendatang dan lewat tenggat. Ketuk tugas untuk 
 widget_idle: "Tidak ada pencatat waktu yang aktif"
 widget_open: "Buka Clockrove"
 widget_stop: "Akhiri pencatatan"
+widget_departure_pending: "Keberangkatan tertunda · berakhir %1$s"
 tracking_channel: "Lokasi kerja"
 tracking_target: "Lokasi ditargetkan tercatat setiap sepuluh menit. Waktu penerimaan dapat berbeda."
 automation_channel: "Otomatisasi berdasarkan lokasi kerja"

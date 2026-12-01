@@ -20,6 +20,7 @@
     <string name="widget_idle">"Không có bộ đếm giờ đang chạy"</string>
     <string name="widget_open">"Mở Clockrove"</string>
     <string name="widget_stop">"Kết thúc ghi giờ"</string>
+    <string name="widget_departure_pending">"Đang chờ rời đi · kết thúc %1$s"</string>
     <string name="tracking_channel">"Vị trí làm việc"</string>
     <string name="tracking_target">"Ứng dụng cố gắng ghi vị trí mỗi mười phút. Khoảng thời gian thực tế có thể khác."</string>
     <string name="automation_channel">"Tự động hóa theo nơi làm việc"</string>

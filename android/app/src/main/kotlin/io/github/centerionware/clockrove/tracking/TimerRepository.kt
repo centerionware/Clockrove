@@ -247,13 +247,21 @@ class TimerRepository internal constructor(context: Context,
             zone.getOffset(now) / 1000, origin))
     }
 
-    internal data class WidgetSnapshot(val state: Snapshot, val configuration: WidgetConfigurationStore.Configuration) {
+    internal data class WidgetSnapshot(val state: Snapshot, val configuration: WidgetConfigurationStore.Configuration,
+        // Settled departure grace for the running session; review holds stay off the widget.
+        val departure: Departure? = null) {
         val defaultJob: Job? get() = configuration.jobId?.let { id -> state.jobs.firstOrNull { it.id == id } }
         val missingDefault: Boolean get() = configuration.jobId != null && defaultJob == null
     }
     @Synchronized
-    internal fun widgetSnapshot(widgetId: Int): WidgetSnapshot = WidgetSnapshot(readSnapshot(helper.readableDatabase),
-        WidgetConfigurationStore.read(helper.readableDatabase, widgetId))
+    internal fun widgetSnapshot(widgetId: Int): WidgetSnapshot {
+        val db = helper.readableDatabase
+        val state = readSnapshot(db)
+        val departure = pendingDeparture()?.takeIf { pending ->
+            state.running?.id == pending.sessionId && !GeofenceStore.needsReview(db, pending.sessionId)
+        }
+        return WidgetSnapshot(state, WidgetConfigurationStore.read(db, widgetId), departure)
+    }
     @Synchronized
     internal fun widgetTasks(widgetId: Int, now: Long = wallClock(), timezone: String = java.util.TimeZone.getDefault().id): WidgetTasksStore.Tasks =
         WidgetTasksStore.read(helper.readableDatabase, WidgetConfigurationStore.read(helper.readableDatabase, widgetId).jobId, now, timezone)

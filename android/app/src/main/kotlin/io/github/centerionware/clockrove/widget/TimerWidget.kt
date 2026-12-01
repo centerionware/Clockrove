@@ -80,6 +80,7 @@ open class TimerWidget : AppWidgetProvider() {
                     val unavailable = RemoteViews(context.packageName, R.layout.timer_widget).apply {
                         setTextViewText(R.id.widget_job, strings.getString(R.string.widget_unavailable))
                         setViewVisibility(R.id.widget_elapsed, View.GONE)
+                        setViewVisibility(R.id.widget_departure, View.GONE)
                         setImageViewResource(R.id.widget_action, R.drawable.ic_widget_open)
                         setContentDescription(R.id.widget_action, strings.getString(R.string.widget_open))
                         setOnClickPendingIntent(R.id.widget_action, PendingIntent.getActivity(context, id,
@@ -151,6 +152,18 @@ open class TimerWidget : AppWidgetProvider() {
             if (running != null) {
                 val elapsed = (System.currentTimeMillis() - running.startUtcMillis).coerceAtLeast(0)
                 views.setChronometer(R.id.widget_elapsed, SystemClock.elapsedRealtime() - elapsed, null, showElapsed)
+            }
+            // A pending departure is part of the running state: show the same provisional
+            // grace boundary the app does, so a widget never looks like a settled session.
+            val departure = bound?.departure?.takeIf { running != null }
+            val departureText = departure?.let {
+                strings.getString(R.string.widget_departure_pending,
+                    android.text.format.DateFormat.getTimeFormat(strings).format(java.util.Date(it.deadlineUtcMillis)))
+            }
+            views.setViewVisibility(R.id.widget_departure, if (departureText == null) View.GONE else View.VISIBLE)
+            if (departureText != null) {
+                views.setTextViewText(R.id.widget_departure, departureText)
+                views.setContentDescription(R.id.widget_departure, departureText)
             }
             val actionDescription = when {
                 running != null -> strings.getString(R.string.widget_stop)

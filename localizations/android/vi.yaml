@@ -17,6 +17,7 @@ tasks_widget_description: "Nhiệm vụ sắp đến hạn và quá hạn. Chạ
 widget_idle: "Không có bộ đếm giờ đang chạy"
 widget_open: "Mở Clockrove"
 widget_stop: "Kết thúc ghi giờ"
+widget_departure_pending: "Đang chờ rời đi · kết thúc %1$s"
 tracking_channel: "Vị trí làm việc"
 tracking_target: "Ứng dụng cố gắng ghi vị trí mỗi mười phút. Khoảng thời gian thực tế có thể khác."
 automation_channel: "Tự động hóa theo nơi làm việc"

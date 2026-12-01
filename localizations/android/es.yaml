@@ -17,6 +17,7 @@ tasks_widget_description: "Tareas próximas y vencidas. Toca una tarea para abri
 widget_idle: "No hay ningún temporizador activo"
 widget_open: "Abrir Clockrove"
 widget_stop: "Fichar salida"
+widget_departure_pending: "Salida pendiente · termina %1$s"
 tracking_channel: "Ubicación de trabajo"
 tracking_target: "Se intenta registrar la ubicación cada diez minutos. El intervalo real puede variar."
 automation_channel: "Automatización por lugar de trabajo"

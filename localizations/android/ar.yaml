@@ -17,6 +17,7 @@ tasks_widget_description: "المهام القادمة والمتأخرة. اض�
 widget_idle: "لا يوجد مؤقت نشط"
 widget_open: "افتح Clockrove"
 widget_stop: "إنهاء تسجيل العمل"
+widget_departure_pending: "المغادرة معلّقة · تنتهي %1$s"
 tracking_channel: "موقع العمل"
 tracking_target: "نستهدف أخذ عينة موقع كل عشر دقائق وقد يختلف وقت وصولها."
 automation_channel: "التشغيل التلقائي حسب موقع العمل"

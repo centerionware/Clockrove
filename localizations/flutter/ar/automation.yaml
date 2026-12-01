@@ -18,7 +18,7 @@ automationStatusAttention: "مراقبة المواقع تحتاج إلى انت
 automationRefresh: "تحديث مواقع العمل"
 automationLoadFailed: "تعذر تحميل مواقع العمل. يظل المؤقت اليدوي متاحًا."
 automationRetryChange: "إعادة محاولة التغيير"
-automationManualSafety: "يظل التوقيت اليدوي متاحًا دائمًا. الوصول لا يبدّل المهمة الجارية أبدًا."
+automationManualSafety: "يبقى التوقيت اليدوي متاحًا دائمًا. لا يبدأ وصول جديد إلا بعد مغادرتك مواقع العمل الجارية."
 automationRefreshMonitoring: "تحديث مراقبة المواقع"
 automationRetryMonitoring: "إعادة محاولة مراقبة المواقع"
 automationDeparturePending: "مغادرة معلقة"

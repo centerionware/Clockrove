@@ -20,6 +20,7 @@
     <string name="widget_idle">"실행 중인 타이머 없음"</string>
     <string name="widget_open">"Clockrove 열기"</string>
     <string name="widget_stop">"근무 종료"</string>
+    <string name="widget_departure_pending">"출발 대기 중 · 종료 %1$s"</string>
     <string name="tracking_channel">"근무 위치"</string>
     <string name="tracking_target">"10분마다 위치를 기록하는 것을 목표로 하며 실제 간격은 달라질 수 있습니다."</string>
     <string name="automation_channel">"근무지 자동화"</string>

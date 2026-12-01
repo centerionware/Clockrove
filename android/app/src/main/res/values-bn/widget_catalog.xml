@@ -20,6 +20,7 @@
     <string name="widget_idle">"কোনো টাইমার চলছে না"</string>
     <string name="widget_open">"Clockrove খুলুন"</string>
     <string name="widget_stop">"সময় গণনা বন্ধ করুন"</string>
+    <string name="widget_departure_pending">"প্রস্থান মুলতুবি · শেষ %1$s"</string>
     <string name="tracking_channel">"কাজের অবস্থান"</string>
     <string name="tracking_target">"প্রতি দশ মিনিটে অবস্থান নেওয়ার লক্ষ্য থাকে। তথ্য পৌঁছানোর সময় বদলাতে পারে।"</string>
     <string name="automation_channel">"কাজের স্থানভিত্তিক অটোমেশন"</string>

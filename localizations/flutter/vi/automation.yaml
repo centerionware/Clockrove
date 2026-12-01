@@ -18,7 +18,7 @@ automationStatusAttention: "Cần chú ý đến việc giám sát địa điể
 automationRefresh: "Làm mới địa điểm làm việc"
 automationLoadFailed: "Không thể tải địa điểm làm việc. Bộ hẹn giờ thủ công vẫn dùng được."
 automationRetryChange: "Thử lại thay đổi"
-automationManualSafety: "Luôn có thể ghi thời gian thủ công. Lượt đến không bao giờ chuyển công việc đang chạy."
+automationManualSafety: "Ghi giờ thủ công luôn khả dụng. Một lần đến chỉ tiếp quản sau khi bạn rời các địa điểm của công việc đang chạy."
 automationRefreshMonitoring: "Làm mới việc giám sát địa điểm"
 automationRetryMonitoring: "Thử lại việc giám sát địa điểm"
 automationDeparturePending: "Đang chờ rời đi"

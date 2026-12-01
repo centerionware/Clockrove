@@ -17,6 +17,7 @@ tasks_widget_description: "Upcoming and overdue tasks; tap a task to open its jo
 widget_idle: "No timer running"
 widget_open: "Open Clockrove"
 widget_stop: "Clock out"
+widget_departure_pending: "Departure pending · ends %1$s"
 tracking_channel: "Work location"
 tracking_target: "Location sampling targets ten minutes; delivery may vary."
 automation_channel: "Work site automation"

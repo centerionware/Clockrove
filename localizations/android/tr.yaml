@@ -17,6 +17,7 @@ tasks_widget_description: "Yaklaşan ve gecikmiş görevler. İş panosunu açma
 widget_idle: "Çalışan zamanlayıcı yok"
 widget_open: "Clockrove’u aç"
 widget_stop: "Süre kaydını bitir"
+widget_departure_pending: "Ayrılış beklemede · bitiş %1$s"
 tracking_channel: "Çalışma konumu"
 tracking_target: "Konumun on dakikada bir kaydedilmesi hedeflenir. Gerçek aralık değişebilir."
 automation_channel: "İş yeri otomasyonu"

@@ -96,6 +96,21 @@ internal fun TimerRepository.geofenceEventCore(id: String, registrationKeys: Set
                         }
                     }
                 }
+                // A uniquely eligible arrival while this session's departure is pending hands off
+                // immediately: the old session ends at its recorded exit, and the new one begins at
+                // its observed entry. Travel between those boundaries stays unassigned because the
+                // old job's grace permits re-entry only to that job.
+                val pending = pendingDeparture()
+                if (pending != null && warning == null && running != null &&
+                    pending.sessionId == running.id &&
+                    observedUtcMillis >= pending.detectedUtcMillis &&
+                    observedUtcMillis < pending.deadlineUtcMillis) {
+                    val handoff = GeofenceStore.selectAutoHandoff(db, membership)
+                    if (handoff != null && handoff != running.jobId) {
+                        finalizeDepartureRows(db, pending)
+                        changed = true
+                    }
+                }
                 val candidate = pendingDeparture()
                 if (candidate != null && receivedUtcMillis >= candidate.deadlineUtcMillis &&
                     readSnapshot(db).running?.id == candidate.sessionId &&

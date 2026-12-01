@@ -20,6 +20,7 @@
     <string name="widget_idle">"कोई टाइमर नहीं चल रहा"</string>
     <string name="widget_open">"Clockrove खोलें"</string>
     <string name="widget_stop">"समय दर्ज करना बंद करें"</string>
+    <string name="widget_departure_pending">"प्रस्थान लंबित · समाप्ति %1$s"</string>
     <string name="tracking_channel">"काम करने की जगह"</string>
     <string name="tracking_target">"हर दस मिनट में स्थान दर्ज करने का लक्ष्य है। वास्तविक अंतराल बदल सकता है।"</string>
     <string name="automation_channel">"कार्यस्थल के आधार पर ऑटोमेशन"</string>

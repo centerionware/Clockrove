@@ -297,6 +297,79 @@ class GeofencePolicyPersistenceTest {
         assertNotNull(event("other-back", INSIDE, 5300, "other-site").startedSessionId)
     }
 
+    @Test fun uniqueArrivalDuringDepartureGraceHandsOffAtRecordedBoundaries() {
+        val second = repository.createJob("Synthetic second")
+        configure(grace = 30)
+        configure(second, listOf("second-site"))
+        event("both-out", OUTSIDE, 1100, "site", "second-site")
+        val first = event("first-entry", INSIDE, 2000, "site").startedSessionId!!
+        event("first-exit", OUTSIDE, 3000, "site")
+        val pending = TimerRepository.Departure(first, 3000, 3000 + 30 * 60_000L)
+        assertEquals(pending, repository.pendingDeparture())
+        assertEquals(pending, repository.widgetSnapshot(1).departure)
+
+        val handoff = event("second-entry", INSIDE, 4500, "second-site")
+
+        val running = repository.snapshot().running!!
+        assertEquals(second, running.jobId)
+        assertEquals(4500L, running.startUtcMillis)
+        assertEquals(running.id, handoff.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        assertNull(repository.widgetSnapshot(1).departure)
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
+        SQLiteDatabase.openOrCreateDatabase(
+            RuntimeEnvironment.getApplication().getDatabasePath("clockrove.db"), null,
+        ).use { db ->
+            db.rawQuery("SELECT end_ms FROM sessions WHERE id=?", arrayOf(first)).use {
+                assertTrue(it.moveToFirst()); assertEquals(3000L, it.getLong(0))
+            }
+            db.rawQuery("SELECT start_ms FROM sessions WHERE id=?", arrayOf(running.id)).use {
+                assertTrue(it.moveToFirst()); assertEquals(4500L, it.getLong(0))
+            }
+        }
+    }
+
+    @Test fun ambiguousArrivalsDuringGraceKeepThePendingDepartureUnswitched() {
+        val second = repository.createJob("Synthetic second")
+        val third = repository.createJob("Synthetic third")
+        configure(grace = 30)
+        configure(second, listOf("second-site"))
+        configure(third, listOf("third-site"))
+        event("all-out", OUTSIDE, 1100, "site", "second-site", "third-site")
+        val first = event("first-entry", INSIDE, 2000, "site").startedSessionId!!
+        event("first-exit", OUTSIDE, 3000, "site")
+        val pending = repository.pendingDeparture()
+
+        val ambiguous = event("ambiguous-entry", INSIDE, 4500, "second-site", "third-site")
+
+        assertNull(ambiguous.startedSessionId)
+        assertTrue(ambiguous.choices.isEmpty())
+        assertEquals(first, repository.snapshot().running!!.id)
+        assertEquals(pending, repository.pendingDeparture())
+    }
+
+    @Test fun arrivalBeforeTheRecordedDepartureCannotOverlapAFutureHandoff() {
+        val second = repository.createJob("Synthetic second")
+        configure(grace = 30)
+        configure(second, listOf("second-site"))
+        event("both-out", OUTSIDE, 1100, "site", "second-site")
+        val first = event("first-entry", INSIDE, 2000, "site").startedSessionId!!
+        event("second-still-out", OUTSIDE, 3100, "second-site")
+        event("first-exit", OUTSIDE, 4000, "site")
+        val pending = repository.pendingDeparture()
+        assertEquals(TimerRepository.Departure(first, 4000, 4000 + 30 * 60_000L), pending)
+
+        val early = event("second-entry-before-exit", INSIDE, 3900, "second-site", received = 4100)
+
+        assertNull(early.startedSessionId)
+        assertEquals(first, repository.snapshot().running!!.id)
+        assertEquals(pending, repository.pendingDeparture())
+        val returnHome = event("timely-return", INSIDE, 4200, "site")
+        assertNull(returnHome.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        assertEquals(first, repository.snapshot().running!!.id)
+    }
+
     @Test fun multipleEligibleJobsRequireChoiceWithoutCreatingAnySession() {
         val other = repository.createJob("Synthetic second")
         configure()

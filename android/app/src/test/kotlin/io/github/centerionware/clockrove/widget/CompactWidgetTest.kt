@@ -40,6 +40,25 @@ class CompactWidgetTest {
             assertEquals(if (running) state.running!!.jobName else app.getString(R.string.widget_idle), root.findViewById<TextView>(R.id.widget_job).text)
         }
     }
+    @Test fun pendingDepartureShowsTheGraceEndOnRunningWidgetsOnly() {
+        val app = RuntimeEnvironment.getApplication()
+        val deadline = System.currentTimeMillis() + 30 * 60_000L
+        val state = TimerRepository.Snapshot(version = 7, jobs = emptyList(),
+            running = TimerRepository.Session("synthetic-session", "synthetic-job", deadline - 60_000L, "Synthetic work"))
+        val bound = TimerRepository.WidgetSnapshot(state,
+            io.github.centerionware.clockrove.tracking.WidgetConfigurationStore.Configuration(100, null, null),
+            TimerRepository.Departure("synthetic-session", deadline - 60_000L, deadline))
+        val root = TimerWidget.viewsFor(app, state, 100, bound).apply(app, FrameLayout(app))
+        val departure = root.findViewById<TextView>(R.id.widget_departure)
+        val time = android.text.format.DateFormat.getTimeFormat(app).format(java.util.Date(deadline))
+        assertEquals(View.VISIBLE, departure.visibility)
+        assertEquals(app.getString(R.string.widget_departure_pending, time), departure.text.toString())
+
+        val idle = TimerWidget.viewsFor(app, state.copy(running = null), 100, bound.copy(state = state.copy(running = null)))
+            .apply(app, FrameLayout(app))
+        assertEquals(View.GONE, idle.findViewById<TextView>(R.id.widget_departure).visibility)
+    }
+
     @Test fun largeTextPrioritizesJobAndClockOutWithoutClippingAnElapsedSecondLine() {
         val app = RuntimeEnvironment.getApplication()
         val large = app.createConfigurationContext(Configuration(app.resources.configuration).apply { fontScale = 1.8f })

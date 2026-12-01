@@ -20,6 +20,7 @@
     <string name="widget_idle">"Nenhum temporizador ativo"</string>
     <string name="widget_open">"Abrir Clockrove"</string>
     <string name="widget_stop">"Registar saída"</string>
+    <string name="widget_departure_pending">"Saída pendente · termina %1$s"</string>
     <string name="tracking_channel">"Localização de trabalho"</string>
     <string name="tracking_target">"O objetivo é registar a localização a cada dez minutos. O intervalo real pode variar."</string>
     <string name="automation_channel">"Automatização por local de trabalho"</string>

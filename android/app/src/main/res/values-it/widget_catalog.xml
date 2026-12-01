@@ -20,6 +20,7 @@
     <string name="widget_idle">"Nessun timer attivo"</string>
     <string name="widget_open">"Apri Clockrove"</string>
     <string name="widget_stop">"Timbra l’uscita"</string>
+    <string name="widget_departure_pending">"Partenza in sospeso · termina %1$s"</string>
     <string name="tracking_channel">"Posizione di lavoro"</string>
     <string name="tracking_target">"Il rilevamento della posizione è previsto ogni dieci minuti. L’intervallo effettivo può variare."</string>
     <string name="automation_channel">"Automazione per luogo di lavoro"</string>
