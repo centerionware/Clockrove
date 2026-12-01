@@ -40,8 +40,15 @@ arrival starts without an extra exit. Automation never fabricates membership: wi
 observation and no current fix, a save only records configuration. Manual stop/switch suppresses the previous job while inside or
 uncertain; an already-known outside job still requires a later fresh entry. Explicit
 manual start is always allowed subject to normal time/overlap checks. Auto-entry
-never switches an active session. Multiple eligible jobs yield choices for a
-notification/deep link, not a background activity launch.
+never replaces a session that has not recorded a departure. When a uniquely
+eligible job entry arrives while the active session has a pending automatic
+departure, the same serialized transaction finalizes the active session at its
+recorded exit and starts the arriving job at its observed entry. The old job's
+grace permits only its own timely re-entry; it does not transfer to the new
+session or assign the travel gap. Multiple eligible arrivals, review holds,
+unarmed or suppressed jobs, and observations before the recorded exit leave the
+active session and its pending departure unchanged. Multiple idle eligible jobs
+yield choices for a notification/deep link, not a background activity launch.
 
 The final known exit among a job's enabled sites sets its detected departure.
 Overlapping/unknown sites do not fabricate departure. Timely re-entry cancels a
@@ -49,7 +56,10 @@ candidate even when received after expiry, if finalization has not committed.
 Due finalization records the detected exit, prunes later points and retains the
 original deadline for late-event review. Zero grace finalizes without an intentional
 wait; paid travel does not create a candidate. Manual work clears old candidates.
-A timely re-entry received after finalization creates review state instead of
+A uniquely eligible cross-job entry during pending grace finalizes the departed
+session at its recorded exit and starts the arriving job at its observed entry;
+the gap between those boundaries remains unassigned. A timely re-entry received
+after that finalization creates review state instead of
 silently reopening or manufacturing work. Explicit acceptGeofenceReview preserves
 recorded history, rotates registrations and waits for new qualified exit/entry;
 future correction UI must let the user review those existing boundaries first.
