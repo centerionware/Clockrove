@@ -678,11 +678,14 @@ class AutomationNotice extends ConsumerWidget {
                     if (state.deadline != null)
                       Text(
                         AppMessage.automationGraceEnds.format(context, {
-                          'time': MaterialLocalizations.of(context).formatTimeOfDay(
-                            TimeOfDay.fromDateTime(state.deadline!.toLocal()),
-                            alwaysUse24HourFormat:
-                                MediaQuery.of(context).alwaysUse24HourFormat,
-                          ),
+                          'time': MaterialLocalizations.of(context)
+                              .formatTimeOfDay(
+                                TimeOfDay.fromDateTime(
+                                  state.deadline!.toLocal(),
+                                ),
+                                alwaysUse24HourFormat: MediaQuery.of(context)
+                                    .alwaysUse24HourFormat,
+                              ),
                         }),
                       ),
                   ],
