@@ -135,6 +135,11 @@ class AndroidCompatibilityDeviceTest {
             click("Continue")
             if (Build.VERSION.SDK_INT >= 30) {
                 click("Permissions")
+                await("Android permission controller location row") {
+                    val root = automation.rootInActiveWindow
+                    root?.packageName?.toString()?.endsWith("permissioncontroller") == true &&
+                        find("Location", actionable = true) != null
+                }
                 click("Location")
             }
             click("Allow all the time")
@@ -269,7 +274,9 @@ class AndroidCompatibilityDeviceTest {
             click("Add work entry")
             tap(scrollTo("End local time"))
             await("Actual software keyboard must be visible") { keyboardVisible(activity) }
-            val draft = "2026-01-02T13:00:00.000"
+            // Both modes run against the same database, which rejects overlapping work.
+            val date = if (scenario == "insets-gestural") "2026-01-02" else "2026-01-03"
+            val draft = "${date}T13:00:00.000"
             setFocusedText(draft)
             capture("editor-ime")
             back()
@@ -290,7 +297,7 @@ class AndroidCompatibilityDeviceTest {
             click("Add work entry")
             tap(waitFor("Start local time"))
             await("Start field must summon the keyboard") { keyboardVisible(activity) }
-            setFocusedText("2026-01-02T12:00:00.000")
+            setFocusedText("${date}T12:00:00.000")
             back()
             await("Start entry keyboard must close") { !keyboardVisible(activity) }
             tap(waitFor("End local time"))
@@ -430,7 +437,10 @@ class AndroidCompatibilityDeviceTest {
 
     private fun openJob(jobName: String) {
         waitFor("Clockrove")
-        if (find("Navigation") != null) click("Navigation")
+        await("Workspace navigation ready") {
+            find("Navigation", actionable = true) != null || find("Jobs", actionable = true) != null
+        }
+        if (find("Navigation", actionable = true) != null) click("Navigation")
         click("Jobs")
         click(jobName)
     }
@@ -505,16 +515,16 @@ class AndroidCompatibilityDeviceTest {
         return automation.rootInActiveWindow?.let(::visit)
     }
 
-    private fun find(label: String) = findNode { node ->
+    private fun find(label: String, actionable: Boolean = false) = findNode { node ->
         val fieldId = when (label) {
             "Start local time" -> "history-start-local"
             "End local time" -> "history-end-local"
             else -> null
         }
-        (fieldId != null && node.viewIdResourceName == fieldId) ||
+        (!actionable || clickableAncestor(node) != null) && ((fieldId != null && node.viewIdResourceName == fieldId) ||
         listOf(node.text, node.contentDescription, if (Build.VERSION.SDK_INT >= 26) node.hintText else null).any { value ->
             value?.lineSequence()?.any { it.trim().equals(label, ignoreCase = true) || (node.isEditable && it.contains(label)) } == true
-        }
+        })
     }
 
     private fun waitFor(label: String): AccessibilityNodeInfo {
@@ -523,17 +533,23 @@ class AndroidCompatibilityDeviceTest {
         return requireNotNull(node)
     }
 
-    private fun clickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo {
+    private fun clickableAncestor(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         var candidate: AccessibilityNodeInfo? = node
         while (candidate != null) {
-            if (candidate.isClickable || candidate.isCheckable) return candidate
+            if (candidate.isEnabled && (candidate.isClickable || candidate.isCheckable)) return candidate
             candidate = candidate.parent
         }
-        throw AssertionError("No clickable control contains ${node.text ?: node.contentDescription}")
+        return null
     }
 
+    private fun clickable(node: AccessibilityNodeInfo): AccessibilityNodeInfo =
+        requireNotNull(clickableAncestor(node)) { "No enabled action for ${node.text ?: node.contentDescription}" }
+
     private fun click(label: String) {
-        assertTrue(clickable(waitFor(label)).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        await("Clickable Android control: $label") {
+            find(label, actionable = true)?.let(::clickableAncestor)
+                ?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        }
     }
 
     private fun tap(node: AccessibilityNodeInfo) {

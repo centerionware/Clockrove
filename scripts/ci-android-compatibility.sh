@@ -89,13 +89,17 @@ case "$api" in
     device shell pm grant "$app" android.permission.ACCESS_COARSE_LOCATION
     device shell pm grant "$app" android.permission.ACCESS_FINE_LOCATION
     run_scenario precise-before-process-death seedRunning
-    device shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
+    device shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$app/.MainActivity"
     device shell pidof "$app" > "$results/precise-pid.txt"
     device shell pm revoke "$app" android.permission.ACCESS_FINE_LOCATION
-    if [[ "$(device shell pidof "$app" || true)" == "$(cat "$results/precise-pid.txt")" ]]; then
-      echo "The precise-to-approximate downgrade did not kill the original process." >&2
-      exit 1
-    fi
+    kill_deadline=$((SECONDS + 20))
+    while [[ "$(device shell pidof "$app" || true)" == "$(cat "$results/precise-pid.txt")" ]]; do
+      if (( SECONDS >= kill_deadline )); then
+        echo "The precise-to-approximate downgrade did not kill the original process." >&2
+        exit 1
+      fi
+      sleep 1
+    done
     run_scenario approximate-after-restart verifyRunning -e permission approximate
     ;;
   33)
