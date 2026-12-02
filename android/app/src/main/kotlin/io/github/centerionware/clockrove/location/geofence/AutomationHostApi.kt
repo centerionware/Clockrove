@@ -153,7 +153,9 @@ class AutomationHostApi internal constructor(private val activity: Activity, mes
     }
     private fun permissions(): Map<String, Any?> = mapOf(
         "precise" to precise(), "background" to AndroidGeofencePlatform.hasPermission(activity),
-        "backgroundLabel" to if (Build.VERSION.SDK_INT >= 30) activity.packageManager.backgroundPermissionOptionLabel.toString() else null,
+        "backgroundLabel" to if (Build.VERSION.SDK_INT >= 30) activity.packageManager.backgroundPermissionOptionLabel.toString().takeIf { it.isNotBlank() } else null,
+        "backgroundNeedsSettings" to (Build.VERSION.SDK_INT >= 30),
+        "backgroundRequiresSeparateGrant" to (Build.VERSION.SDK_INT >= 29),
         "health" to GeofenceRuntime.health,
     )
     private fun openSettings() { activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))) }

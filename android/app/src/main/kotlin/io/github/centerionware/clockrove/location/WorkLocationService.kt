@@ -49,6 +49,7 @@ class WorkLocationService : Service() {
             stopSelf()
             return
         }
+        active = true
         dispatch {
             subscription = repository.subscribe { _ ->
                 if (!closed) dispatch { reconcile() }
@@ -154,6 +155,7 @@ class WorkLocationService : Service() {
 
     override fun onDestroy() {
         closed = true
+        active = false
         startupFix?.cancel()
         startupFix = null
         worker.execute {
@@ -226,6 +228,22 @@ class WorkLocationService : Service() {
                 field = value
                 healthListeners.forEach { try { it(value) } catch (_: Exception) { } }
             }
+        @Volatile internal var active = false
+
+        /** Refresh the visible notification after the saved app language changes. */
+        internal fun refreshLanguage(context: Context) {
+            if (!active) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(NotificationChannel(
+                    CHANNEL,
+                    localizedContext(context).getString(R.string.tracking_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ))
+            }
+            val repository = TimerRepository.get(context.applicationContext)
+            manager.notify(NOTIFICATION, workLocationNotification(context, repository.snapshot()))
+        }
     }
 }
 

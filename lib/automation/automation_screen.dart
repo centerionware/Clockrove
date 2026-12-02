@@ -104,13 +104,7 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppMessage.automationPermissionTitle.of(context)),
-        content: Text(
-          AppMessage.automationPermissionBody.format(context, {
-            'background':
-                state.backgroundLabel ??
-                AppMessage.automationAllowBackground.of(context),
-          }),
-        ),
+        content: Text(_permissionBody(context, state)),
         actions: [
           HelpButton(topic: HelpTopic.automation, enabled: !_busy),
           TextButton(
@@ -148,6 +142,34 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
         _refresh();
       }
     }
+  }
+
+  String _permissionBody(BuildContext context, AutomationSnapshot state) {
+    if (!state.backgroundRequiresSeparateGrant && !state.precise) {
+      return AppMessage.automationPermissionBodyPre29.of(context);
+    }
+    if (state.backgroundNeedsSettings) {
+      return state.backgroundLabel == null
+          ? AppMessage.automationPermissionBodySettingsGeneric.of(context)
+          : AppMessage.automationPermissionBody.format(context, {
+              'background': state.backgroundLabel!,
+            });
+    }
+    return AppMessage.automationPermissionBodyAndroid10.of(context);
+  }
+
+  String _backgroundHelp(BuildContext context, AutomationSnapshot state) {
+    if (!state.backgroundRequiresSeparateGrant && !state.precise) {
+      return AppMessage.automationBackgroundHelpPre29.of(context);
+    }
+    if (state.backgroundNeedsSettings) {
+      return state.backgroundLabel == null
+          ? AppMessage.automationBackgroundHelpSettingsGeneric.of(context)
+          : AppMessage.automationBackgroundHelp.format(context, {
+              'background': state.backgroundLabel!,
+            });
+    }
+    return AppMessage.automationBackgroundHelpAndroid10.of(context);
   }
 
   Future<void> _retryMonitoring() async {
@@ -485,13 +507,7 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      AppMessage.automationBackgroundHelp.format(context, {
-                        'background':
-                            value.backgroundLabel ??
-                            AppMessage.automationAllowBackground.of(context),
-                      }),
-                    ),
+                    Text(_backgroundHelp(context, value)),
                     const SizedBox(height: 12),
                     OutlinedButton(
                       onPressed: _locked ? null : () => _permission(value),
