@@ -153,7 +153,12 @@ change or explicit foreground retry, avoiding a provider-error retry loop.
 An app-private boolean remembers that cleanup may be needed; it stores no sites,
 keys or locations and is not a success receipt. A fresh install with no enabled
 sites never initializes the Play Services client. Reopening after a prior request
-holds recovery uncertainty before processing an already delivered expiry alarm.
+preserves a persisted pending departure and its deadline. A new process is not
+uncertainty by itself: a known timely re-entry still cancels the candidate, the
+next exit starts normal grace, and no review is written merely because the
+process restarted. Boot and wall-clock-change recovery remain the uncertainty
+boundary that holds affected departure work for review before an already
+delivered expiry alarm.
 
 Geofence callbacks and departure alarms share one native executor. Definite
 ENTER/EXIT with a triggering-location timestamp enter the repository; missing,
