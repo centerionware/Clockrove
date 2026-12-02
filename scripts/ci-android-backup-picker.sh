@@ -16,6 +16,7 @@ mkdir -p "$results"
 fixture_log="$results/backup-picker-fixture.txt"
 fixture_file="$(mktemp "$RUNNER_TEMP/clockrove-picker.XXXXXX")"
 legacy_source=
+legacy_tools=
 clear_fixture_app() {
   local result
   if ! result="$(timeout 30 adb -s emulator-5554 shell pm clear "$package" 2>&1)" ||
@@ -34,6 +35,7 @@ cleanup_picker() {
   timeout 30 adb -s emulator-5554 shell rmdir "$shared_directory" >/dev/null 2>&1 || true
   rm -f "$fixture_file"
   if [[ -n "$legacy_source" ]]; then rm -rf "$legacy_source"; fi
+  if [[ -n "$legacy_tools" ]]; then rm -rf "$legacy_tools"; fi
   exit "$status"
 }
 trap cleanup_picker EXIT
@@ -42,7 +44,7 @@ fixture_source="$GITHUB_WORKSPACE"
 if [[ "$api" == 24 ]]; then
   legacy_commit=7a70658a5e3edb16cf13e5bee3549fd195f379a0
   legacy_source="$(mktemp -d "$RUNNER_TEMP/clockrove-picker-source.XXXXXX")"
-  if ! git -C "$GITHUB_WORKSPACE" cat-file -e "$legacy_commit^{commit}"; then
+  if ! git -C "$GITHUB_WORKSPACE" cat-file -e "$legacy_commit^{commit}" 2>/dev/null; then
     git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$legacy_commit"
   fi
   git -C "$GITHUB_WORKSPACE" archive "$legacy_commit" | tar -x -C "$legacy_source"
@@ -50,6 +52,14 @@ if [[ "$api" == 24 ]]; then
   cp "$GITHUB_WORKSPACE/integration_test/backup_document_fixture_seed.dart" "$legacy_source/integration_test/"
   cp "$GITHUB_WORKSPACE/integration_test/fixtures/backup_document_legacy_export.dart.in" \
     "$legacy_source/integration_test/backup_document_fixture_test.dart"
+  # Generate the old backup with the exporter and dependency lock it shipped with.
+  legacy_tools="$(mktemp -d "$RUNNER_TEMP/clockrove-picker-sdk.XXXXXX")"
+  curl --fail --location --retry 3 \
+    https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.9-stable.tar.xz \
+    -o "$legacy_tools/sdk.tar.xz"
+  echo "25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a  $legacy_tools/sdk.tar.xz" | sha256sum --check
+  tar -xf "$legacy_tools/sdk.tar.xz" -C "$legacy_tools"
+  rm -f "$legacy_tools/sdk.tar.xz"
   fixture_source="$legacy_source"
   # A retry after PackageManager times out can see the fixture app installed.
   # The preceding benchmark normally uninstalls the current APK.
@@ -59,9 +69,11 @@ else
   clear_fixture_app
 fi
 (
-  cd "$fixture_source"
+  cd "$fixture_source" || exit 1
   if [[ "$api" == 24 ]]; then
-    flutter pub get --enforce-lockfile
+    export FLUTTER_ROOT="$legacy_tools/flutter"
+    export PATH="$FLUTTER_ROOT/bin:$PATH"
+    flutter pub get --enforce-lockfile || exit 1
   fi
   clockrove_run_flutter_integration_test "$api" backup-picker-fixture \
     'CLOCKROVE_DOCUMENT_FIXTURE path=/[^[:space:]]+/clockrove-picker-fixture\.clockrove' \

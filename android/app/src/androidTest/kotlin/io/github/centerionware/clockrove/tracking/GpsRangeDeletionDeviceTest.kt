@@ -42,7 +42,7 @@ class GpsRangeDeletionDeviceTest {
     private var timezoneId = "UTC"
     private var pointCount = 49
 
-    private fun find(label: String, allowContentDescriptionPrefix: Boolean = false): AccessibilityNodeInfo? {
+    private fun find(label: String, allowContentDescriptionPrefix: Boolean = false, requireAction: Boolean = false): AccessibilityNodeInfo? {
         fun matches(value: CharSequence?) = value?.toString()?.lineSequence()
             ?.any { it.trim() == label } == true
 
@@ -58,7 +58,14 @@ class GpsRangeDeletionDeviceTest {
             for (index in 0 until node.childCount) {
                 node.getChild(index)?.let { visit(it)?.let { found -> return found } }
             }
-            return if (node.isVisibleToUser && (matches(node.text) || descriptionMatches(node.contentDescription))) node else null
+            if (!node.isVisibleToUser || !(matches(node.text) || descriptionMatches(node.contentDescription))) return null
+            if (!requireAction) return node
+            var target: AccessibilityNodeInfo? = node
+            while (target != null) {
+                if (target.isEnabled && (target.isClickable || target.isCheckable)) return target
+                target = target.parent
+            }
+            return null
         }
         return automation.rootInActiveWindow?.let(::visit)
     }
@@ -100,15 +107,26 @@ class GpsRangeDeletionDeviceTest {
 
     private fun openTab(label: String) {
         waitFor("Clockrove")
-        if (find("Navigation") != null) click("Navigation")
-        click(label)
-    }
-    private fun click(label: String) {
-        var node: AccessibilityNodeInfo? = waitFor(label)
-        while (node != null) {
-            if ((node.isClickable || node.isCheckable) && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
-            node = node.parent
+        val deadline = SystemClock.uptimeMillis() + 30000
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (find("Navigation", requireAction = true)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                click(label)
+                return
+            }
+            if (find(label, requireAction = true)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            SystemClock.sleep(100)
         }
+        diagnostic("missing-tab-$label")
+        throw AssertionError("Actual Android app could not open '$label'")
+    }
+
+    private fun click(label: String) {
+        val deadline = SystemClock.uptimeMillis() + 30000
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (find(label, requireAction = true)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            SystemClock.sleep(100)
+        }
+        diagnostic("unclickable-${label.replace(Regex("[^a-zA-Z0-9]+"), "-")}")
         throw AssertionError("Actual Android app could not click '$label'")
     }
 
