@@ -67,7 +67,7 @@ class BackupPickerDeviceTest {
         openPicker()
         if (findDocumentTitle(FIXTURE) == null) openSharedFixtureDirectory()
         openDocumentRow(FIXTURE, "backup document staged") {
-            findLabel("Selected backup (", prefix = true)
+            findLabel("Choose a different backup")
         }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
 
@@ -75,10 +75,8 @@ class BackupPickerDeviceTest {
         // API 35 covers the current plaintext archive branch.
         if (Build.VERSION.SDK_INT == 24) enterHistoricalFixturePassword()
         click("Preview backup", scroll = true)
-        val apply = waitFor("restore preview") {
-            findLabel("Backup ready to review", prefix = true)
-        }
-        assertTrue(apply.isVisibleToUser)
+        // This action appears only after either preview path has returned a restore handle.
+        waitFor("restore preview") { findLabel("Choose another backup") }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
         // Independent installs create different revision roots for app settings.
         click("Keep the version on this device", scroll = true)
@@ -328,8 +326,10 @@ class BackupPickerDeviceTest {
         root: AccessibilityNodeInfo? = automation.rootInActiveWindow,
     ): AccessibilityNodeInfo? = findNode(root) { node ->
         node.isVisibleToUser && listOf(node.text, node.contentDescription).any { value ->
-            val text = value?.lineSequence()?.firstOrNull()?.trim()
-            text.equals(label, ignoreCase = ignoreCase) || (prefix && text?.startsWith(label) == true)
+            value?.lineSequence()?.any { line ->
+                val text = line.trim()
+                text.equals(label, ignoreCase = ignoreCase) || (prefix && text.startsWith(label, ignoreCase))
+            } == true
         }
     }
 

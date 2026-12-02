@@ -14,6 +14,7 @@ clockrove_record_validation_failure() {
   local status="$3"
   local log_path="${4:-}"
   local failure="API $api: $label (exit $status)"
+  echo "::error title=Android validation failure::$failure"
   clockrove_validation_failures+=("$failure")
   clockrove_validation_failure_logs+=("$log_path")
 }
@@ -300,9 +301,6 @@ done
 
 if ((${#clockrove_validation_failures[@]})); then
   echo 'Android validation failures:' >&2
-  for clockrove_failure in "${clockrove_validation_failures[@]}"; do
-    echo "::error title=Android validation failure::$clockrove_failure"
-  done
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     {
       echo '## Android validation failures'
