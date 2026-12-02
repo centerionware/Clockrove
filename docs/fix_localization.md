@@ -1,8 +1,12 @@
 # Localization fixes for the Clockrove UI overhaul
 
-**Verdict.** PR #127 at 49c91ef is partially localized. Its five new Flutter catalog files contain the same 16 keys in all 17 shipped locales. The navigation labels are present. The remaining issues involve what users actually read when a message combines translated labels with counts, money, dates, platform instructions or native errors. This is a source audit. Device rendering and translation quality across all languages remain unverified.
+PR #127 implements the six findings below through commit `b60f2ac`. The changes cover the 17 shipping catalogs, quote and report formatting, restore explanations, and Android permission instructions for API 24–28, 29, and 30+. Changing the saved language also refreshes an active tracking notification and its channel. The changes affect presentation and preserve the database schema and backup format. [Code changes](https://github.com/centerionware/Clockrove/compare/49c91ef..b60f2ac)
 
-## Fix before claiming full coverage
+Regression tests accompany the implementation. Final Actions results, device and TalkBack inspection, and human translation review remain unverified.
+
+**Original audit.** PR #127 at 49c91ef is partially localized. Its five new Flutter catalog files contain the same 16 keys in all 17 shipped locales. The navigation labels are present. The remaining issues involve what users actually read when a message combines translated labels with counts, money, dates, platform instructions or native errors. This is a source audit. Device rendering and translation quality across all languages remain unverified.
+
+## Findings at 49c91ef
 
 | Priority | Where | User-visible issue and required fix |
 |---|---|---|
