@@ -21,6 +21,10 @@ class DestinationRow extends StatelessWidget {
         ? theme.disabledColor
         : (selected ? theme.colorScheme.primary : theme.colorScheme.onSurface);
     return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: label,
+      onTap: onTap,
       button: true,
       selected: selected,
       enabled: onTap != null,

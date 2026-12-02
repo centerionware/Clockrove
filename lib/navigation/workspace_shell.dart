@@ -136,6 +136,11 @@ class WorkspaceNavigation extends StatelessWidget {
               children: [
                 for (final tab in WorkspaceTab.values)
                   Semantics(
+                    container: true,
+                    excludeSemantics: true,
+                    button: true,
+                    label: tab.label.of(context),
+                    onTap: () => select(tab),
                     selected: current == tab,
                     child: InkWell(
                       onTap: () => select(tab),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../tracking/timer_providers.dart';
+import '../widgets/labeled_choice_button.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'creation_fields.dart';
@@ -92,26 +93,12 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
             _kind = kind;
             if (kind == WorkKind.quote) _visitedQuote = true;
           });
-    return Semantics(
+    return LabeledChoiceButton(
       key: ValueKey(kind),
-      container: true,
-      excludeSemantics: true,
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      selected: selected,
-      enabled: !_pending,
       label: label,
-      onTap: onPressed,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: selected
-              ? Theme.of(context).colorScheme.secondaryContainer
-              : null,
-        ),
-        icon: Icon(icon),
-        label: Text(label),
-      ),
+      icon: icon,
+      selected: selected,
+      onPressed: onPressed,
     );
   }
 

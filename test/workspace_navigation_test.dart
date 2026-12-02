@@ -309,6 +309,7 @@ void main() {
         expect(row, findsOneWidget);
         await tester.ensureVisible(row);
         await _pumpNavigation(tester);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         final leading = find.descendant(of: row, matching: find.byIcon(icon));
         final title = find.descendant(of: row, matching: find.text(label));
         expect(leading, findsOneWidget);
@@ -408,6 +409,7 @@ void main() {
           if (scope != null) {
             expect(scope(tester.widget(destination)), expectedJob);
           }
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           final route = ModalRoute.of(tester.element(destination))!;
           route.navigator!.pop();
           await _pumpNavigation(tester);
