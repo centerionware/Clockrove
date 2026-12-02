@@ -388,10 +388,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(englishCopy(AppMessage.reportExportCsv)),
+      find.text(englishCopy(AppMessage.exportTimesheet)),
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.tap(find.text(englishCopy(AppMessage.exportTimesheet)));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(englishCopy(AppMessage.reportExportCsv)));
     await tester.pumpAndSettle();
     expect(api.exported!.jobs, ['job']);

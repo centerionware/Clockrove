@@ -191,13 +191,65 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
     }
   }
 
-  Future<void> _csv(WorkReport report, bool gps) async {
+  Future<void> _chooseExport(
+    WorkReport report,
+    ReportSelection selection,
+  ) async {
+    final names = _context!.jobs
+        .where((job) => selection.jobs.contains(job.id))
+        .map((job) => job.name);
+    final gps = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              AppMessage.exportTimesheet.of(sheet),
+              style: Theme.of(sheet).textTheme.titleLarge,
+            ),
+            Text(
+              AppMessage.dateRangeLabel.format(sheet, {
+                'first': MaterialLocalizations.of(sheet)
+                    .formatCompactDate(DateTime.parse(selection.firstDate)),
+                'last': MaterialLocalizations.of(sheet)
+                    .formatCompactDate(DateTime.parse(selection.lastDate)),
+              }),
+            ),
+            Text(names.join(' · ')),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(AppMessage.reportExportCsv.of(sheet)),
+              onTap: () => Navigator.pop(sheet, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.location_on_outlined),
+              title: Text(AppMessage.reportExportGpsCsv.of(sheet)),
+              enabled: report.points.isNotEmpty,
+              onTap: report.points.isEmpty
+                  ? null
+                  : () => Navigator.pop(sheet, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (gps != null && mounted) await _csv(report, selection, gps);
+  }
+
+  Future<void> _csv(
+    WorkReport report,
+    ReportSelection selection,
+    bool gps,
+  ) async {
     if (_exporting || _invoicePending) return;
     setState(() => _exporting = true);
     try {
       final saved = await ref
           .read(reportApiProvider)
-          .saveCsv(_selection!, report.version, gps);
+          .saveCsv(selection, report.version, gps);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -327,36 +379,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                           }),
                         ),
                       ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const ActualCostScreen(),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.account_balance_wallet_outlined,
-                          ),
-                          label: Text(AppMessage.reportDirectCosts.of(context)),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => BusinessFinancialReportScreen(
-                                initialJobIds: selection.jobs,
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.assessment_outlined),
-                          label: Text(AppMessage.taxFinances.of(context)),
-                        ),
-                      ),
                       for (final total in report.totals)
                         Card(
                           child: Padding(
@@ -439,9 +461,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                           OutlinedButton.icon(
                             onPressed: _exporting || _invoicePending
                                 ? null
-                                : () => _csv(report, false),
+                                : () => _chooseExport(report, selection),
                             icon: const Icon(Icons.file_download_outlined),
-                            label: Text(AppMessage.reportExportCsv.of(context)),
+                            label: Text(AppMessage.exportTimesheet.of(context)),
                           ),
                           if (report.totals.length == 1)
                             SizedBox(
@@ -455,19 +477,37 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                 },
                               ),
                             ),
-                          OutlinedButton.icon(
-                            onPressed:
-                                _exporting ||
-                                    _invoicePending ||
-                                    report.points.isEmpty
-                                ? null
-                                : () => _csv(report, true),
-                            icon: const Icon(Icons.location_on_outlined),
-                            label: Text(
-                              AppMessage.reportExportGpsCsv.of(context),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ActualCostScreen(),
                             ),
                           ),
-                        ],
+                          icon: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                          ),
+                          label: Text(AppMessage.reportDirectCosts.of(context)),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => BusinessFinancialReportScreen(
+                                initialJobIds: selection.jobs,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.assessment_outlined),
+                          label: Text(AppMessage.taxFinances.of(context)),
+                        ),
                       ),
                       if (report.totals.length != 1)
                         Padding(
