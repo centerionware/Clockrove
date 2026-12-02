@@ -112,8 +112,16 @@ class InvoiceBillingDeviceTest {
     }
     private fun openTab(label: String) {
         waitFor("Clockrove")
-        if (find("Navigation") != null) click("Navigation")
-        click(label)
+        if (find("Navigation") == null) {
+            click(label)
+            return
+        }
+        click("Navigation")
+        // Activate the row itself while the compact navigation sheet animates.
+        // Screen coordinates can still refer to its previous frame on API 24.
+        val row = waitFor(label)
+        if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) click(label)
+        if (label == "Jobs") waitFor(jobName)
     }
     private fun click(label: String) {
         // A semantic ACTION_CLICK can report success without delivering

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
-import android.os.Bundle
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -107,18 +106,17 @@ class BackupPickerDeviceTest {
         val password = waitFor("editable backup password") {
             findNode { it.isVisibleToUser && it.isEnabled && it.isEditable && it.isPassword }
         }
-        assertTrue(
-            "The password field must accept accessibility text entry",
-            password.performAction(
-                AccessibilityNodeInfo.ACTION_SET_TEXT,
-                Bundle().apply {
-                    putCharSequence(
-                        AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-                        "ClockroveCIFixtureOnly",
-                    )
-                },
-            ),
-        )
+        tapPickerNode(password)
+        waitFor("focused backup password") {
+            findNode { it.isEditable && it.isPassword && it.isFocused }
+        }
+        runShellInput("text ClockroveCIFixtureOnly")
+        waitFor("entered backup password") {
+            findNode { it.isEditable && it.isPassword && !it.text.isNullOrEmpty() }
+        }
+        if (automation.windows.any {
+                it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+            }) pressBack()
     }
 
     @After fun removePublishedFixture() {
