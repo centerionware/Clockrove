@@ -2,9 +2,11 @@ package io.github.centerionware.clockrove.location
 
 import android.Manifest
 import android.app.*
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.*
 import com.google.android.gms.location.*
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -38,7 +40,7 @@ class WorkLocationService : Service() {
                 localizedContext(this).getString(R.string.tracking_channel), NotificationManager.IMPORTANCE_LOW))
         }
         try {
-            val notification = notification(null)
+            val notification = workLocationNotification(this, null)
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } else startForeground(NOTIFICATION, notification)
@@ -74,7 +76,7 @@ class WorkLocationService : Service() {
         }
         main.post {
             if (!closed) getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION, notification(state))
+                .notify(NOTIFICATION, workLocationNotification(this, state))
         }
         if (requestedSession == running.id) return
         callback?.let { fused.removeLocationUpdates(it) }
@@ -138,26 +140,6 @@ class WorkLocationService : Service() {
         } catch (_: SecurityException) {
             health = "PERMISSION_MISSING"
         }
-    }
-
-    private fun notification(state: TimerRepository.Snapshot?): Notification {
-        val strings = localizedContext(this)
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
-            else Notification.Builder(this)
-        builder.setSmallIcon(R.drawable.ic_tracking).setContentTitle(state?.running?.jobName ?: strings.getString(R.string.tracking_channel))
-            .setContentText(strings.getString(R.string.tracking_target)).setContentIntent(open)
-            .setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_SERVICE)
-        if (state != null) {
-            val intent = Intent(this, NotificationStopReceiver::class.java)
-                .setData(android.net.Uri.parse("clockrove://notification/stop/${state.version}"))
-                .putExtra("version", state.version)
-            val stop = PendingIntent.getBroadcast(this, 1, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            builder.addAction(Notification.Action.Builder(null, strings.getString(R.string.widget_stop), stop).build())
-        }
-        return builder.build()
     }
 
     private fun hasLocationPermission() =
@@ -245,4 +227,27 @@ class WorkLocationService : Service() {
                 healthListeners.forEach { try { it(value) } catch (_: Exception) { } }
             }
     }
+}
+
+internal fun workLocationNotification(context: Context, state: TimerRepository.Snapshot?): Notification {
+    val strings = localizedContext(context)
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), flags)
+    val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, WorkLocationService.CHANNEL)
+        else Notification.Builder(context)
+    builder.setSmallIcon(R.drawable.ic_tracking)
+        .setContentTitle(state?.running?.jobName ?: strings.getString(R.string.tracking_channel))
+        .setContentText(strings.getString(R.string.tracking_target))
+        .setContentIntent(open)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setCategory(Notification.CATEGORY_SERVICE)
+    if (state?.running != null) {
+        val intent = Intent(context, NotificationStopReceiver::class.java)
+            .setData(Uri.parse("clockrove://notification/stop/${state.version}"))
+            .putExtra("version", state.version)
+        val stop = PendingIntent.getBroadcast(context, 1, intent, flags)
+        builder.addAction(Notification.Action.Builder(null, strings.getString(R.string.widget_stop), stop).build())
+    }
+    return builder.build()
 }

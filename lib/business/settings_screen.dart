@@ -443,8 +443,9 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                         ),
                         onChanged: (_) {
                           _edited();
-                          if (_rateError != null)
+                          if (_rateError != null) {
                             setState(() => _rateError = _hourlyRateError());
+                          }
                         },
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
@@ -767,11 +768,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                 final id = newBusinessId();
                 final version = current.version;
                 final s = locationOnly
-                    ? CompanySettings.decode({
-                        ..._loaded.encode(),
-                        'fractionDigits': _loaded.digits,
-                        'defaultLocationRecording': _defaultLocationRecording,
-                      })
+                    ? _loaded.withLocationRecording(_defaultLocationRecording)
                     : CompanySettings(
                         currency: _currency,
                         digits: _digits,

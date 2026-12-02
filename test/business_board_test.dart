@@ -62,6 +62,19 @@ class _BoardApi extends BusinessApi {
   );
   @override
   Future<JobBoard> board(String jobId) async => data;
+  @override
+  Future<TaskConversation> taskConversation(
+    String jobId,
+    String taskId,
+  ) async => TaskConversation(
+    version: 1,
+    jobId: jobId,
+    taskId: taskId,
+    archived: false,
+    taskAttachments: const [],
+    comments: const [],
+    events: const [],
+  );
 }
 
 class _SavingApi extends _BoardApi {

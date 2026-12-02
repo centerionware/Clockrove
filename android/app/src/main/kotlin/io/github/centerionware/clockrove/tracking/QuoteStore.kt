@@ -89,7 +89,6 @@ internal object QuoteStore {
         val state = "CASE WHEN d.quote_id IS NOT NULL THEN 'DRAFT' WHEN c.decision IS NOT NULL THEN c.decision WHEN r.valid_until IS NOT NULL AND r.valid_until<? THEN 'EXPIRED' ELSE 'ISSUED' END"
         val args = mutableListOf(status.orEmpty(), today, status.orEmpty())
         val jobFilter = if (jobId == null) "" else {
-            require(ids.matches(jobId)) { "INVALID_QUOTE_PAGE" }
             args.addAll(listOf(jobId, jobId))
             "AND (CASE WHEN d.quote_id IS NOT NULL THEN d.job_id ELSE r.job_id END=? OR EXISTS(SELECT 1 FROM quote_scope_lines s WHERE s.quote_id=q.id AND s.job_id=?))"
         }

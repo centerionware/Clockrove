@@ -65,6 +65,13 @@ class CompanySettings {
     minimumBillableHours: v['minimumBillableHours'] as String? ?? '0',
     minimumTaskFeeMinor: v['minimumTaskFeeMinor'] as String? ?? '0',
   );
+  CompanySettings withLocationRecording(bool enabled) =>
+      CompanySettings.decode({
+        ...encode(),
+        'fractionDigits': digits,
+        'defaultLocationRecording': enabled,
+      });
+
   Map<String, Object?> encode() => {
     'currency': currency,
     'defaultHourlyMinor': defaultHourlyMinor,

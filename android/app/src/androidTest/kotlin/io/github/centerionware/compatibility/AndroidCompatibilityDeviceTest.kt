@@ -25,6 +25,7 @@ import io.github.centerionware.clockrove.MainActivity
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.location.WorkLocationService
 import io.github.centerionware.clockrove.location.geofence.AndroidGeofencePlatform
+import io.github.centerionware.clockrove.location.workLocationNotification
 import io.github.centerionware.clockrove.location.workNotificationsAvailable
 import io.github.centerionware.clockrove.tracking.TimerRepository
 import io.github.centerionware.clockrove.widget.TaskListWidget
@@ -60,20 +61,37 @@ class AndroidCompatibilityDeviceTest {
             openJob(jobName)
             click("Work history")
             click("Add work entry")
-            tap(waitFor("End local time"))
+            tap(scrollTo("End local time"))
             await("Editor must focus the final input") { findNode { it.isEditable && it.isFocused } != null }
             val draft = "2026-01-02T13:00:00.000"
             setFocusedText(draft)
-            back()
-            if (find("Keep editing") == null) back()
+            backToDiscard()
             click("Keep editing")
             waitFor(draft)
-            back()
+            backToDiscard()
             click("Discard changes")
             waitFor("Work history")
             assertTrue(repository.sessionHistory(job).page.entries.isEmpty())
             capture("legacy-back")
-            observed("entry=app-editor mode=system-back foreground=precise separateBackgroundGrant=false draft=retained-then-discarded")
+            val session = start(job)
+            val manager = app.getSystemService(NotificationManager::class.java)
+            val notificationId = 1936
+            manager.notify(notificationId, workLocationNotification(app, repository.snapshot()))
+            try {
+                await("Android 7 must post the ongoing timer notification without a channel") {
+                    manager.activeNotifications.any { it.id == notificationId }
+                }
+                val notification = manager.activeNotifications.single { it.id == notificationId }.notification
+                val clockOut = notification.actions.single()
+                assertEquals(app.getString(R.string.widget_stop), clockOut.title)
+                clockOut.actionIntent.send()
+                await("Legacy notification action must finalize the original timer") { repository.snapshot().running == null }
+                assertCompleted(session)
+                assertEquals("NOTIFICATION", repository.sessionHistory(job).page.entries.single().origin)
+            } finally {
+                manager.cancel(notificationId)
+            }
+            observed("entry=app-editor,notification mode=system-back foreground=precise separateBackgroundGrant=false draft=retained-then-discarded")
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
         }
@@ -253,7 +271,7 @@ class AndroidCompatibilityDeviceTest {
             }
             click("Keep editing")
             waitFor(draft)
-            back()
+            backToDiscard()
             click("Discard changes")
             waitFor("Work history")
             assertTrue(repository.sessionHistory(job).page.entries.isEmpty())
@@ -506,6 +524,18 @@ class AndroidCompatibilityDeviceTest {
         val time = SystemClock.uptimeMillis()
         inject(time, MotionEvent.ACTION_DOWN, x, y)
         inject(time, MotionEvent.ACTION_UP, x, y)
+    }
+
+    private fun backToDiscard() {
+        back()
+        val deadline = SystemClock.uptimeMillis() + 1500
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (find("Keep editing") != null) return
+            SystemClock.sleep(100)
+        }
+        // A focused field may reopen the keyboard after dismissing the dialog.
+        back()
+        waitFor("Keep editing")
     }
 
     private fun back() {

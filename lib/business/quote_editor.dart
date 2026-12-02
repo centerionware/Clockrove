@@ -165,7 +165,8 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   }
 
   bool _pending = false, _reading = false;
-  bool? _customerExpanded, _detailsExpanded;
+  late bool _customerExpanded = _customer != null;
+  bool? _detailsExpanded;
   bool _submitted = false;
   int _validationRevision = 0;
   Map<String, int> get _currencies => {
@@ -666,13 +667,11 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     }
   }
 
-  bool get _customerOpen => _customerExpanded ?? (_customer != null);
-
   Widget _customerDetails(List<Customer> customers) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
     leading: const Icon(Icons.people_outline),
     title: Text(AppMessage.optionalCustomer.of(context)),
-    subtitle: _customer == null || _customerOpen
+    subtitle: _customer == null || _customerExpanded
         ? null
         : Text(
             customers
@@ -682,7 +681,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 AppMessage.quoteCustomerUnavailable.of(context),
           ),
     enabled: _enabled,
-    initiallyExpanded: _customerOpen,
+    initiallyExpanded: _customerExpanded,
     onExpansionChanged: (expanded) =>
         setState(() => _customerExpanded = expanded),
     children: [
