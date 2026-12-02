@@ -104,6 +104,8 @@ The grace period includes travel when a same-job site is reached before expiry. 
 
 Persist pending deadlines and reconcile them after process recovery. Use platform-compliant scheduling; a delayed wake may delay finalization but must not change the intended recorded boundary. Do not request exact-alarm permission solely for grace expiry. Reconcile known re-entry events before finalizing. Show unresolved/late-event conflicts for correction rather than silently overwriting subsequent manual work.
 
+A process restart alone is not recovery uncertainty. Preserve a persisted pending departure and its deadline, let a known timely re-entry cancel it, and allow the next exit to start grace; do not add review or suspend automation merely because the process is new. Boot and wall-clock-change recovery still hold affected departure work for review.
+
 While departure is pending, show provisional status. On retrospective finalization, remove points after the resulting end. Export only finalized intervals. Manual shortening of a session must also prune points outside the corrected interval; extending a session does not manufacture GPS data.
 
 Missing GPS alone is not proof of departure. Reboot/process death/force-stop must not fabricate clock-out times. Recover valid persisted state, re-register geofences when permitted, and explain if the user must reopen the app or grant permission. The app cannot promise continued execution after Android force-stop.
@@ -148,6 +150,7 @@ Missing GPS alone is not proof of departure. Reboot/process death/force-stop mus
 ### 3.5 Calendar, list, map, and CSV
 
 - Select a single date or inclusive date range. Share the same selection and job filters between list, totals, map, and export.
+- Default the start to the earliest work date not settled by a fully paid invoice, derived natively from active invoice time/task claims and the invoice's latest payment balance. Work on an unpaid or partially paid invoice keeps its claim in range; a fully paid invoice counts as coverage, so its claims are skipped unless an unbilled gap remains in the same session or a billable completed task has no claim. Use the report timezone's calendar day. A job report scopes the default to that job; the main Reports screen considers all jobs. When nothing is outstanding, fall back to the first day of the current month.
 - Store UTC instants and original IANA timezone/offset context. Use the device's current timezone for report day boundaries, clearly labeled. Recalculate display when it changes.
 - Split sessions at report-day boundaries for reporting without splitting source records. Compute duration from UTC instants, including daylight-saving transitions.
 - Show active/pending sessions separately from final exportable totals.
