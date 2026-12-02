@@ -379,7 +379,10 @@ void main() {
             find.descendant(of: chooser, matching: find.byIcon(icon)),
             findsOneWidget,
           );
-          expect(tester.getSemantics(text).label, label);
+          final segment = find
+              .ancestor(of: text, matching: find.byType(MergeSemantics))
+              .first;
+          expect(tester.getSemantics(segment).label, label);
           await tester.tap(text);
           await _pumpNavigation(tester);
           expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {

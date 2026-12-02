@@ -22,24 +22,24 @@ void main() {
           return {'documentId': 'plain-document', 'totalBytes': 11};
         case 'readBackupDocumentChunk':
           final args = call.arguments as Map;
-          if (args['offset'] != 0) {
-            return {'offset': args['offset'], 'bytes': Uint8List(0)};
-          }
+          const archive = [
+            0x43,
+            0x4c,
+            0x4b,
+            0x41,
+            0x52,
+            0x43,
+            0x48,
+            0x31,
+            0,
+            1,
+            2,
+          ];
+          final offset = args['offset'] as int;
+          final chunk = archive.skip(offset).take(args['maxBytes'] as int);
           return {
-            'offset': 0,
-            'bytes': Uint8List.fromList([
-              0x43,
-              0x4c,
-              0x4b,
-              0x41,
-              0x52,
-              0x43,
-              0x48,
-              0x31,
-              0,
-              1,
-              2,
-            ]),
+            'offset': offset,
+            'bytes': Uint8List.fromList(chunk.toList()),
           };
         case 'closeBackupDocumentImport':
           return true;

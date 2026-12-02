@@ -462,21 +462,27 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                     ),
                     const SizedBox(height: 16),
                     for (final field in [
-                      (_start, AppMessage.historyStartLocalTime.of(context)),
-                      (_end, AppMessage.historyEndLocalTime.of(context)),
+                      (
+                        controller: _start,
+                        label: AppMessage.historyStartLocalTime.of(context),
+                        identifier: 'history-start-local',
+                      ),
+                      (
+                        controller: _end,
+                        label: AppMessage.historyEndLocalTime.of(context),
+                        identifier: 'history-end-local',
+                      ),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: Semantics(
-                          identifier: field.$1 == _start
-                              ? 'history-start-local'
-                              : 'history-end-local',
+                          identifier: field.identifier,
                           child: TextFormField(
-                            controller: field.$1,
+                            controller: field.controller,
                             enabled: !_locked,
                             onChanged: _changed,
                             decoration: InputDecoration(
-                              labelText: field.$2,
+                              labelText: field.label,
                               helperText: AppMessage.legacyLocalTimestampFormat
                                   .of(context),
                               suffixIcon: Row(
@@ -484,20 +490,30 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                                 children: [
                                   IconButton(
                                     tooltip: AppMessage.historyChooseDate
-                                        .format(context, {'label': field.$2}),
+                                        .format(context, {
+                                          'label': field.label,
+                                        }),
                                     onPressed: _locked
                                         ? null
-                                        : () => _pick(field.$1, date: true),
+                                        : () => _pick(
+                                            field.controller,
+                                            date: true,
+                                          ),
                                     icon: const Icon(
                                       Icons.calendar_today_outlined,
                                     ),
                                   ),
                                   IconButton(
                                     tooltip: AppMessage.historyChooseClockTime
-                                        .format(context, {'label': field.$2}),
+                                        .format(context, {
+                                          'label': field.label,
+                                        }),
                                     onPressed: _locked
                                         ? null
-                                        : () => _pick(field.$1, date: false),
+                                        : () => _pick(
+                                            field.controller,
+                                            date: false,
+                                          ),
                                     icon: const Icon(Icons.access_time),
                                   ),
                                 ],
