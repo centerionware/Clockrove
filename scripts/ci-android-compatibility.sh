@@ -5,13 +5,13 @@ set -euo pipefail
 api="${1:?Android API required}"
 # Archive names and SHA-1 values from Google's Android system-image repository.
 case "$api" in
-  24) archive=x86_64-24_r08.zip; revision=8; checksum=f6559e1949a5879f31a9662f4f0e50ad60181684 ;;
-  29) archive=x86_64-29_r08-linux.zip; revision=8; checksum=e4b798d6fcddff90d528d74ef22ce3dd4a2ca798 ;;
-  30) archive=x86_64-30_r11.zip; revision=11; checksum=5e4de3946d46f88856c35efcc4d797b381456347 ;;
-  31) archive=x86_64-31_r05.zip; revision=5; checksum=58bff3cb182c79bbfe3980fe77b87b51b9f7ad71 ;;
-  33) archive=x86_64-33_r02.zip; revision=2; checksum=d4698590184a21fe1e8754284130ad3006b5fc79 ;;
-  34) archive=x86_64-34_r04.zip; revision=4; checksum=5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1 ;;
-  36) archive=x86_64-36_r02.zip; revision=2; checksum=829c076e8ff448a336097ae25a355b495ba36e2c ;;
+  24) archive=x86_64-24_r08.zip; checksum=f6559e1949a5879f31a9662f4f0e50ad60181684 ;;
+  29) archive=x86_64-29_r08-linux.zip; checksum=e4b798d6fcddff90d528d74ef22ce3dd4a2ca798 ;;
+  30) archive=x86_64-30_r11.zip; checksum=5e4de3946d46f88856c35efcc4d797b381456347 ;;
+  31) archive=x86_64-31_r05.zip; checksum=58bff3cb182c79bbfe3980fe77b87b51b9f7ad71 ;;
+  33) archive=x86_64-33_r02.zip; checksum=d4698590184a21fe1e8754284130ad3006b5fc79 ;;
+  34) archive=x86_64-34_r04.zip; checksum=5f6a249f9bc3b1b4c459b13ce2eb646c9680bed1 ;;
+  36) archive=x86_64-36_r02.zip; checksum=829c076e8ff448a336097ae25a355b495ba36e2c ;;
   *) echo "Unsupported compatibility API $api" >&2; exit 2 ;;
 esac
 results="$GITHUB_WORKSPACE/build/android-compatibility"
@@ -30,7 +30,9 @@ mkdir -p "$image_dir"
 curl --fail --location --retry 3 "https://dl.google.com/android/repository/sys-img/android/$archive" -o "$RUNNER_TEMP/$archive"
 echo "$checksum  $RUNNER_TEMP/$archive" | sha1sum --check
 unzip -oq "$RUNNER_TEMP/$archive" -d "$image_dir"
-grep -E "^Pkg.Revision\s*=\s*$revision\s*$" "$image_dir/x86_64/source.properties"
+# The archive checksum pins its revision. Some images use dotted package revisions.
+cp "$image_dir/x86_64/source.properties" "$results/system-image.properties"
+grep -Eq "^AndroidVersion.ApiLevel[[:space:]]*=[[:space:]]*${api}[[:space:]]*$" "$results/system-image.properties"
 echo no | timeout 120 "$avdmanager" create avd --name clockrove-compatibility --package "system-images;android-$api;default;x86_64" --device pixel_2
 sed -i '/^hw.keyboard=/d' "$ANDROID_AVD_HOME/clockrove-compatibility.avd/config.ini"
 echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/clockrove-compatibility.avd/config.ini"
