@@ -1,5 +1,6 @@
 package io.github.centerionware.clockrove.settings
 
+import io.github.centerionware.compatibility.checkedForTest
 import android.content.Intent
 import android.graphics.Rect
 import android.os.SystemClock
@@ -159,7 +160,7 @@ class SettingsSaveDeviceTest {
             if (currentChecked != checked) click(label)
             return
         }
-        if (current.isChecked != checked) {
+        if (current.checkedForTest != checked) {
             assertTrue("Could not change $label", current.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         }
         if (waitForSwitchState(label, checked, 5000)) return
@@ -168,12 +169,12 @@ class SettingsSaveDeviceTest {
         // ACTION_CLICK without dispatching the SwitchListTile tap. Exercise the
         // same visible control through a touchscreen event before failing.
         val stillCurrent = waitFor(label, checkable = true)
-        if (stillCurrent.isChecked != checked) {
+        if (stillCurrent.checkedForTest != checked) {
             tapControl(Rect().also(stillCurrent::getBoundsInScreen), label)
         }
         if (!waitForSwitchState(label, checked, 5000)) {
             dumpAccessibility("switch-state")
-            assertEquals("$label did not change after touch input", checked, find(label, checkable = true)?.isChecked)
+            assertEquals("$label did not change after touch input", checked, find(label, checkable = true)?.checkedForTest)
         }
     }
     private fun tapControl(bounds: Rect, label: String) {
@@ -195,7 +196,7 @@ class SettingsSaveDeviceTest {
         val deadline = SystemClock.uptimeMillis() + timeoutMillis
         while (SystemClock.uptimeMillis() < deadline) {
             automation.waitForIdle(100, 1000)
-            if (find(label, checkable = true)?.isChecked == checked) return true
+            if (find(label, checkable = true)?.checkedForTest == checked) return true
             SystemClock.sleep(100)
         }
         return false

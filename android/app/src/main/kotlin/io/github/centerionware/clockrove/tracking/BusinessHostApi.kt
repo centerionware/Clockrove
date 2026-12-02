@@ -102,11 +102,11 @@ internal class BusinessHostApi(context: Context, messenger: BinaryMessenger) {
 internal class BusinessDispatch(private val repository: TimerRepository, private val logoLoader: (String) -> LogoStore.Asset? = { null }) {
     private class Input(val value: Map<*, *>) {
         fun string(key: String) = requireNotNull(value[key] as? String) { "Missing $key" }
-        fun nullable(key: String): String? { val v = value[key]; require(v == null || v is String); return v as String? }
+        fun nullable(key: String): String? { val v = value[key]; require(v == null || v is String); return v }
         fun integer(key: String): Long { val v = value[key]; require(v is Int || v is Long); return (v as Number).toLong() }
         fun int(key: String): Int { val v = integer(key); require(v in Int.MIN_VALUE..Int.MAX_VALUE); return v.toInt() }
         fun bool(key: String) = requireNotNull(value[key] as? Boolean)
-        fun nullableBool(key: String): Boolean? { val v = value[key]; require(v == null || v is Boolean); return v as Boolean? }
+        fun nullableBool(key: String): Boolean? { val v = value[key]; require(v == null || v is Boolean); return v }
         fun bytes(key: String): ByteArray = requireNotNull(value[key] as? ByteArray).also { require(it.size in 1..ImageLimits.NORMALIZED_BYTES) }
         fun taskImages(key: String): List<Pair<String, ByteArray>> {
             val rows = requireNotNull(value[key] as? List<*>)
@@ -131,7 +131,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             }
             "quotes" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
-                val before = (raw as? Map<*, *>)?.let { Input(it).let { cursor -> QuoteStore.Cursor(cursor.integer("created"), cursor.string("id")) } }
+                val before = raw?.let { Input(it).let { cursor -> QuoteStore.Cursor(cursor.integer("created"), cursor.string("id")) } }
                 val state = repository.quotes(before, if (input.value.containsKey("limit")) input.int("limit") else 20, input.nullable("status"), input.nullable("jobId"))
                 return mapOf("version" to state.version, "today" to state.today, "timezone" to state.timezone,
                     "next" to state.page.next?.let { mapOf("created" to it.created, "id" to it.id) },
@@ -174,7 +174,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             }
             "quoteInvoices" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
-                val before = (raw as Map<*, *>?)?.let { Input(it).let { cursor -> cursor.integer("created") to cursor.string("invoiceId") } }
+                val before = raw?.let { Input(it).let { cursor -> cursor.integer("created") to cursor.string("invoiceId") } }
                 val limit = if (input.value.containsKey("limit")) input.int("limit") else 20
                 val rows = repository.quoteInvoices(input.string("quoteId"), before, limit)
                 return mapOf("invoices" to rows.map { mapOf("invoiceId" to it.invoiceId, "number" to it.number, "revision" to it.revision, "originalInvoiceId" to it.originalInvoiceId, "created" to it.created, "createdLabel" to ReportCsv.instant(it.created, "UTC")) },
@@ -214,7 +214,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             }
             "sessionHistory" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
-                val before = (raw as Map<*, *>?)?.let { Input(it).let { cursor -> SessionHistoryStore.Cursor(cursor.integer("start"), cursor.string("id")) } }
+                val before = raw?.let { Input(it).let { cursor -> SessionHistoryStore.Cursor(cursor.integer("start"), cursor.string("id")) } }
                 val snapshot = repository.sessionHistory(input.string("jobId"), before, if (input.value.containsKey("limit")) input.int("limit") else 200)
                 return mapOf("version" to snapshot.version, "entries" to snapshot.page.entries.map { entry -> mapOf(
                     "id" to entry.id, "jobId" to entry.jobId, "start" to entry.start, "end" to entry.end, "timezone" to entry.timezone,
@@ -273,7 +273,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "business" -> { val s = repository.businessSnapshot(); return mapOf("version" to s.version, "settings" to settings(s.settings), "customers" to s.customers.map(::customer)) }
             "actualCosts" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
-                val before = (raw as? Map<*, *>)?.let { Input(it).let { cursor -> ActualCostStore.Cursor(cursor.integer("occurred"), cursor.string("id")) } }
+                val before = raw?.let { Input(it).let { cursor -> ActualCostStore.Cursor(cursor.integer("occurred"), cursor.string("id")) } }
                 val s = repository.actualCosts(before, if (input.value.containsKey("limit")) input.int("limit") else 100)
                 return mapOf("version" to s.version, "next" to s.page.next?.let { mapOf("occurred" to it.occurred, "id" to it.id) }, "entries" to s.page.entries.map { entry -> mapOf(
                     "id" to entry.id, "jobId" to entry.jobId, "jobName" to entry.jobName,
@@ -329,7 +329,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                 }
                 val added = v.value["addedWork"].let { raw ->
                     require(raw == null || raw is Map<*, *>)
-                    (raw as? Map<*, *>)?.let { Input(it).let { selection -> ReportStore.Selection(selection.string("firstDate"), selection.string("lastDate"), selection.string("timezone"), selection.strings("jobIds")) } }
+                    raw?.let { Input(it).let { selection -> ReportStore.Selection(selection.string("firstDate"), selection.string("lastDate"), selection.string("timezone"), selection.strings("jobIds")) } }
                 }
                 repository.replaceInvoice(id, version, InvoiceLifecycleStore.ReplacementDraft(v.string("invoiceId"), v.string("replacementId"), lines,
                     v.int("taxUnits"), v.string("reason"), v.string("timezone"), v.bool("confirmed"), v.strings("releaseClaimIds"), added), v.nullable("languageTag"))

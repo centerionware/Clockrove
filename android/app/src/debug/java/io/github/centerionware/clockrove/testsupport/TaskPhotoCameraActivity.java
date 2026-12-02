@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 
@@ -22,12 +21,8 @@ public final class TaskPhotoCameraActivity extends Activity {
             if (!MediaStore.ACTION_IMAGE_CAPTURE.equals(getIntent().getAction())) {
                 throw new IllegalStateException("Camera capture action is missing");
             }
-            Uri output;
-            if (Build.VERSION.SDK_INT >= 33) {
-                output = getIntent().getParcelableExtra(MediaStore.EXTRA_OUTPUT, Uri.class);
-            } else {
-                output = getIntent().getParcelableExtra(MediaStore.EXTRA_OUTPUT);
-            }
+            Uri output = androidx.core.content.IntentCompat.getParcelableExtra(
+                    getIntent(), MediaStore.EXTRA_OUTPUT, Uri.class);
             if (output == null) throw new IllegalStateException("Camera output URI is missing");
 
             bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);

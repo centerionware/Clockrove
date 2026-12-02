@@ -24,7 +24,9 @@ class LogoImagesTest {
         return ByteArrayOutputStream().also { assertTrue(bitmap.compress(format, 95, it)); bitmap.recycle() }.toByteArray()
     }
     @Test fun scalesPrivatelyWithoutChangingAspectAndNormalizesAllAcceptedFormatsToPng() {
-        for (format in listOf(Bitmap.CompressFormat.PNG, Bitmap.CompressFormat.JPEG, Bitmap.CompressFormat.WEBP)) {
+        @Suppress("DEPRECATION") // WEBP_LOSSY was introduced in API 30.
+        val webp = if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+        for (format in listOf(Bitmap.CompressFormat.PNG, Bitmap.CompressFormat.JPEG, webp)) {
             val asset = LogoImages.normalize(context, ByteArrayInputStream(image(2048,512,format)))
             assertEquals(1024, asset.width); assertEquals(256, asset.height); assertTrue(asset.bytes.size <= 5_000_000)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

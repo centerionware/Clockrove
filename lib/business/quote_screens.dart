@@ -127,7 +127,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: _busy ? null : _create,
+      onPressed: _create,
       icon: const Icon(Icons.add),
       label: Text(AppMessage.quoteCreate.of(context)),
     ),

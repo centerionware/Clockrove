@@ -27,7 +27,7 @@ automationGraceEnds: "अनुग्रह समय समाप्त: {time}
 automationDeparturePausedReview: "इस काम की समीक्षा होने तक स्वचालित प्रस्थान रुका है। टाइमर चलता है; आप मैन्युअल रूप से भी घड़ी बंद कर सकते हैं।"
 automationProvisionalDeparture: "यह काम अस्थायी है। समयसीमा से पहले लौटने पर टाइमर चलता रहेगा। अन्यथा दर्ज काम प्रस्थान के समय समाप्त होगा। Android इसे बाद में संभाल सकता है।"
 automationReviewTitle: "दर्ज काम की समीक्षा करें"
-automationReviewIntro: "साइट निगरानी बाधित हुई या घटना देर से आई। नीचे दर्ज समय देखें। प्रभावित चल रहे काम के लिए स्वचालित प्रस्थान रुका है।"
+automationReviewIntro: "नीचे दर्ज काम के समय की जाँच करें और ज़रूरत होने पर उन्हें सुधारें।"
 automationReviewInterval: "शुरू: {start}\nसमाप्त: {end}"
 automationBackgroundTitle: "पृष्ठभूमि में साइट पहचानें"
 automationBackgroundHelp: "साइट निगरानी के लिए सटीक स्थान और “{background}” चाहिए। इन अनुमतियों के बिना भी मैन्युअल टाइमर चल सकता है।"

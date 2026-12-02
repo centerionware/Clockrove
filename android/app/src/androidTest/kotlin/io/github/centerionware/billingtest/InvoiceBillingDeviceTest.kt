@@ -1,5 +1,6 @@
 package io.github.centerionware.billingtest
 
+import io.github.centerionware.compatibility.checkedForTest
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
@@ -106,7 +107,7 @@ class InvoiceBillingDeviceTest {
     }
     private fun waitForSwitch(label: String, checked: Boolean) {
         until("$label did not become ${if (checked) "enabled" else "disabled"}") {
-            find(label, checkable = true)?.isChecked == checked
+            find(label, checkable = true)?.checkedForTest == checked
         }
     }
     private fun openTab(label: String) {
@@ -418,11 +419,11 @@ class InvoiceBillingDeviceTest {
             reveal("Previously installed tile"); click("Previously installed tile")
             until("Covered task checkbox did not become checked") {
                 reveal("Previously installed tile")
-                find("Previously installed tile", checkable = true)?.isChecked == true
+                find("Previously installed tile", checkable = true)?.checkedForTest == true
             }
             enter("Why this work belongs to the invoice", "Checked original invoice: only the previously installed tile was billed.")
             reveal("I checked this against the original invoice"); click("I checked this against the original invoice")
-            until("Original-document confirmation was not checked") { find("I checked this against the original invoice")?.isChecked == true }
+            until("Original-document confirmation was not checked") { find("I checked this against the original invoice")?.checkedForTest == true }
             capture("legacy-selection"); click("Save coverage review")
             until("Actual Flutter review never committed") { !repository.legacyInvoiceContext("legacy-invoice").context.legacy }
             waitFor("INV-1000"); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); waitFor("Invoices")
@@ -472,7 +473,7 @@ class InvoiceBillingDeviceTest {
 
             closeActivities(); launch(); openTab("Jobs"); reveal(jobName); click(jobName); waitFor("Task board")
             click("Job settings"); waitFor("Job settings"); reveal("Use default tax rate")
-            assertTrue("New job should inherit the global tax default", waitFor("Use default tax rate", checkable = true).isChecked)
+            assertTrue("New job should inherit the global tax default", waitFor("Use default tax rate", checkable = true).checkedForTest)
             click("Use default tax rate"); waitForSwitch("Use default tax rate", false)
             // Enabling the override inserts a field above the current viewport.
             // Start from a known position before looking for that newly built field.
@@ -502,7 +503,7 @@ class InvoiceBillingDeviceTest {
             assertEquals(75000, repository.businessSnapshot().settings.defaultTaxUnits)
             waitFor("Task board"); click("Job settings"); waitFor("Job settings")
             scrollToStart(); reveal("Use default tax rate")
-            assertFalse("Saved zero tax override should disable default inheritance", waitFor("Use default tax rate", checkable = true).isChecked)
+            assertFalse("Saved zero tax override should disable default inheritance", waitFor("Use default tax rate", checkable = true).checkedForTest)
             click("Use default tax rate"); waitForSwitch("Use default tax rate", true)
             capture("job-tax-default-inheritance")
             reveal("Save job settings"); click("Save job settings")

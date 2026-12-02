@@ -9,7 +9,7 @@ import java.util.concurrent.Executors
 
 /** A process-lifetime observer. Every callback re-reads committed native state. */
 internal object DepartureRuntime {
-    internal val executor = Executors.newSingleThreadExecutor()
+    internal val executor = Executors.newSingleThreadScheduledExecutor()
     private var subscription: AutoCloseable? = null
 
     fun attach(context: Context, repository: TimerRepository) {

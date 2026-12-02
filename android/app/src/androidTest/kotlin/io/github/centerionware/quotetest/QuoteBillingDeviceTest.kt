@@ -301,10 +301,9 @@ class QuoteBillingDeviceTest {
         try {
             launch(); openTab("Quotes"); click("New quote")
             waitFor("Quote draft"); scrollToStart(); enter("Name", "Synthetic tile work")
-            scrollToStart(); reveal("Customer (optional)"); click("Customer (optional)")
+            scrollToStart()
             reveal("No customer selected"); click("No customer selected"); click("Synthetic quote customer")
             enter("Description", "Install tile"); enter("Quantity", "26"); enter("Unit price (USD)", "12.50")
-            reveal("Quote details"); click("Quote details")
             enter("Tax percentage", "7.5"); reveal("Save quote draft"); click("Save quote draft")
             until("Actual quote draft was not saved") { count("quote_drafts") == 1 }
             val quoteId = inspect { db -> db.rawQuery("SELECT id FROM quotes", null).use { it.moveToFirst(); it.getString(0) } }
@@ -349,7 +348,7 @@ class QuoteBillingDeviceTest {
             scrollToStart(); reveal("Invoice actual work"); click("Invoice actual work")
             waitFor("Load available work")
             reveal("Load available work"); click("Load available work"); reveal("Install tile"); click("Install tile"); capture("actual-source-selection")
-            reveal("Review actual-work invoice"); click("Review actual-work invoice"); waitFor("Invoice total: USD 403.13"); capture("actual-invoice-review")
+            reveal("Review actual-work invoice"); click("Review actual-work invoice"); waitFor("Invoice total: USD403.13"); capture("actual-invoice-review")
             click("Keep editing"); assertEquals(0, count("invoices"))
             reveal("Review actual-work invoice"); click("Review actual-work invoice"); click("Confirm invoice review")
             until("Invoice review left the keyboard open over the prepare action") { !keyboardVisible() }

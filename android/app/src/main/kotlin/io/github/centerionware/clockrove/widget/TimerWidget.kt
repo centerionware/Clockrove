@@ -79,6 +79,8 @@ open class TimerWidget : AppWidgetProvider() {
                 manager.updateAppWidget(id, views)
                 // A language or data change must also reload the collection rows; some
                 // launchers keep the old factory until the adapter is notified.
+                // This collection uses a RemoteViewsService on all supported launcher versions.
+                @Suppress("DEPRECATION")
                 manager.notifyAppWidgetViewDataChanged(id, R.id.widget_tasks)
                 } catch (_: Exception) {
                     // A failed refresh must not crash an already committed timer/settings command.
@@ -121,6 +123,7 @@ open class TimerWidget : AppWidgetProvider() {
                             bound, id,
                             io.github.centerionware.clockrove.tracking.WidgetTasksStore.localDate(System.currentTimeMillis(), java.util.TimeZone.getDefault().id),
                         ).buildUpon().appendQueryParameter("locale", strings.resources.configuration.locales[0].toLanguageTag()).build())
+                    @Suppress("DEPRECATION")
                     setRemoteAdapter(R.id.widget_tasks, adapter)
                     setEmptyView(R.id.widget_tasks, R.id.widget_tasks_empty)
                     val template = Intent(context, WidgetBoardActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)

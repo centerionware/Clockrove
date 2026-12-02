@@ -251,8 +251,7 @@ internal fun workLocationNotification(context: Context, state: TimerRepository.S
     val strings = localizedContext(context)
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), flags)
-    val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, WorkLocationService.CHANNEL)
-        else Notification.Builder(context)
+    val builder = NotificationCompat.Builder(context, WorkLocationService.CHANNEL)
     builder.setSmallIcon(R.drawable.ic_tracking)
         .setContentTitle(state?.running?.jobName ?: strings.getString(R.string.tracking_channel))
         .setContentText(strings.getString(R.string.tracking_target))
@@ -265,7 +264,7 @@ internal fun workLocationNotification(context: Context, state: TimerRepository.S
             .setData(Uri.parse("clockrove://notification/stop/${state.version}"))
             .putExtra("version", state.version)
         val stop = PendingIntent.getBroadcast(context, 1, intent, flags)
-        builder.addAction(Notification.Action.Builder(null, strings.getString(R.string.widget_stop), stop).build())
+        builder.addAction(0, strings.getString(R.string.widget_stop), stop)
     }
     return builder.build()
 }

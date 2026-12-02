@@ -461,7 +461,7 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      value.reviews.isNotEmpty
+                      value.reviews.any((review) => review.end == null)
                           ? AppMessage.automationDeparturePausedReview.of(
                               context,
                             )

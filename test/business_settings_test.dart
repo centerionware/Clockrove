@@ -259,7 +259,14 @@ void main() {
     await _show(tester, _SettingsApi(), const SettingsScreen(), scale: 2);
 
     await _reveal(tester, 'Hourly billing rule');
-    await tester.tap(find.text('Hourly billing rule'));
+    await tester.tap(
+      find
+          .ancestor(
+            of: find.text('Hourly billing rule'),
+            matching: find.byType(InputDecorator),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     final choice = find.text('Round total time to the nearest hour');
     expect(choice.hitTestable(), findsOneWidget);

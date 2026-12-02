@@ -23,57 +23,78 @@ class JobScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(boardProvider(jobId)).value?.name ?? jobName;
+    return Scaffold(
+      appBar: AppBar(title: Text(name)),
+      body: SafeArea(
+        child: JobDestinations(
+          jobId: jobId,
+          name: name,
+          onSelected: (screen) => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => screen),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class JobDestinations extends StatelessWidget {
+  const JobDestinations({
+    super.key,
+    required this.jobId,
+    required this.name,
+    required this.onSelected,
+  });
+  final String jobId, name;
+  final ValueChanged<Widget> onSelected;
+  @override
+  Widget build(BuildContext context) {
     Widget destination(IconData icon, AppMessage label, Widget screen) =>
         DestinationRow(
           icon: icon,
           label: label.of(context),
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => screen)),
+          onTap: () => onSelected(screen),
         );
-    return Scaffold(
-      appBar: AppBar(title: Text(name)),
-      body: SafeArea(
-        child: ListView(
-          children: [
-            destination(
-              Icons.history,
-              AppMessage.historyListTitle,
-              HistoryScreen(jobId: jobId, jobName: name),
-            ),
-            destination(
-              Icons.view_kanban_outlined,
-              AppMessage.boardTitle,
-              JobBoardScreen(jobId: jobId, jobName: name),
-            ),
-            destination(
-              Icons.bar_chart,
-              AppMessage.workReport,
-              ReportScreen(jobId: jobId),
-            ),
-            destination(
-              Icons.description_outlined,
-              AppMessage.quotes,
-              QuotesScreen(jobId: jobId, jobName: name),
-            ),
-            destination(
-              Icons.receipt_long,
-              AppMessage.invoices,
-              InvoiceHistory(jobId: jobId),
-            ),
-            destination(
-              Icons.location_on_outlined,
-              AppMessage.automationTitle,
-              AutomationScreen(jobId: jobId, jobName: name),
-            ),
-            destination(
-              Icons.settings_outlined,
-              AppMessage.jobSettings,
-              JobSettingsScreen(jobId: jobId),
-            ),
-          ],
+    return ListView(
+      shrinkWrap: true,
+      children: [
+        destination(
+          Icons.history,
+          AppMessage.historyListTitle,
+          HistoryScreen(jobId: jobId, jobName: name),
         ),
-      ),
+        destination(
+          Icons.view_kanban_outlined,
+          AppMessage.boardTitle,
+          JobBoardScreen(jobId: jobId, jobName: name),
+        ),
+        destination(
+          Icons.bar_chart,
+          AppMessage.workReport,
+          ReportScreen(jobId: jobId),
+        ),
+        destination(
+          Icons.description_outlined,
+          AppMessage.quotes,
+          QuotesScreen(jobId: jobId, jobName: name),
+        ),
+        destination(
+          Icons.receipt_long,
+          AppMessage.invoices,
+          InvoiceHistory(jobId: jobId),
+        ),
+        destination(
+          Icons.location_on_outlined,
+          AppMessage.automationTitle,
+          AutomationScreen(jobId: jobId, jobName: name),
+        ),
+        destination(
+          Icons.settings_outlined,
+          AppMessage.jobSettings,
+          JobSettingsScreen(jobId: jobId),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 package io.github.centerionware.clockrove.widget
 
+import io.github.centerionware.compatibility.checkedForTest
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -83,7 +84,7 @@ class WidgetHostDeviceTest {
                 activity.setContentView(container)
             }
             TimerWidget.refreshAll(app)
-            until("Compact Combined must omit task list") { view!!.findViewById<View>(R.id.widget_action) != null && view!!.findViewById<View>(R.id.widget_tasks) == null }
+            until("Compact Combined must omit task list") { view!!.findViewById<View>(R.id.widget_action) != null && view.findViewById<View>(R.id.widget_tasks) == null }
             assertEquals("Native due-task source must already contain all fixture tasks", 30, repository.widgetTasks(id).items.size)
             repeat(3) { cycle ->
                 instrumentation.runOnMainSync {
@@ -140,8 +141,8 @@ class WidgetHostDeviceTest {
             }
             val file = File(app.getExternalFilesDir(null), "widget-combined.png")
             instrumentation.runOnMainSync {
-                val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view!!.height, android.graphics.Bitmap.Config.ARGB_8888)
-                view!!.draw(android.graphics.Canvas(bitmap))
+                val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(bitmap))
                 file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
             }
@@ -187,7 +188,7 @@ class WidgetHostDeviceTest {
                 instrumentation.runOnMainSync { host.startListening(); view = host.createView(activity, id, manager.getAppWidgetInfo(id)); activity.setContentView(view) }
                 TimerWidget.refreshAll(app)
                 until("Provider must render its intended surface: ${provider.simpleName}") {
-                    if (provider == TimerOnlyWidget::class.java) view!!.findViewById<View>(R.id.widget_action) != null && view!!.findViewById<View>(R.id.widget_tasks) == null
+                    if (provider == TimerOnlyWidget::class.java) view!!.findViewById<View>(R.id.widget_action) != null && view.findViewById<View>(R.id.widget_tasks) == null
                     else view!!.findViewById<View>(R.id.widget_tasks) != null
                 }
             }
@@ -211,7 +212,7 @@ class WidgetHostDeviceTest {
             // Flutter may merge a ListTile's title and subtitle into one label.
             fun matches(value: CharSequence?) = value?.toString()?.lineSequence()?.any { it.trim() == label } == true
             for (index in 0 until node.childCount) node.getChild(index)?.let { visit(it)?.let { match -> return match } }
-            if (node.isVisibleToUser && (!checked || node.isChecked) && (matches(node.text) || matches(node.contentDescription))) return node
+            if (node.isVisibleToUser && (!checked || node.checkedForTest) && (matches(node.text) || matches(node.contentDescription))) return node
             return null
         }
         val deadline = SystemClock.uptimeMillis() + 30000
@@ -260,7 +261,7 @@ class WidgetHostDeviceTest {
             clickText("Choose each time")
             clickText("Choose each time", click = false, checked = true)
             instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-            until("Cancel must close widget setup") { activity!!.isFinishing }
+            until("Cancel must close widget setup") { activity.isFinishing }
             assertEquals(binding, repository.widgetSnapshot(id).configuration)
             assertNull(repository.snapshot().running)
         } finally {
@@ -319,7 +320,7 @@ class WidgetHostDeviceTest {
             }
             until("Combined must distinguish its task filter from another running job") {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
-                    taskView!!.findViewById<android.widget.TextView>(R.id.widget_tasks_title)?.text == "Due soon · Synthetic task scope"
+                    taskView.findViewById<android.widget.TextView>(R.id.widget_tasks_title)?.text == "Due soon · Synthetic task scope"
             }
             instrumentation.runOnMainSync {
                 assertEquals("Repeated updates must keep exactly one timer row", 1,
@@ -329,8 +330,8 @@ class WidgetHostDeviceTest {
                 view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
             }
             instrumentation.runOnMainSync {
-                val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view!!.height, android.graphics.Bitmap.Config.ARGB_8888)
-                view!!.draw(android.graphics.Canvas(bitmap))
+                val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                view.draw(android.graphics.Canvas(bitmap))
                 File(app.getExternalFilesDir(null), "widget-timer-running.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
             }
@@ -339,7 +340,7 @@ class WidgetHostDeviceTest {
             until("Actual widget broadcast must clock out without Flutter or GPS") { repository.snapshot().running == null }
             until("Clock-out must refresh both widget defaults without appending rows") {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
-                    taskView!!.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container)?.childCount == 1
+                    taskView.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container)?.childCount == 1
             }
             val entry = repository.sessionHistory(job).page.entries.single()
             assertEquals("WIDGET", entry.origin)

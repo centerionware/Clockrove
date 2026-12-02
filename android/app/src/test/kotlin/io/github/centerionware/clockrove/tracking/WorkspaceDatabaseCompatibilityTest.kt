@@ -48,11 +48,11 @@ class WorkspaceDatabaseCompatibilityTest {
             db.execSQL("INSERT INTO kanban_columns VALUES('legacy-column',?,'Done',0,1)", arrayOf(jobId))
             db.execSQL(
                 "INSERT INTO kanban_cards(id,job_id,column_id,title,position,completed_ms,currency) VALUES('legacy-task',?,'legacy-column','Existing task',0,?,'USD')",
-                arrayOf(jobId, at),
+                arrayOf<Any?>(jobId, at),
             )
             db.execSQL(
                 "INSERT INTO sessions VALUES('legacy-session',?,?,?,'UTC',0,'MANUAL')",
-                arrayOf(jobId, at - 3600000, at),
+                arrayOf<Any?>(jobId, at - 3600000, at),
             )
             db.execSQL(
                 "INSERT INTO location_points VALUES('legacy-location','legacy-session',?,?,1.0,2.0,3.0)",
@@ -131,10 +131,10 @@ class WorkspaceDatabaseCompatibilityTest {
             "companyEmail" to "", "companyPhone" to "", "companyAddress" to "", "companyWebsite" to "",
             "style" to "MODERN", "header" to "", "footer" to "", "subject" to "", "body" to "",
         )).toString()
-        db.execSQL("INSERT INTO quotes VALUES(?,?,?)", arrayOf(id, number, at))
+        db.execSQL("INSERT INTO quotes VALUES(?,?,?)", arrayOf<Any?>(id, number, at))
         db.execSQL(
             "INSERT INTO quote_revisions VALUES(?,1,NULL,?,?,NULL,?,NULL)",
-            arrayOf(id, jobId, payload, at),
+            arrayOf<Any?>(id, jobId, payload, at),
         )
         RevisionStore.record(
             db, "quote_revision", "$id:1", jobId,

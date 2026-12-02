@@ -165,7 +165,6 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   }
 
   bool _pending = false, _reading = false;
-  late bool _customerExpanded = _customer != null;
   bool? _detailsExpanded;
   bool _submitted = false;
   int _validationRevision = 0;
@@ -682,23 +681,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     }
   }
 
-  Widget _customerDetails(List<Customer> customers) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    leading: const Icon(Icons.people_outline),
-    title: Text(AppMessage.optionalCustomer.of(context)),
-    subtitle: _customer == null || _customerExpanded
-        ? null
-        : Text(
-            customers
-                    .where((customer) => customer.id == _customer)
-                    .firstOrNull
-                    ?.name ??
-                AppMessage.quoteCustomerUnavailable.of(context),
-          ),
-    enabled: _enabled,
-    initiallyExpanded: _customerExpanded,
-    onExpansionChanged: (expanded) =>
-        setState(() => _customerExpanded = expanded),
+  Widget _customerDetails(List<Customer> customers) => Column(
     children: [
       CreationCustomerField(
         customerId: _customer,
@@ -790,13 +773,6 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
               },
       ),
       const SizedBox(height: 16),
-      _text(
-        _tax,
-        AppMessage.quoteTaxPercentage.of(context),
-        32,
-        decimal: true,
-        validator: (value) => settingsTaxInputError(context, value ?? ''),
-      ),
       _text(
         _until,
         AppMessage.quoteValidUntilOptional.of(context),
@@ -900,6 +876,14 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
               const SizedBox(height: 20),
               _totals(),
               const SizedBox(height: 16),
+              _text(
+                _tax,
+                AppMessage.quoteTaxPercentage.of(context),
+                32,
+                decimal: true,
+                validator: (value) =>
+                    settingsTaxInputError(context, value ?? ''),
+              ),
               _quoteDetails(jobs),
               const SizedBox(height: 24),
               BusinessCommand(

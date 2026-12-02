@@ -1,6 +1,6 @@
 package io.github.centerionware.clockrove.location.geofence
 
-import android.app.Notification
+import androidx.core.app.NotificationCompat
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -29,9 +29,21 @@ internal object GeofenceRuntime {
         return AutoCloseable { healthListeners.remove(listener) }
     }
     private fun publishHealth(value: GeofenceRegistrationController.Health) {
+        retryRegistration?.cancel(false)
+        retryRegistration = null
+        if (value == GeofenceRegistrationController.Health.UNAVAILABLE) {
+            retryRegistration = DepartureRuntime.executor.schedule({
+                registration?.reconcile(force = true)
+            }, retryMinutes, java.util.concurrent.TimeUnit.MINUTES)
+            retryMinutes = minOf(30L, retryMinutes * 2)
+        } else if (value != GeofenceRegistrationController.Health.REGISTERING) {
+            retryMinutes = 1L
+        }
         health = value.name
         healthListeners.forEach { try { it(health) } catch (_: Exception) { } }
     }
+    private var retryRegistration: java.util.concurrent.ScheduledFuture<*>? = null
+    private var retryMinutes = 1L
     private const val CHOICES = 202
     private const val CHANNEL = "clockrove-automation"
 
@@ -40,7 +52,7 @@ internal object GeofenceRuntime {
         val controller = GeofenceRegistrationController(repository, AndroidGeofencePlatform(context),
             { AndroidGeofencePlatform.hasPermission(context) },
             { preferences.getBoolean("cleanupRequired", false) },
-            { preferences.edit().putBoolean("cleanupRequired", it).commit(); Unit }, ::publishHealth)
+            { preferences.edit().putBoolean("cleanupRequired", it).apply() }, ::publishHealth)
         registration = controller
         subscription = repository.subscribe {
             DepartureRuntime.executor.execute {
@@ -104,7 +116,7 @@ internal object GeofenceRuntime {
                 NotificationChannel(CHANNEL, strings.getString(R.string.automation_channel), NotificationManager.IMPORTANCE_DEFAULT))
             val open = PendingIntent.getActivity(context, CHOICES, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
+            val builder = NotificationCompat.Builder(context, CHANNEL)
             manager.notify(CHOICES, builder.setSmallIcon(R.drawable.ic_tracking)
                 .setContentTitle(strings.getString(R.string.automation_choose_title))
                 .setContentText(strings.getString(R.string.automation_choose_description))

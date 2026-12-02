@@ -89,9 +89,14 @@ Future<List<int>> _readBackupMagic(
   BackupEncryptedSource source, {
   BackupCryptoCancellationToken? cancellationToken,
 }) async {
-  final reader = StreamIterator(
-    source.openRead().expand((chunk) => chunk).take(8),
-  );
+  if (source is BackupEncryptedDocument) {
+    final prefix = await source.readPrefix(8);
+    if (cancellationToken?.isCancelled ?? false) {
+      throw const BackupCryptoV2CancelledException();
+    }
+    return prefix;
+  }
+  final reader = StreamIterator(source.openRead());
   final cancelled = cancellationToken?.whenCancelled.then<bool>((_) => false);
   final prefix = <int>[];
   try {
@@ -104,7 +109,7 @@ Future<List<int>> _readBackupMagic(
         throw const BackupCryptoV2CancelledException();
       }
       if (!hasByte) break;
-      prefix.add(reader.current);
+      prefix.addAll(reader.current.take(8 - prefix.length));
     }
     return prefix;
   } finally {

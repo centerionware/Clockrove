@@ -467,49 +467,52 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                     ])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
-                        child: TextFormField(
-                          controller: field.$1,
-                          enabled: !_locked,
-                          onChanged: _changed,
-                          decoration: InputDecoration(
-                            labelText: field.$2,
-                            helperText: AppMessage.legacyLocalTimestampFormat
-                                .of(context),
-                            suffixIcon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: AppMessage.historyChooseDate.format(
-                                    context,
-                                    {'label': field.$2},
+                        child: Semantics(
+                          identifier: field.$1 == _start
+                              ? 'history-start-local'
+                              : 'history-end-local',
+                          child: TextFormField(
+                            controller: field.$1,
+                            enabled: !_locked,
+                            onChanged: _changed,
+                            decoration: InputDecoration(
+                              labelText: field.$2,
+                              helperText: AppMessage.legacyLocalTimestampFormat
+                                  .of(context),
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: AppMessage.historyChooseDate
+                                        .format(context, {'label': field.$2}),
+                                    onPressed: _locked
+                                        ? null
+                                        : () => _pick(field.$1, date: true),
+                                    icon: const Icon(
+                                      Icons.calendar_today_outlined,
+                                    ),
                                   ),
-                                  onPressed: _locked
-                                      ? null
-                                      : () => _pick(field.$1, date: true),
-                                  icon: const Icon(
-                                    Icons.calendar_today_outlined,
+                                  IconButton(
+                                    tooltip: AppMessage.historyChooseClockTime
+                                        .format(context, {'label': field.$2}),
+                                    onPressed: _locked
+                                        ? null
+                                        : () => _pick(field.$1, date: false),
+                                    icon: const Icon(Icons.access_time),
                                   ),
-                                ),
-                                IconButton(
-                                  tooltip: AppMessage.historyChooseClockTime
-                                      .format(context, {'label': field.$2}),
-                                  onPressed: _locked
-                                      ? null
-                                      : () => _pick(field.$1, date: false),
-                                  icon: const Icon(Icons.access_time),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            validator: (v) =>
+                                v != null &&
+                                    RegExp(
+                                      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$',
+                                    ).hasMatch(v.trim())
+                                ? null
+                                : AppMessage.historyEnterFullTimestamp.of(
+                                    context,
+                                  ),
                           ),
-                          validator: (v) =>
-                              v != null &&
-                                  RegExp(
-                                    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$',
-                                  ).hasMatch(v.trim())
-                              ? null
-                              : AppMessage.historyEnterFullTimestamp.of(
-                                  context,
-                                ),
                         ),
                       ),
                     OutlinedButton(

@@ -9,6 +9,7 @@ import 'package:clockrove/business/invoice_history_screen.dart';
 import 'package:clockrove/business/job_screen.dart';
 import 'package:clockrove/business/job_settings_screen.dart';
 import 'package:clockrove/business/quote_screens.dart';
+import 'package:clockrove/business/quote_api.dart';
 import 'package:clockrove/business/report_screen.dart';
 import 'package:clockrove/business/settings_screen.dart';
 import 'package:clockrove/business/work_creation_screen.dart';
@@ -113,9 +114,24 @@ final _jobRoutes = <_Destination>[
   ),
 ];
 
+class _WorkspaceQuotes extends QuoteApi {
+  @override
+  Future<QuotePage> page({
+    QuoteCursor? before,
+    String? status,
+    String? jobId,
+  }) async => QuotePage({
+    'version': 1,
+    'today': '2026-12-02',
+    'timezone': 'UTC',
+    'entries': [],
+  });
+}
+
 Widget _workspaceApp() => ProviderScope(
   retry: (_, _) => null,
   overrides: [
+    quoteApiProvider.overrideWithValue(_WorkspaceQuotes()),
     timerApiProvider.overrideWithValue(_WorkspaceTimer()),
     automationApiProvider.overrideWithValue(FixtureAutomationApi()),
     trackingHealthProvider.overrideWith((ref) => const Stream<String>.empty()),
@@ -188,6 +204,20 @@ void main() {
           );
           expect(board.jobId, _job.id);
           expect(board.jobName, name);
+          await tester.tap(find.text(AppMessage.navMenu.english));
+          await _pumpNavigation(tester);
+          final reports = find.widgetWithText(
+            DestinationRow,
+            AppMessage.workReport.english,
+          );
+          await tester.ensureVisible(reports);
+          await tester.tap(reports);
+          await _pumpNavigation(tester);
+          await _pumpNavigation(tester);
+          expect(
+            tester.widget<ReportScreen>(find.byType(ReportScreen)).jobId,
+            _job.id,
+          );
         } else {
           expect(find.byType(JobBoardScreen), findsNothing);
           expect(
@@ -244,7 +274,14 @@ void main() {
         RepaintBoundary(key: frame, child: _workspaceApp()),
       );
       final navigation = find.byType(WorkspaceNavigation);
-      await _waitForRoute(tester, navigation);
+      await _waitForRoute(
+        tester,
+        find.byElementPredicate(
+          (element) =>
+              element.widget is WorkspaceNavigation &&
+              Localizations.localeOf(element) == locale,
+        ),
+      );
       expect(Localizations.localeOf(tester.element(navigation)), locale);
 
       String translation(AppMessage message) {

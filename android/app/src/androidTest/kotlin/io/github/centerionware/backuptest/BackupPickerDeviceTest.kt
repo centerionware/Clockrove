@@ -67,7 +67,7 @@ class BackupPickerDeviceTest {
         openPicker()
         if (findDocumentTitle(FIXTURE) == null) openSharedFixtureDirectory()
         openDocumentRow(FIXTURE, "backup document staged") {
-            findLabel("Backup selected", prefix = true)
+            findLabel("Selected backup (", prefix = true)
         }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
 

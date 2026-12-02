@@ -151,6 +151,22 @@ final class BackupEncryptedDocument implements BackupEncryptedSource {
 
   bool get isClosed => _closed;
 
+  Future<List<int>> readPrefix(int length) async {
+    if (_closed) throw StateError('The selected backup is closed.');
+    final end = length < totalBytes ? length : totalBytes;
+    final prefix = <int>[];
+    while (prefix.length < end) {
+      prefix.addAll(
+        await _api.readBackupDocumentChunk(
+          documentId: documentId,
+          offset: prefix.length,
+          maxBytes: end - prefix.length,
+        ),
+      );
+    }
+    return prefix;
+  }
+
   @override
   Stream<List<int>> openRead() async* {
     if (_closed) throw StateError('The selected backup is closed.');

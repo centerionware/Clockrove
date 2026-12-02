@@ -50,7 +50,7 @@ class WidgetConfigurationActivity : MainActivity() {
                             val rawVersion = args["version"]; require(rawVersion is Int || rawVersion is Long)
                             val version = (rawVersion as Number).toLong(); require(version >= 0)
                             val job = args["jobId"]; require(job == null || job is String)
-                            val outcome = repository.saveWidgetConfiguration(id, version, widgetId, job as String?, available = owned)
+                            val outcome = repository.saveWidgetConfiguration(id, version, widgetId, job, available = owned)
                             TimerWidget.refreshAll(this)
                             result.success(mapOf("version" to outcome.version, "conflict" to outcome.conflict))
                         }

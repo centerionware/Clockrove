@@ -44,7 +44,13 @@ class AndroidCompatibilityDeviceTest {
     private val args get() = InstrumentationRegistry.getArguments()
     private val scenario get() = requireNotNull(args.getString("scenario"))
     private val app get() = instrumentation.targetContext
-    private val automation get() = instrumentation.uiAutomation
+    private val automation by lazy {
+        instrumentation.uiAutomation.apply {
+            serviceInfo = serviceInfo.apply {
+                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            }
+        }
+    }
     private val repository get() = TimerRepository.get(app)
     private val evidence get() = File(app.getExternalFilesDir(null), "compatibility").apply { mkdirs() }
 
@@ -110,8 +116,14 @@ class AndroidCompatibilityDeviceTest {
             click("Allow background location")
             click("Continue")
             if (Build.VERSION.SDK_INT == 29) {
-                val foregroundOnly = find("Allow only while using the app")
-                if (foregroundOnly != null) tap(clickable(foregroundOnly)) else click("Deny")
+                var choice: AccessibilityNodeInfo? = null
+                await("Android background permission dialog") {
+                    choice = findNode { node -> node.viewIdResourceName?.substringAfterLast('/') in
+                        setOf("permission_allow_foreground_only_button", "permission_deny_button") }
+                        ?: find("Keep while-in-use access") ?: find("Allow only while using the app") ?: find("Deny")
+                    choice != null
+                }
+                tap(clickable(requireNotNull(choice)))
             } else {
                 waitFor("Permissions")
                 back()
@@ -284,7 +296,9 @@ class AndroidCompatibilityDeviceTest {
             tap(waitFor("End local time"))
             await("End field must summon the keyboard") { keyboardVisible(activity) }
             setFocusedText(draft)
-            tap(clickable(scrollTo("Review times and UTC offsets", 0.52f)))
+            back()
+            await("End entry keyboard must close") { !keyboardVisible(activity) }
+            tap(clickable(scrollTo("Review times and UTC offsets")))
             tap(clickable(scrollTo("Save work entry", 0.52f)))
             await("Physically tapping Save must commit the reviewed interval") {
                 repository.sessionHistory(job).page.entries.size == 1
@@ -492,8 +506,14 @@ class AndroidCompatibilityDeviceTest {
     }
 
     private fun find(label: String) = findNode { node ->
+        val fieldId = when (label) {
+            "Start local time" -> "history-start-local"
+            "End local time" -> "history-end-local"
+            else -> null
+        }
+        (fieldId != null && node.viewIdResourceName == fieldId) ||
         listOf(node.text, node.contentDescription, if (Build.VERSION.SDK_INT >= 26) node.hintText else null).any { value ->
-            value?.lineSequence()?.any { it.trim() == label } == true
+            value?.lineSequence()?.any { it.trim().equals(label, ignoreCase = true) || (node.isEditable && it.contains(label)) } == true
         }
     }
 
@@ -561,7 +581,7 @@ class AndroidCompatibilityDeviceTest {
         val display = displaySize()
         val x = display.x * 0.5f
         val start = display.y * (startFraction ?: if (direction > 0) 0.82f else 0.30f)
-        repeat(5) {
+        repeat(12) {
             find(label)?.let { node -> return node }
             val time = SystemClock.uptimeMillis()
             inject(time, MotionEvent.ACTION_DOWN, x, start)

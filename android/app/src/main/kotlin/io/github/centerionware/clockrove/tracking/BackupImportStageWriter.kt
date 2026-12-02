@@ -238,7 +238,7 @@ internal fun BackupImportStore.beginImportCore(
             throw StageWriterFailure("SCHEMA_UNSUPPORTED", "This backup version is not supported.")
         }
         if (!digestPattern.matches(archiveDigest) || recordCount !in 0L..BackupExportStore.MAX_RECORDS ||
-            mediaCount !in 0L..BackupExportStore.MAX_MEDIA_COUNT.toLong() ||
+            mediaCount !in 0L..BackupExportStore.MAX_MEDIA_COUNT ||
             mediaBytes !in 0L..BackupExportStore.MAX_SNAPSHOT_BYTES) {
             throw StageWriterFailure("INVALID_ARCHIVE", "The backup metadata is invalid.")
         }

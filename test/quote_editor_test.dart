@@ -198,10 +198,6 @@ void main() {
       final business = _Business();
       await _show(tester, api, business: business);
 
-      expect(find.text('Manage customers'), findsNothing);
-      await tester.tap(find.text(englishCopy(AppMessage.optionalCustomer)));
-      await tester.pumpAndSettle();
-
       final selector = find.byType(DropdownButtonFormField<String>).first;
       expect(
         tester.getTopLeft(find.text('Manage customers')).dy,

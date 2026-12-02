@@ -6,6 +6,7 @@ import '../report_localization.dart';
 import '../../navigation/destination_row.dart';
 import '../business_api.dart';
 import '../business_command.dart';
+import '../job_screen.dart' show JobDestinations;
 import '../settings_validation_messages.dart';
 import '../task_conversation_screen.dart';
 import 'reusable_task_library_screen.dart';
@@ -18,6 +19,31 @@ class JobBoardScreen extends ConsumerWidget {
     final data = ref.watch(boardProvider(jobId));
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.menu),
+            label: Text(AppMessage.navMenu.of(context)),
+            onPressed: () async {
+              final destination = await showModalBottomSheet<Widget>(
+                context: context,
+                useSafeArea: true,
+                builder: (sheet) => JobDestinations(
+                  jobId: jobId,
+                  name: data.value?.name ?? jobName,
+                  onSelected: (screen) => Navigator.pop(sheet, screen),
+                ),
+              );
+              if (context.mounted &&
+                  destination != null &&
+                  destination is! JobBoardScreen) {
+                await Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => destination),
+                );
+              }
+            },
+          ),
+        ],
         title: Text(
           data.value?.name ?? jobName,
           maxLines: 1,
