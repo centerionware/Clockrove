@@ -100,11 +100,11 @@ internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Han
             val recorded = revisionInteger(row["recorded_ms"])
             staging.execSQL(
                 "INSERT OR IGNORE INTO schema_16_deleted_comments VALUES(?,?,?)",
-                arrayOf(id, taskId, recorded),
+                arrayOf<Any>(id, taskId, recorded),
             )
             staging.execSQL(
                 "UPDATE schema_16_deleted_comments SET task_id=?,recorded_ms=? WHERE id=? AND recorded_ms<?",
-                arrayOf(taskId, recorded, id, recorded),
+                arrayOf<Any>(taskId, recorded, id, recorded),
             )
         }
         staging.rawQuery("SELECT id,task_id,recorded_ms FROM schema_16_deleted_comments ORDER BY id", null).use { rows ->

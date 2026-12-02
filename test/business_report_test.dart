@@ -366,7 +366,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final label = englishCopy(AppMessage.reportMapSamples, {'count': '1'});
+    final label = englishCopy(AppMessage.reportMapSamplesOne, {'count': '1'});
     await tester.scrollUntilVisible(
       find.text(label),
       200,

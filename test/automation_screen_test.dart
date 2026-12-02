@@ -190,7 +190,12 @@ void main() {
       await tester.tap(find.text('Permitir ubicación en segundo plano'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Abre los ajustes de la app en Android'),
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining(
+            'Abre los ajustes de la app en Android',
+          ),
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('“”'), findsNothing);

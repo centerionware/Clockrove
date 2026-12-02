@@ -75,8 +75,9 @@ final class BackupRestoreImportResult {
 
 /// Detects whether a selected file is a plaintext archive.
 Future<bool> isPlainBackupArchive(BackupEncryptedSource source) async {
-  final prefix = await _readBackupMagic(source);
   const magic = [0x43, 0x4c, 0x4b, 0x41, 0x52, 0x43, 0x48, 0x31];
+  if (source.totalBytes < magic.length) return false;
+  final prefix = await _readBackupMagic(source);
   if (prefix.length != magic.length) return false;
   for (var index = 0; index < magic.length; index++) {
     if (prefix[index] != magic[index]) return false;

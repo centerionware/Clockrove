@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:clockrove/automation/automation_screen.dart';
+import 'package:clockrove/automation/automation_api.dart';
 import 'package:clockrove/business/archive_screen.dart';
+import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_financial_report_screen.dart';
 import 'package:clockrove/business/invoice_history_screen.dart';
 import 'package:clockrove/business/job_screen.dart';
@@ -18,6 +20,7 @@ import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/navigation/workspace_shell.dart';
 import 'package:clockrove/tracking/history_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
+import 'package:clockrove/tracking/tracking_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:clockrove/tracking/timer_screen.dart';
 import 'package:flutter/material.dart';
@@ -26,12 +29,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
 import 'support/map_preview.dart';
+import 'support/automation_fixture.dart';
 
 const _job = JobSummary('synthetic-studio', 'Studio renovation');
 
 class _WorkspaceTimer extends TimerApi {
   @override
-  Stream<int> get committedVersions => const Stream.empty();
+  Stream<int> get committedVersions => Stream.value(1);
 
   @override
   Future<TimerSnapshot> snapshot() async =>
@@ -109,6 +113,27 @@ final _jobRoutes = <_Destination>[
   ),
 ];
 
+Widget _workspaceApp() => ProviderScope(
+  retry: (_, _) => null,
+  overrides: [
+    timerApiProvider.overrideWithValue(_WorkspaceTimer()),
+    automationApiProvider.overrideWithValue(FixtureAutomationApi()),
+    trackingHealthProvider.overrideWith((ref) => const Stream<String>.empty()),
+    boardProvider(_job.id).overrideWith(
+      (ref) async =>
+          JobBoard(1, _job.id, _job.name, 'USD', 2, false, const [], const []),
+    ),
+  ],
+  child: const ClockroveApp(),
+);
+
+// A route can finish opening while its body still animates a loading indicator.
+Future<void> _pumpNavigation(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump();
+}
+
 Future<void> _waitForRoute(WidgetTester tester, Finder content) async {
   // Asset replies and UTF-8 decoding can complete outside the fake test
   // clock, with no animation keeping pumpAndSettle active during startup.
@@ -123,7 +148,7 @@ Future<void> _waitForRoute(WidgetTester tester, Finder content) async {
     await tester.pump(const Duration(milliseconds: 10));
   }
   expect(content, findsOneWidget);
-  await tester.pumpAndSettle();
+  await _pumpNavigation(tester);
 }
 
 void main() {
@@ -149,9 +174,7 @@ void main() {
         dispatcher.localesTestValue = const [Locale('en')];
         addTearDown(dispatcher.clearAllTestValues);
         await tester.runAsync(() => AppLocalizations.loadCatalog('en'));
-        await tester.pumpWidget(
-          ProviderScope(retry: (_, _) => null, child: const ClockroveApp()),
-        );
+        await tester.pumpWidget(_workspaceApp());
         await _waitForRoute(
           tester,
           available
@@ -218,14 +241,7 @@ void main() {
       if (capture) await tester.runAsync(loadMapPreviewFonts);
       final frame = GlobalKey();
       await tester.pumpWidget(
-        RepaintBoundary(
-          key: frame,
-          child: ProviderScope(
-            retry: (_, _) => null,
-            overrides: [timerApiProvider.overrideWithValue(_WorkspaceTimer())],
-            child: const ClockroveApp(),
-          ),
-        ),
+        RepaintBoundary(key: frame, child: _workspaceApp()),
       );
       final navigation = find.byType(WorkspaceNavigation);
       await _waitForRoute(tester, navigation);
@@ -249,7 +265,7 @@ void main() {
         final row = find.widgetWithText(DestinationRow, label);
         expect(row, findsOneWidget);
         await tester.ensureVisible(row);
-        await tester.pumpAndSettle();
+        await _pumpNavigation(tester);
         final leading = find.descendant(of: row, matching: find.byIcon(icon));
         final title = find.descendant(of: row, matching: find.text(label));
         expect(leading, findsOneWidget);
@@ -273,7 +289,7 @@ void main() {
         );
         expect(tester.getSemantics(row).label, label);
         await tester.tap(row);
-        await tester.pumpAndSettle();
+        await _pumpNavigation(tester);
         expect(tester.takeException(), isNull);
       }
 
@@ -298,7 +314,7 @@ void main() {
         final entryText = find.text(translation(entry));
         await tester.ensureVisible(entryText);
         await tester.tap(entryText);
-        await tester.pumpAndSettle();
+        await _pumpNavigation(tester);
         final chooser = find.byType(SegmentedButton<WorkKind>);
         expect(
           tester.widget<SegmentedButton<WorkKind>>(chooser).direction,
@@ -323,7 +339,7 @@ void main() {
           );
           expect(tester.getSemantics(text).label, label);
           await tester.tap(text);
-          await tester.pumpAndSettle();
+          await _pumpNavigation(tester);
           expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {
             kind,
           });
@@ -331,7 +347,7 @@ void main() {
         }
         await save('create-${initial.name}');
         await tester.pageBack();
-        await tester.pumpAndSettle();
+        await _pumpNavigation(tester);
       }
 
       Future<void> openRoutes(
@@ -347,7 +363,7 @@ void main() {
           }
           final route = ModalRoute.of(tester.element(destination))!;
           route.navigator!.pop();
-          await tester.pumpAndSettle();
+          await _pumpNavigation(tester);
           expect(tester.takeException(), isNull);
         }
       }
@@ -379,13 +395,13 @@ void main() {
       );
       await checkChooser(AppMessage.newJob, WorkKind.job);
       await tester.tap(find.text(_job.name));
-      await tester.pumpAndSettle();
+      await _pumpNavigation(tester);
       expect(tester.widget<JobScreen>(find.byType(JobScreen)).jobId, _job.id);
       await save('job');
       if (tag == 'ar') checkTraversal(_jobRoutes);
       await openRoutes(_jobRoutes, expectedJob: _job.id);
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await _pumpNavigation(tester);
       expect(find.text(_job.name), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -216,7 +216,8 @@ void main() {
     final column = find
         .byWidgetPredicate(
           (widget) =>
-              widget is Scrollable && widget.axisDirection == AxisDirection.down,
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
         )
         .first;
     await tester.scrollUntilVisible(
