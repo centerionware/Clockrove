@@ -90,6 +90,11 @@ class QuoteBillingDeviceTest {
         until("Actual app never exposed $label") { found = find(label, editable, actionable); found != null }
         return requireNotNull(found)
     }
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         var node = waitFor(label, actionable = true)
         while (true) {
@@ -252,7 +257,7 @@ class QuoteBillingDeviceTest {
                 android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        waitFor("App settings and customers")
+        waitFor("Clockrove")
     }
     private fun count(table: String) = inspect { db -> db.rawQuery("SELECT COUNT(*) FROM $table", null).use { it.moveToFirst(); it.getInt(0) } }
     private fun back() { hideKeyboard(); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); automation.waitForIdle(200, 3000) }
@@ -294,8 +299,8 @@ class QuoteBillingDeviceTest {
         assertNull(repository.saveBusinessSettings("quote-fixture-settings", version(), repository.businessSnapshot().settings.copy(currency = "USD", companyName = "Riverside Studio", companyEmail = "company@example.test", receivablesEmail = "accounts@example.test", defaultTaxUnits = 75000, invoiceStyle = "MODERN")).conflict)
         assertNull(repository.saveCustomer("quote-fixture-customer", version(), BusinessStore.Customer("quote-customer", "Synthetic quote customer", "quote-customer@example.test")).conflict)
         try {
-            launch(); click("App settings and customers"); click("Quotes"); click("New quote")
-            waitFor("Quote draft"); scrollToStart(); enter("Quote title", "Synthetic tile work")
+            launch(); openTab("Quotes"); click("New quote")
+            waitFor("Quote draft"); scrollToStart(); enter("Name", "Synthetic tile work")
             scrollToStart(); reveal("No customer selected"); click("No customer selected"); click("Synthetic quote customer")
             enter("Description", "Install tile"); enter("Quantity", "26"); enter("Unit price (USD)", "12.50")
             enter("Tax percentage", "7.5"); reveal("Save quote draft"); click("Save quote draft")
@@ -314,7 +319,7 @@ class QuoteBillingDeviceTest {
             reveal("Record reviewed decision"); click("Record reviewed decision")
             until("Actual accepted decision was not committed") { repository.quote(quoteId).latest?.decision == "ACCEPTED" }
             capture("accepted-quote"); noWorkOrInvoices()
-            scrollToStart(); reveal("Create job from quote"); click("Create job from quote"); click("Create job with these tasks")
+            scrollToStart(); reveal("Create job from quote"); click("Create job from quote")
             waitFor("Review scope plan")
             reveal("Review selected plan"); click("Review selected plan"); click("Confirm review")
             until("Scope review reopened the keyboard and obscured plan application") { !keyboardVisible() }
@@ -323,8 +328,8 @@ class QuoteBillingDeviceTest {
             val binding = repository.quoteScope(quoteId).second.single()
             val planned = repository.boardSnapshot(binding.jobId).board.cards.single()
             assertNull(planned.completedMillis); assertEquals(260000L, planned.quantityUnits); assertEquals(BigInteger("1250"), planned.priceMinor)
-            noWorkOrInvoices(); waitFor("Create job from quote"); capture("planned-scope")
-            reveal("Open existing job"); click("Open existing job")
+            noWorkOrInvoices(); waitFor("Work history"); capture("planned-scope")
+            click("Task board"); click("Task board")
             waitFor("Task board"); waitFor("Install tile"); click("Install tile"); waitFor("Edit task")
             enter("Unit price (USD)", "9.99"); enter("Quantity", "30"); reveal("Save"); click("Save")
             waitFor("Choose Labor or Supplies before saving.")
@@ -338,7 +343,7 @@ class QuoteBillingDeviceTest {
             assertEquals(BigInteger("999"), repository.boardSnapshot(binding.jobId).board.cards.single().priceMinor)
             assertEquals(0, count("sessions")); assertEquals(0, count("invoices"))
             val completedDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = java.util.TimeZone.getDefault() }.format(java.util.Date(requireNotNull(repository.boardSnapshot(binding.jobId).board.cards.single().completedMillis)))
-            back(); waitFor("Create job from quote"); back(); waitFor("Review accepted scope")
+            back(); waitFor("Work history"); back(); waitFor("Work history"); back(); waitFor("Review accepted scope")
             scrollToStart(); reveal("Invoice actual work"); click("Invoice actual work")
             waitFor("Load available work"); enter("First date (YYYY-MM-DD)", completedDate); enter("Last date (YYYY-MM-DD)", completedDate)
             reveal("Load available work"); click("Load available work"); reveal("Install tile"); click("Install tile"); capture("actual-source-selection")

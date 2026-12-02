@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../tracking/history_screen.dart';
 import '../business_api.dart';
 import '../business_command.dart';
-import '../job_settings_screen.dart';
-import '../report_screen.dart';
 import '../settings_validation_messages.dart';
 import '../task_conversation_screen.dart';
 import 'reusable_task_library_screen.dart';
 
-class JobScreen extends ConsumerWidget {
-  const JobScreen({super.key, required this.jobId, required this.jobName});
+class JobBoardScreen extends ConsumerWidget {
+  const JobBoardScreen({super.key, required this.jobId, required this.jobName});
   final String jobId, jobName;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,41 +21,6 @@ class JobScreen extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        actions: [
-          IconButton(
-            tooltip: AppMessage.historyListTitle.of(context),
-            icon: const Icon(Icons.history),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => HistoryScreen(
-                  jobId: jobId,
-                  jobName: data.value?.name ?? jobName,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: AppMessage.workReport.of(context),
-            icon: const Icon(Icons.assessment_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => ReportScreen(jobId: jobId),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: AppMessage.jobSettings.of(context),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => JobSettingsScreen(jobId: jobId),
-              ),
-            ),
-          ),
-        ],
       ),
       body: data.when(
         skipLoadingOnReload: true,

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:clockrove/business/quote_scope_api.dart';
 import 'package:clockrove/business/quote_scope_screen.dart';
+import 'package:clockrove/business/quote_scope_form_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,51 +10,52 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/localized_copy.dart';
 
-QuoteScopeData _data({int version = 7}) => QuoteScopeData({
-  'version': version,
-  'issued': {
-    'quoteId': 'quote',
-    'revision': 1,
-    'number': 'Q-1000',
-    'created': 1793494800000,
-    'decision': 'ACCEPTED',
-    'decisionNote': 'Explicit synthetic local acceptance',
-    'payload': jsonEncode({
-      'draft': {
-        'id': 'quote',
-        'title': 'Tile installation',
-        'currency': 'USD',
-        'taxUnits': 75000,
-        'customerId': null,
-        'jobId': null,
-        'validUntil': null,
-        'terms': '',
-        'notes': '',
-        'lines': [
-          {
-            'id': 'tile',
-            'title': 'Install tile',
-            'detail': '',
-            'kind': 'ITEM',
-            'quantity': '260000',
-            'unitPrice': '1250',
+QuoteScopeData _data({int version = 7, bool accepted = true}) =>
+    QuoteScopeData({
+      'version': version,
+      'issued': {
+        'quoteId': 'quote',
+        'revision': 1,
+        'number': 'Q-1000',
+        'created': 1793494800000,
+        'decision': accepted ? 'ACCEPTED' : null,
+        'decisionNote': 'Explicit synthetic local acceptance',
+        'payload': jsonEncode({
+          'draft': {
+            'id': 'quote',
+            'title': 'Tile installation',
+            'currency': 'USD',
+            'taxUnits': 75000,
+            'customerId': null,
+            'jobId': null,
+            'validUntil': null,
+            'terms': '',
+            'notes': '',
+            'lines': [
+              {
+                'id': 'tile',
+                'title': 'Install tile',
+                'detail': '',
+                'kind': 'ITEM',
+                'quantity': '260000',
+                'unitPrice': '1250',
+              },
+            ],
           },
-        ],
+          'total': '349.38',
+          'subtotal': '325.00',
+          'tax': '24.38',
+          'customer': 'Synthetic customer',
+          'digits': 2,
+        }),
       },
-      'total': '349.38',
-      'subtotal': '325.00',
-      'tax': '24.38',
-      'customer': 'Synthetic customer',
-      'digits': 2,
-    }),
-  },
-  'latestRevision': 1,
-  'linkedLines': <String>[],
-  'bindings': <Object?>[],
-  'jobs': <Object?>[],
-  'target': null,
-  'tasks': <Object?>[],
-});
+      'latestRevision': 1,
+      'linkedLines': <String>[],
+      'bindings': <Object?>[],
+      'jobs': <Object?>[],
+      'target': null,
+      'tasks': <Object?>[],
+    });
 
 class _Scope extends QuoteScopeApi {
   bool failRead = false;
@@ -107,6 +109,52 @@ Future<void> _show(WidgetTester tester, _Scope api) async {
 }
 
 void main() {
+  testWidgets(
+    'conversion keeps its reviewed job identity when a reply is lost',
+    (tester) async {
+      final api = _Scope();
+      String? openedId, openedName;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [quoteScopeApiProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            home: QuoteScopeFormScreen(
+              initial: _data(accepted: false),
+              groupKey: 'ITEM',
+              onConverted: (id, name) {
+                openedId = id;
+                openedName = name;
+              },
+            ),
+          ),
+        ),
+      );
+      final review = find.text('Review selected plan');
+      await tester.scrollUntilVisible(review, 400);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(AlertDialog, 'Accept and create job'),
+        findsOneWidget,
+      );
+      expect(api.calls, isEmpty);
+      await tester.tap(find.text('Confirm review'));
+      await tester.pumpAndSettle();
+      final apply = find.text('Accept and create job');
+      await tester.ensureVisible(apply);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(openedId, isNull);
+      expect(api.calls.single.draft.acceptRevision, isTrue);
+      final original = api.calls.single;
+      await tester.ensureVisible(find.text('Retry same operation'));
+      await tester.tap(find.text('Retry same operation'));
+      await tester.pumpAndSettle();
+      expect(api.calls.last.id, original.id);
+      expect(openedId, original.draft.jobId);
+      expect(openedName, 'Tile installation');
+    },
+  );
   testWidgets(
     'scope review can be cancelled and lost outcome retries identical reviewed command',
     (tester) async {

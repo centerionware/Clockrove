@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
 import 'business_command.dart';
+import 'creation_fields.dart';
 import 'quote_api.dart';
 import 'report_api.dart';
 import 'settings_api.dart';
@@ -13,7 +14,18 @@ import 'settings_screen.dart';
 import 'tax_rate.dart';
 
 class QuoteEditor extends ConsumerStatefulWidget {
-  const QuoteEditor({super.key, this.quoteId});
+  const QuoteEditor({
+    super.key,
+    this.quoteId,
+    this.creationDraft,
+    this.initialJobId,
+    this.onPendingChanged,
+    this.onCreated,
+  });
+  final CreationDraft? creationDraft;
+  final String? initialJobId;
+  final ValueChanged<bool>? onPendingChanged;
+  final VoidCallback? onCreated;
   final String? quoteId;
   @override
   ConsumerState<QuoteEditor> createState() => _QuoteEditorState();
@@ -48,10 +60,16 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.hasData) {
-        return _QuoteForm(quoteId: _id, initial: snapshot.data!);
+        return _QuoteForm(
+          quoteId: _id,
+          initial: snapshot.data!,
+          editor: widget,
+        );
       }
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.quoteDraft.of(context))),
+        appBar: widget.creationDraft == null
+            ? AppBar(title: Text(AppMessage.quoteDraft.of(context)))
+            : null,
         body: Center(
           child: snapshot.hasError
               ? TextButton(
@@ -112,7 +130,12 @@ class _LineFields {
 }
 
 class _QuoteForm extends ConsumerStatefulWidget {
-  const _QuoteForm({required this.quoteId, required this.initial});
+  const _QuoteForm({
+    required this.quoteId,
+    required this.initial,
+    required this.editor,
+  });
+  final QuoteEditor editor;
   final String quoteId;
   final _EditorData initial;
   @override
@@ -126,7 +149,18 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   late _EditorData _data;
   late final TextEditingController _title, _tax, _until, _terms, _notes;
   late final List<_LineFields> _lines;
-  String? _customer, _job, _notice;
+  String? _editingCustomer, _job, _notice;
+  String? get _customer => widget.editor.creationDraft == null
+      ? _editingCustomer
+      : widget.editor.creationDraft!.customerId;
+  set _customer(String? value) {
+    if (widget.editor.creationDraft != null) {
+      widget.editor.creationDraft!.customerId = value;
+    } else {
+      _editingCustomer = value;
+    }
+  }
+
   bool _pending = false, _reading = false;
   Map<String, int> get _currencies => {
     'USD': 2,
@@ -312,7 +346,9 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     final source = _data.quote.draft ?? _data.quote.latest?.draft;
     _currency = source?.currency ?? _data.business.settings.currency;
     _digits = _data.digits;
-    _title = TextEditingController(text: source?.title ?? '');
+    _title =
+        widget.editor.creationDraft?.name ??
+        TextEditingController(text: source?.title ?? '');
     _tax = TextEditingController(
       text: taxPercent(
         source?.taxUnits ?? _data.business.settings.defaultTaxUnits,
@@ -321,16 +357,19 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     _until = TextEditingController(text: source?.validUntil ?? '');
     _terms = TextEditingController(text: source?.terms ?? '');
     _notes = TextEditingController(text: source?.notes ?? '');
-    _customer = source?.customerId;
+    if (widget.editor.creationDraft == null) _customer = source?.customerId;
     _job = source?.jobId;
     _lines = source == null
         ? [_LineFields(null, _digits)]
         : source.lines.map((line) => _LineFields(line, _digits)).toList();
+    final initialJob = widget.editor.initialJobId;
+    if (initialJob != null && source == null) _linkJob(initialJob);
   }
 
   @override
   void dispose() {
-    for (final controller in [_title, _tax, _until, _terms, _notes]) {
+    if (widget.editor.creationDraft == null) _title.dispose();
+    for (final controller in [_tax, _until, _terms, _notes]) {
       controller.dispose();
     }
     for (final line in _lines) {
@@ -701,16 +740,18 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     return PopScope(
       canPop: !_pending,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(AppMessage.quoteDraft.of(context)),
-          actions: [
-            IconButton(
-              tooltip: AppMessage.quoteDetailRefresh.of(context),
-              onPressed: _enabled ? _refresh : null,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
+        appBar: widget.editor.creationDraft != null
+            ? null
+            : AppBar(
+                title: Text(AppMessage.quoteDraft.of(context)),
+                actions: [
+                  IconButton(
+                    tooltip: AppMessage.quoteDetailRefresh.of(context),
+                    onPressed: _enabled ? _refresh : null,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
         body: Form(
           key: _form,
           child: ListView(
@@ -739,42 +780,16 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 ),
               _text(
                 _title,
-                AppMessage.quoteTitleLabel.of(context),
+                (widget.editor.creationDraft == null
+                        ? AppMessage.quoteTitleLabel
+                        : AppMessage.creationName)
+                    .of(context),
                 240,
                 validator: (value) => _bounded(value, 240, mandatory: true),
               ),
-              DropdownButtonFormField<String>(
-                key: ValueKey('customer/$_customer/$_reading'),
-                initialValue: _customer,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: AppMessage.optionalCustomer.of(context),
-                ),
-                items: [
-                  DropdownMenuItem<String>(
-                    value: null,
-                    child: Text(AppMessage.noCustomer.of(context)),
-                  ),
-                  if (_customer != null &&
-                      !customers.any((customer) => customer.id == _customer))
-                    DropdownMenuItem(
-                      value: _customer,
-                      child: Text(
-                        AppMessage.quoteCustomerUnavailable.of(context),
-                      ),
-                    ),
-                  for (final customer in customers.where(
-                    (customer) =>
-                        !customer.archived || customer.id == _customer,
-                  ))
-                    DropdownMenuItem(
-                      value: customer.id,
-                      child: Text(
-                        customer.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
+              CreationCustomerField(
+                customerId: _customer,
+                customers: customers,
                 onChanged: !_enabled
                     ? null
                     : (value) => setState(() => _customer = value),
@@ -898,7 +913,10 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 key: ValueKey('save-quote/${widget.quoteId}'),
                 label: AppMessage.quoteSaveDraft.of(context),
                 enabled: _enabled,
-                onPendingChanged: (value) => setState(() => _pending = value),
+                onPendingChanged: (value) {
+                  setState(() => _pending = value);
+                  widget.editor.onPendingChanged?.call(value);
+                },
                 create: () {
                   final valid = _form.currentState!.validate();
                   if (!valid) {
@@ -913,7 +931,9 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                       api = ref.read(quoteApiProvider);
                   return () => api.save(id, version, draft);
                 },
-                onCommitted: () => Navigator.pop(context, true),
+                onCommitted:
+                    widget.editor.onCreated ??
+                    () => Navigator.pop(context, true),
               ),
             ],
           ),

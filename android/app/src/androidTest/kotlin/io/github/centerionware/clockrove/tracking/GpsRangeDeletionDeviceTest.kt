@@ -98,6 +98,11 @@ class GpsRangeDeletionDeviceTest {
         throw AssertionError("Input-mode GPS picker did not expose both focused date fields")
     }
 
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         var node: AccessibilityNodeInfo? = waitFor(label)
         while (node != null) {
@@ -382,7 +387,7 @@ class GpsRangeDeletionDeviceTest {
         waitFor("Synthetic GPS deletion journey")
         click("Work report")
         waitFor("Work report")
-        waitFor("Export CSV")
+        reveal("Export timesheet")
         reveal(expectedMapLabel)
         capture(reportCapture)
         if (mapCapture != null) {
@@ -454,7 +459,8 @@ class GpsRangeDeletionDeviceTest {
                 Intent(app, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )
-            waitFor("App settings and customers")
+            waitFor("Clockrove")
+            openTab("Jobs")
             click("Synthetic GPS deletion journey")
             waitFor("Work history")
             click("Work history")

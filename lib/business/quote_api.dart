@@ -166,7 +166,8 @@ class QuoteData {
     draftEmail: value['draftEmail'] as String? ?? '',
     draftCompany: value['draftCompany'] as String? ?? '',
     draftStyle: value['draftStyle'] as String? ?? '',
-    linkedJobs: (value['linkedJobs'] as Map?)?.cast<String, String>() ?? const {},
+    linkedJobs:
+        (value['linkedJobs'] as Map?)?.cast<String, String>() ?? const {},
     jobName: value['jobName'] as String?,
   );
 }
@@ -278,15 +279,18 @@ class QuoteApi {
       'quoteId': id,
     }))!,
   );
-  Future<QuotePage> page({QuoteCursor? before, String? status, String? jobId}) async =>
-      QuotePage(
-        (await _channel.invokeMapMethod<Object?, Object?>('quotes', {
-          'before': before?.encode(),
-          'status': status,
-          if (jobId != null) 'jobId': jobId,
-          'limit': 20,
-        }))!,
-      );
+  Future<QuotePage> page({
+    QuoteCursor? before,
+    String? status,
+    String? jobId,
+  }) async => QuotePage(
+    (await _channel.invokeMapMethod<Object?, Object?>('quotes', {
+      'before': before?.encode(),
+      'status': status,
+      if (jobId != null) 'jobId': jobId,
+      'limit': 20,
+    }))!,
+  );
   Future<List<QuoteHistoryEntry>> history(String id, {int? before}) async =>
       (await _channel.invokeListMethod<Object?>('quoteHistory', {
         'quoteId': id,

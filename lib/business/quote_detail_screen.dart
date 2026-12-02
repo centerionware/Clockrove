@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'job_screen.dart';
+import '../navigation/destination_row.dart';
 import 'business_command.dart';
 import 'quote_api.dart';
 import 'quote_document_screen.dart';
+import 'quote_conversion_screen.dart';
 import 'quote_editor.dart';
 import 'quote_scope_screen.dart';
 import 'quote_invoice_screen.dart';
@@ -475,6 +478,12 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
     final data = widget.data,
         latest = widget.data.latest,
         draft = widget.data.draft;
+    final linkedJobId = draft != null ? draft.jobId : latest?.draft.jobId;
+    final allPlanned =
+        latest != null &&
+        latest.draft.lines.every(
+          (line) => data.linkedJobs.containsKey(line.id),
+        );
     final expired =
         latest != null &&
         latest.decision == null &&
@@ -508,6 +517,24 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
               Text(
                 AppMessage.quoteDetailRefreshFailed.of(context),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if (linkedJobId != null && data.jobName != null)
+              DestinationRow(
+                icon: Icons.work_outline,
+                label: AppMessage.quoteScopeJobLabel.format(context, {
+                  'job': data.jobName!,
+                }),
+                onTap: _pending
+                    ? null
+                    : () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => JobScreen(
+                            jobId: linkedJobId,
+                            jobName: data.jobName!,
+                          ),
+                        ),
+                      ),
               ),
             if (latest != null) ...[
               Text(
@@ -564,13 +591,35 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   icon: const Icon(Icons.playlist_add_check),
                   label: Text(AppMessage.reviewAcceptedScope.of(context)),
                 ),
-              if (latest.decision == 'ACCEPTED')
+              if (latest.decision == null || latest.decision == 'ACCEPTED')
                 FilledButton.tonalIcon(
-                  onPressed: _eligible
-                      ? () => _scope(latest, createNewJob: true)
-                      : null,
-                  icon: const Icon(Icons.add_business_outlined),
-                  label: Text(AppMessage.quoteCreateJob.of(context)),
+                  onPressed: !_eligible
+                      ? null
+                      : () async {
+                          await Navigator.push<void>(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => QuoteConversionScreen(
+                                quoteId: widget.id,
+                                revision: latest.revision,
+                              ),
+                            ),
+                          );
+                          if (mounted) _refresh();
+                        },
+                  icon: const Icon(Icons.work_outline),
+                  label: Text(
+                    (latest.decision == 'ACCEPTED'
+                            ? (allPlanned
+                                  ? (data.linkedJobs.values.toSet().length == 1
+                                        ? AppMessage.quoteScopeOpenExistingJob
+                                        : AppMessage.quoteInvoiceChooseJob)
+                                  : AppMessage.quoteCreateJob)
+                            : latest.draft.jobId == null
+                            ? AppMessage.quoteAcceptAndCreateJob
+                            : AppMessage.quoteAcceptAndLinkJob)
+                        .of(context),
+                  ),
                 ),
               if (latest.decision == 'ACCEPTED')
                 OutlinedButton.icon(
@@ -578,7 +627,8 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   icon: const Icon(Icons.receipt_long_outlined),
                   label: Text(AppMessage.invoiceActualWork.of(context)),
                 ),
-              OutlinedButton(
+              OutlinedButton.icon(
+                icon: const Icon(Icons.receipt_long),
                 onPressed: _pending
                     ? null
                     : () => Navigator.push<void>(
@@ -588,7 +638,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                               QuoteRelatedInvoicesScreen(quoteId: widget.id),
                         ),
                       ),
-                child: Text(AppMessage.quoteRelatedInvoices.of(context)),
+                label: Text(AppMessage.quoteRelatedInvoices.of(context)),
               ),
             ],
             const SizedBox(height: 16),

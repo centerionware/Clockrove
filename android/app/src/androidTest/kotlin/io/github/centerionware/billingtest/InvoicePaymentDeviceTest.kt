@@ -87,6 +87,11 @@ class InvoicePaymentDeviceTest {
         until("Actual app never exposed $label") { found = find(label, editable); found != null }
         return requireNotNull(found)
     }
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         var node = waitFor(label)
         while (true) {
@@ -231,7 +236,7 @@ class InvoicePaymentDeviceTest {
                 android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        waitFor("App settings and customers")
+        waitFor("Clockrove")
     }
     private fun receipt(repository: TimerRepository, copyId: String, name: String, title: String = "Saved payment copy") {
         waitFor(title)
@@ -260,12 +265,12 @@ class InvoicePaymentDeviceTest {
         val original = InvoiceDocuments.ensure(app, repository, "payment-invoice")
         assertEquals("INV-1000", original.number)
         try {
-            launch(); click("App settings and customers"); click("Settings")
+            launch(); openTab("More"); click("Settings")
             waitFor("Billing defaults")
             enter("Accounts receivable email (optional)", "accounts@example.test"); capture("receivables-settings")
             reveal("Save settings"); click("Save settings")
             until("Actual AR address did not persist") { repository.businessSnapshot().settings.receivablesEmail == "accounts@example.test" }
-            waitFor("App settings and customers"); click("App settings and customers"); click("Invoices"); click("INV-1000")
+            waitFor("Invoices"); click("Invoices"); click("INV-1000")
             waitFor("Unpaid"); capture("unpaid")
             reveal("Record payment"); click("Record payment")
             // The route can be visible before its first editable semantics node.
@@ -322,7 +327,7 @@ class InvoicePaymentDeviceTest {
             assertNull(repository.archiveJob("payment-ui-archive", version(), job).conflict)
             inspect { it.execSQL("UPDATE jobs SET archived_ms=0 WHERE id=?", arrayOf(job)) }
             assertNull(repository.deleteJob("payment-ui-purge", version(), job).conflict)
-            closeActivities(); launch(); click("App settings and customers"); click("Invoices"); click("INV-1000")
+            closeActivities(); launch(); openTab("More"); click("Invoices"); click("INV-1000")
             waitFor("Job deleted · financial records retained"); waitFor("Partially paid"); capture("retained-balance")
             reveal("Mark paid"); click("Mark paid")
             assertEquals("0.01", waitFor("Payment amount (USD)", true).text.toString())
@@ -346,7 +351,7 @@ class InvoicePaymentDeviceTest {
             assertEquals("INV-1001", correctionOriginal.number)
             assertNull(repository.recordInvoicePayment("correction-fixture-credit", version(), InvoicePaymentStore.Draft("correction-credit", "correction-invoice", "3000", "USD", System.currentTimeMillis() - 1000, "UTC")).conflict)
             val originalReceipt = InvoiceDocuments.ensure(app, repository, "correction-invoice", "receipt-correction-credit")
-            closeActivities(); launch(); click("App settings and customers"); click("Invoices"); click("INV-1001")
+            closeActivities(); launch(); openTab("More"); click("Invoices"); click("INV-1001")
             waitFor("Partially paid"); reveal("Correct this invoice"); click("Correct this invoice")
             reveal("Void & replace"); click("Void & replace")
             enter("Unit price (USD)", "120.00"); enter("Replacement tax (%)", "10")
@@ -392,7 +397,7 @@ class InvoicePaymentDeviceTest {
             assertNull(repository.prepareInvoice("unpaid-void-fixture-invoice", version(), "unpaid-void-invoice", correctionSelection).conflict)
             val unpaidOriginal = InvoiceDocuments.ensure(app, repository, "unpaid-void-invoice")
             assertEquals("INV-1003", unpaidOriginal.number)
-            closeActivities(); launch(); click("App settings and customers"); click("Invoices"); click("INV-1003")
+            closeActivities(); launch(); openTab("More"); click("Invoices"); click("INV-1003")
             waitFor("Unpaid"); reveal("Correct this invoice"); click("Correct this invoice")
             reveal("Void unpaid invoice"); click("Void unpaid invoice")
             enter("Internal correction reason", "Synthetic cancelled duplicate invoice")

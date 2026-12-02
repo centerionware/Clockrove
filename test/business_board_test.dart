@@ -125,7 +125,7 @@ Future<void> _show(
           home: MediaQuery(
             data: MediaQueryData.fromView(tester.view)
                 .copyWith(textScaler: TextScaler.linear(scale)),
-            child: const JobScreen(
+            child: const JobBoardScreen(
               jobId: 'job',
               jobName: 'Riverside renovation',
             ),
@@ -154,7 +154,7 @@ void main() {
             valueListenable: size,
             builder: (context, value, _) => MediaQuery(
               data: MediaQuery.of(context).copyWith(size: value),
-              child: const JobScreen(jobId: 'job', jobName: 'Synthetic'),
+              child: const JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
             ),
           ),
         ),
@@ -184,7 +184,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: ClockroveTheme.light(),
-          home: const JobScreen(jobId: 'job', jobName: 'Synthetic'),
+          home: const JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
         ),
       ),
     );

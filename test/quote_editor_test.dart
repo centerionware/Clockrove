@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clockrove/business/quote_api.dart';
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/quote_editor.dart';
+import 'package:clockrove/business/work_creation_screen.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/business/settings_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
@@ -52,6 +53,8 @@ class _Business extends BusinessSettingsApi {
 }
 
 class _Timer extends TimerApi {
+  @override
+  Future<TimerSnapshot> snapshot() async => const TimerSnapshot(1, [], null);
   @override
   Stream<int> get committedVersions => const Stream.empty();
 }
@@ -141,6 +144,53 @@ Future<void> _reveal(
 }
 
 void main() {
+  testWidgets(
+    'job and quote share a name and customer and retain unsaved lines',
+    (tester) async {
+      final business = _Business()
+        ..customers.add(const Customer(id: 'c1', name: 'Sample customer'));
+      final quotes = _Quotes();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            quoteApiProvider.overrideWithValue(quotes),
+            businessSettingsApiProvider.overrideWithValue(business),
+            reportApiProvider.overrideWithValue(_Jobs()),
+            timerApiProvider.overrideWithValue(_Timer()),
+          ],
+          child: const MaterialApp(
+            home: WorkCreationScreen(initial: WorkKind.job),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('Name'), 'Garden work');
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sample customer').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quote'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(_field('Name')).controller!.text,
+        'Garden work',
+      );
+      expect(find.text('Sample customer'), findsOneWidget);
+      await _reveal(tester, _field('Description'), 350);
+      await tester.enterText(_field('Description'), 'Planting');
+      await tester.tap(find.text('Job').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Sample customer'), findsOneWidget);
+      await tester.tap(find.text('Quote'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(_field('Description')).controller!.text,
+        'Planting',
+      );
+      expect(quotes.calls, isEmpty);
+    },
+  );
+
   testWidgets(
     'quote form creates and selects a customer through shared management',
     (tester) async {

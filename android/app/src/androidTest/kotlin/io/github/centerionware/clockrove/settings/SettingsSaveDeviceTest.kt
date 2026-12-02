@@ -200,6 +200,11 @@ class SettingsSaveDeviceTest {
         }
         return false
     }
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         var node: AccessibilityNodeInfo? = waitFor(label)
         while (node != null) {
@@ -398,7 +403,7 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers")
+            openTab("More")
             click("Settings")
             waitFor("Billing defaults")
             enterText("Default tax (%)", savedTaxPercent)
@@ -409,8 +414,7 @@ class SettingsSaveDeviceTest {
             val committed = repository.businessSnapshot()
             assertTrue("Changed settings were never committed by the actual app", committed.version > before.version)
             assertEquals("The edited tax default was not persisted", savedTaxUnits, committed.settings.defaultTaxUnits)
-            waitFor("App settings and customers")
-            click("App settings and customers"); click("Settings")
+            waitFor("Settings"); click("Settings")
             waitFor("Billing defaults")
             assertEquals("The edited setting did not survive reopening Settings", savedTaxUnits, repository.businessSnapshot().settings.defaultTaxUnits)
             capture("main-settings-save-reopened")
@@ -438,7 +442,7 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers")
+            openTab("More")
             click("Settings")
             waitFor("Billing defaults")
             reveal("Preview invoice")
@@ -484,7 +488,7 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers"); click("Settings")
+            openTab("More"); click("Settings")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",
@@ -498,7 +502,7 @@ class SettingsSaveDeviceTest {
             while (repository.businessSnapshot().settings.defaultLocationRecording && SystemClock.uptimeMillis() < disabledDeadline) SystemClock.sleep(100)
             assertFalse("Global location recording did not save as off", repository.businessSnapshot().settings.defaultLocationRecording)
 
-            waitFor("App settings and customers"); click("App settings and customers"); click("Settings")
+            waitFor("Settings"); click("Settings")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",

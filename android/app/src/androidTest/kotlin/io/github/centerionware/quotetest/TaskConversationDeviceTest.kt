@@ -85,6 +85,11 @@ class TaskConversationDeviceTest {
         throw AssertionError("Actual app did not expose '$label'")
     }
 
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         var node: AccessibilityNodeInfo? = waitFor(label, actionable = true)
         while (node != null) {
@@ -330,6 +335,7 @@ class TaskConversationDeviceTest {
             .getActivityInfo(cameraFixture, 0).enabled)
         try {
             app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            openTab("Jobs")
             click("Synthetic task photo job")
             waitFor("Task board")
             click("Job settings")
@@ -343,6 +349,7 @@ class TaskConversationDeviceTest {
             waitFor("Task board")
             assertEquals(false, repository.jobDetail(job).job.settings.locationRecordingOverride)
             assertFalse(repository.locationRecordingEnabled(job))
+            click("Task board")
 
             click("Task notes & photos")
             waitFor("Task notes & photos")

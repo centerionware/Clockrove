@@ -56,6 +56,11 @@ class ReportMapDeviceTest {
         throw AssertionError("Actual Android app never exposed '$label'")
     }
 
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
+    }
     private fun click(label: String) {
         val target = waitFor(label)
         var node: AccessibilityNodeInfo? = target
@@ -274,7 +279,8 @@ class ReportMapDeviceTest {
         try {
             seedGpsHistory()
             app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-            waitFor("App settings and customers")
+            waitFor("Clockrove")
+            openTab("Jobs")
             click("Synthetic GPS map journey")
             waitFor("Work report")
             click("Work report")

@@ -10,7 +10,7 @@ import 'auto_backup_worker.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/language_preference.dart';
 import 'app_theme.dart';
-import 'tracking/timer_screen.dart';
+import 'navigation/workspace_shell.dart';
 import 'business/job_screen.dart';
 import 'widgets/widget_configuration_screen.dart';
 
@@ -80,7 +80,7 @@ class ClockroveApp extends ConsumerWidget {
     theme: ClockroveTheme.light(),
     darkTheme: ClockroveTheme.dark(),
     routes: {
-      '/': (_) => const TimerScreen(),
+      '/': (_) => const WorkspaceShell(),
       '/widget-configuration': (_) => const WidgetConfigurationScreen(),
     },
     onGenerateInitialRoutes: (name) {
@@ -91,7 +91,7 @@ class ClockroveApp extends ConsumerWidget {
       } else if (uri.path == '/widget-board' &&
           uri.queryParameters['job'] != null) {
         screen = Builder(
-          builder: (context) => JobScreen(
+          builder: (context) => JobBoardScreen(
             jobId: uri.queryParameters['job']!,
             jobName:
                 uri.queryParameters['name'] ??
@@ -101,7 +101,7 @@ class ClockroveApp extends ConsumerWidget {
       } else if (uri.path == '/widget-unavailable') {
         screen = const _WidgetUnavailableScreen();
       } else {
-        screen = const TimerScreen();
+        screen = const WorkspaceShell();
       }
       return [
         MaterialPageRoute<void>(

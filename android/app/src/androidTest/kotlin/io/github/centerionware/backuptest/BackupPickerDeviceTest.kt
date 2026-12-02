@@ -51,7 +51,9 @@ class BackupPickerDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-        click("App settings and customers")
+        waitFor("main navigation") { findLabel("Navigation") ?: findLabel("More") }
+        if (findLabel("Navigation") != null) click("Navigation")
+        click("More")
         click("Settings")
         waitFor("Settings backup section") { findLabel("Backup and restore") }
         click("Restore backup")
