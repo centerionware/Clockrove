@@ -369,8 +369,9 @@ void main() {
       await _reveal(tester, terms, 300);
       await tester.enterText(terms, 'Deposit due before work');
       FocusManager.instance.primaryFocus?.unfocus();
-      await _reveal(tester, details, -300);
-      await tester.tap(details);
+      await tester.pumpAndSettle();
+      await _reveal(tester, details.hitTestable(), -200);
+      await tester.tap(details.hitTestable());
       await tester.pumpAndSettle();
       expect(terms, findsNothing);
 

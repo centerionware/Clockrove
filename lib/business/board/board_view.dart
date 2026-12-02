@@ -301,13 +301,11 @@ class _Board extends ConsumerWidget {
                       padding: const EdgeInsets.only(right: 16),
                       child: SizedBox(
                         width: windowWidth < 400 ? windowWidth - 40 : 320,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+                        child: Material(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(20),
                           child: Column(
                             children: [
                               ListTile(

@@ -109,6 +109,23 @@ final _jobRoutes = <_Destination>[
   ),
 ];
 
+Future<void> _waitForRoute(WidgetTester tester, Finder content) async {
+  // Asset replies and UTF-8 decoding can complete outside the fake test
+  // clock, with no animation keeping pumpAndSettle active during startup.
+  for (
+    var attempt = 0;
+    attempt < 100 && content.evaluate().isEmpty;
+    attempt++
+  ) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  expect(content, findsOneWidget);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   final metadata = loadYaml(
     File('localizations/metadata/languages.yaml').readAsStringSync(),
@@ -135,7 +152,12 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(retry: (_, _) => null, child: const ClockroveApp()),
         );
-        await tester.pumpAndSettle();
+        await _waitForRoute(
+          tester,
+          available
+              ? find.byType(JobBoardScreen)
+              : find.text(AppMessage.widgetSelectedJobUnavailable.english),
+        );
         expect(find.byType(WorkspaceShell), findsNothing);
         if (available) {
           final board = tester.widget<JobBoardScreen>(
@@ -205,9 +227,9 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      final workspace = find.byType(WorkspaceNavigation);
-      expect(Localizations.localeOf(tester.element(workspace)), locale);
+      final navigation = find.byType(WorkspaceNavigation);
+      await _waitForRoute(tester, navigation);
+      expect(Localizations.localeOf(tester.element(navigation)), locale);
 
       String translation(AppMessage message) {
         expect(catalog, contains(message.name), reason: tag);

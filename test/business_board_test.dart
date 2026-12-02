@@ -206,13 +206,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final conversation = find
-        .widgetWithText(
-          DestinationRow,
-          englishCopy(AppMessage.taskConversationTitle),
+    final conversation = find.descendant(
+      of: find.widgetWithText(Card, 'Install kitchen tiles'),
+      matching: find.widgetWithText(
+        DestinationRow,
+        englishCopy(AppMessage.taskConversationTitle),
+      ),
+    );
+    final column = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable && widget.axisDirection == AxisDirection.down,
         )
         .first;
-    await tester.ensureVisible(conversation);
+    await tester.scrollUntilVisible(
+      conversation.hitTestable(),
+      140,
+      scrollable: column,
+    );
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: conversation,
@@ -220,7 +232,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(conversation);
+    await tester.tap(conversation.hitTestable());
     await tester.pumpAndSettle();
     final route = tester.widget<TaskConversationScreen>(
       find.byType(TaskConversationScreen),

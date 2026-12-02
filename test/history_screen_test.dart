@@ -272,7 +272,8 @@ void main() {
     );
     final start = find.widgetWithText(TextFormField, 'Start local time');
     await tester.enterText(start, '2026-10-01T08:30:00.000');
-    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep editing'));
     await tester.pumpAndSettle();
@@ -280,7 +281,7 @@ void main() {
       tester.widget<TextFormField>(start).controller!.text,
       '2026-10-01T08:30:00.000',
     );
-    await tester.binding.handlePopRoute();
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard changes'));
     await tester.pumpAndSettle();
