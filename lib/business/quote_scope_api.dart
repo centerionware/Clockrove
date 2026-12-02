@@ -148,11 +148,12 @@ class QuoteScopeDraft {
     this.newJobName,
     this.historicalReviewed = false,
     this.jobDifferencesReviewed = false,
+    this.acceptRevision = false,
   }) : items = List.unmodifiable(items);
   final String quoteId, jobId, note;
   final int revision;
   final String? newJobName;
-  final bool historicalReviewed, jobDifferencesReviewed;
+  final bool historicalReviewed, jobDifferencesReviewed, acceptRevision;
   final List<QuoteScopeItem> items;
   Map<String, Object?> encode() => {
     'quoteId': quoteId,
@@ -162,6 +163,7 @@ class QuoteScopeDraft {
     'note': note,
     'newJobName': newJobName,
     'confirmed': true,
+    if (acceptRevision) 'acceptRevision': true,
     'historicalReviewed': historicalReviewed,
     'jobDifferencesReviewed': jobDifferencesReviewed,
   };

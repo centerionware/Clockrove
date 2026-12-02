@@ -134,11 +134,15 @@ class QuoteData {
     this.draftEmail = '',
     this.draftCompany = '',
     this.draftStyle = '',
+    this.linkedJobs = const {},
+    this.jobName,
   });
   final int version;
   final QuoteDraft? draft;
   final QuoteRevision? latest;
   final int? draftDigits;
+  final Map<String, String> linkedJobs;
+  final String? jobName;
   final String today,
       timezone,
       draftCustomer,
@@ -162,6 +166,8 @@ class QuoteData {
     draftEmail: value['draftEmail'] as String? ?? '',
     draftCompany: value['draftCompany'] as String? ?? '',
     draftStyle: value['draftStyle'] as String? ?? '',
+    linkedJobs: (value['linkedJobs'] as Map?)?.cast<String, String>() ?? const {},
+    jobName: value['jobName'] as String?,
   );
 }
 
@@ -272,11 +278,12 @@ class QuoteApi {
       'quoteId': id,
     }))!,
   );
-  Future<QuotePage> page({QuoteCursor? before, String? status}) async =>
+  Future<QuotePage> page({QuoteCursor? before, String? status, String? jobId}) async =>
       QuotePage(
         (await _channel.invokeMapMethod<Object?, Object?>('quotes', {
           'before': before?.encode(),
           'status': status,
+          if (jobId != null) 'jobId': jobId,
           'limit': 20,
         }))!,
       );

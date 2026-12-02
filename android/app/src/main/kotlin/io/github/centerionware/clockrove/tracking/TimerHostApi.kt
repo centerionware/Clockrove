@@ -87,7 +87,11 @@ internal class TimerDispatch(private val repository: TimerRepository) {
         }
         return when (call.method) {
             "snapshot" -> encode(repository.snapshot())
-            "createJob" -> repository.createJob(string("id"), version(), string("jobId"), string("name"))
+            "createJob" -> {
+                val customer = args["customerId"]
+                require(customer == null || customer is String)
+                repository.createJob(string("id"), version(), string("jobId"), string("name"), customer as String?)
+            }
             "execute" -> {
                 val rawJob = args["jobId"]; require(rawJob == null || rawJob is String)
                 repository.executeFromSurface(string("id"), version(), TimerRepository.Action.valueOf(string("action")), rawJob as String?, TimerRepository.Origin.MANUAL)

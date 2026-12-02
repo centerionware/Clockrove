@@ -513,18 +513,9 @@ class TimerRepository internal constructor(context: Context,
     @Synchronized
     internal fun taskTemplates(search: String = ""): List<BoardStore.Template> = BoardStore.templates(helper.readableDatabase, search)
     @Synchronized
-    internal fun createJob(id: String, version: Long, jobId: String, name: String): Outcome =
-        boardChange(id, version, "JOB_CREATE", listOf(jobId, name)) { db ->
-            if (jobId.isBlank() || jobId.length > 128 || name.isBlank() || name.length > 240) "INVALID_JOB"
-            else if (db.rawQuery("SELECT id FROM jobs WHERE id=? UNION ALL SELECT entity_id FROM entity_heads WHERE kind='job' AND entity_id=? UNION ALL SELECT id FROM job_deletions WHERE id=? LIMIT 1",
-                arrayOf(jobId, jobId, jobId)).use { it.moveToFirst() }) "JOB_ID_EXISTS"
-            else {
-                val at = wallClock()
-                db.execSQL("INSERT INTO jobs(id,name,currency) SELECT ?,?,currency FROM app_settings WHERE id=1", arrayOf(jobId, name.trim()))
-                BusinessSchema.seedBoard(db, jobId, at)
-                RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, at, where = "id=?", args = arrayOf(jobId), origin = "MANUAL")
-                null
-            }
+    internal fun createJob(id: String, version: Long, jobId: String, name: String, customerId: String? = null): Outcome =
+        boardChange(id, version, "JOB_CREATE", listOf(jobId, name) + listOfNotNull(customerId)) {
+            JobCreationStore.create(it, jobId, name, customerId, wallClock())
         }
     @Synchronized
     internal fun saveColumn(id: String, version: Long, columnId: String, jobId: String, name: String, completed: Boolean): Outcome =
@@ -662,19 +653,10 @@ class TimerRepository internal constructor(context: Context,
         boardChange(id, version, "GPS_RANGE_DELETE", listOf(range.jobId, range.startUtcMillis,
             range.endUtcMillis, range.timezoneId)) { GpsDeletionStore.delete(it, range, wallClock()) }
 
-    internal data class QuoteContext(val version: Long, val draft: QuoteStore.Draft?, val latest: QuoteStore.Revision?,
-        val draftDigits: Int?, val today: String, val timezone: String,
-        val draftCustomer: String, val draftEmail: String, val draftCompany: String, val draftStyle: String)
     @Synchronized
-    internal fun quote(id: String): QuoteContext {
-        val db = helper.readableDatabase; val draft = QuoteStore.draft(db, id)
-        val zone = java.util.TimeZone.getDefault()
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = zone }.format(java.util.Date(wallClock()))
-        val customer = draft?.customerId?.let { customerId -> BusinessStore.customers(db).firstOrNull { it.id == customerId } }
-        val company = draft?.let { BusinessStore.settings(db) }
-        return QuoteContext(readSnapshot(db).version, draft, QuoteStore.latest(db, id),
-            draft?.let { QuoteStore.currencyDigits(db, id, it.currency) }, today, zone.id,
-            customer?.name.orEmpty(), customer?.email.orEmpty(), company?.companyName.orEmpty(), company?.invoiceStyle.orEmpty())
+    internal fun quote(id: String): QuoteStore.QuoteContext {
+        val db = helper.readableDatabase
+        return QuoteStore.context(db, id, readSnapshot(db).version, wallClock())
     }
     @Synchronized
     internal fun quoteRevision(id: String, revision: Int): QuoteStore.Revision? = QuoteStore.revision(helper.readableDatabase, id, revision)
@@ -704,10 +686,10 @@ class TimerRepository internal constructor(context: Context,
         QuoteStore.history(helper.readableDatabase, id, before, limit)
     internal data class QuoteIndex(val version: Long, val today: String, val timezone: String, val page: QuoteStore.Page)
     @Synchronized
-    internal fun quotes(before: QuoteStore.Cursor? = null, limit: Int = 20, status: String? = null): QuoteIndex {
+    internal fun quotes(before: QuoteStore.Cursor? = null, limit: Int = 20, status: String? = null, jobId: String? = null): QuoteIndex {
         val db = helper.readableDatabase; val zone = java.util.TimeZone.getDefault()
         val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = zone }.format(java.util.Date(wallClock()))
-        return QuoteIndex(readSnapshot(db).version, today, zone.id, QuoteStore.index(db, today, before, limit, status))
+        return QuoteIndex(readSnapshot(db).version, today, zone.id, QuoteStore.index(db, today, before, limit, status, jobId))
     }
     @Synchronized
     internal fun applyQuoteScope(id: String, version: Long, value: QuoteScopeStore.Draft): Outcome =

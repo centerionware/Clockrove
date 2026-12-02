@@ -63,16 +63,39 @@ internal object QuoteStore {
                 while (rows.moveToNext()) add(RevisionSummary(rows.getInt(0), rows.getLong(1), if (rows.isNull(2)) null else rows.getString(2)))
             } }
     }
-    fun index(db: SQLiteDatabase, today: String, before: Cursor? = null, limit: Int = 20, status: String? = null): Page {
+    internal data class QuoteContext(val version: Long, val draft: QuoteStore.Draft?, val latest: QuoteStore.Revision?,
+        val draftDigits: Int?, val today: String, val timezone: String,
+        val draftCustomer: String, val draftEmail: String, val draftCompany: String, val draftStyle: String,
+        val linkedJobs: Map<String, String>, val jobName: String?)
+    fun context(db: SQLiteDatabase, id: String, version: Long, at: Long): QuoteContext {
+        val draft = draft(db, id)
+        val zone = java.util.TimeZone.getDefault()
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = zone }.format(java.util.Date(at))
+        val customer = draft?.customerId?.let { customerId -> BusinessStore.customers(db).firstOrNull { it.id == customerId } }
+        val company = draft?.let { BusinessStore.settings(db) }
+        val latest = QuoteStore.latest(db, id)
+        val sourceJob = if (draft != null) draft.jobId else latest?.let { JSONObject(it.payload).getJSONObject("draft").takeUnless { row -> row.isNull("jobId") }?.getString("jobId") }
+        val jobName = sourceJob?.let { db.rawQuery("SELECT name FROM jobs WHERE id=?", arrayOf(it)).use { rows -> if (rows.moveToFirst()) rows.getString(0) else null } }
+        return QuoteContext(version, draft, latest,
+            draft?.let { QuoteStore.currencyDigits(db, id, it.currency) }, today, zone.id,
+            customer?.name.orEmpty(), customer?.email.orEmpty(), company?.companyName.orEmpty(), company?.invoiceStyle.orEmpty(),
+            latest?.let { QuoteScopeStore.linkedJobs(db, id, it.revision) }.orEmpty(), jobName)
+    }
+    fun index(db: SQLiteDatabase, today: String, before: Cursor? = null, limit: Int = 20, status: String? = null, jobId: String? = null): Page {
         require(validDate(today) && limit in 1..50 && (before == null || before.created >= 0 && ids.matches(before.id))) { "INVALID_QUOTE_PAGE" }
         // Metadata only: a valid draft plus issued document can exceed one cursor window.
         require(status == null || status in setOf("DRAFT", "ISSUED", "ACCEPTED", "DECLINED", "EXPIRED")) { "INVALID_QUOTE_PAGE" }
         val cursor = if (before == null) "" else "AND (q.created_ms<? OR (q.created_ms=? AND q.id<?))"
         val state = "CASE WHEN d.quote_id IS NOT NULL THEN 'DRAFT' WHEN c.decision IS NOT NULL THEN c.decision WHEN r.valid_until IS NOT NULL AND r.valid_until<? THEN 'EXPIRED' ELSE 'ISSUED' END"
         val args = mutableListOf(status.orEmpty(), today, status.orEmpty())
+        val jobFilter = if (jobId == null) "" else {
+            require(ids.matches(jobId)) { "INVALID_QUOTE_PAGE" }
+            args.addAll(listOf(jobId, jobId))
+            "AND (CASE WHEN d.quote_id IS NOT NULL THEN d.job_id ELSE r.job_id END=? OR EXISTS(SELECT 1 FROM quote_scope_lines s WHERE s.quote_id=q.id AND s.job_id=?))"
+        }
         if (before != null) args.addAll(listOf(before.created.toString(), before.created.toString(), before.id))
         args.add((limit + 1).toString())
-        val keys = db.rawQuery("SELECT q.id,q.created_ms FROM quotes q LEFT JOIN quote_drafts d ON d.quote_id=q.id LEFT JOIN quote_revisions r ON r.quote_id=q.id AND r.revision=(SELECT MAX(x.revision) FROM quote_revisions x WHERE x.quote_id=q.id) LEFT JOIN quote_decisions c ON c.quote_id=r.quote_id AND c.revision=r.revision WHERE (?='' OR $state=?) $cursor ORDER BY q.created_ms DESC,q.id DESC LIMIT ?", args.toTypedArray()).use { rows -> buildList {
+        val keys = db.rawQuery("SELECT q.id,q.created_ms FROM quotes q LEFT JOIN quote_drafts d ON d.quote_id=q.id LEFT JOIN quote_revisions r ON r.quote_id=q.id AND r.revision=(SELECT MAX(x.revision) FROM quote_revisions x WHERE x.quote_id=q.id) LEFT JOIN quote_decisions c ON c.quote_id=r.quote_id AND c.revision=r.revision WHERE (?='' OR $state=?) $jobFilter $cursor ORDER BY q.created_ms DESC,q.id DESC LIMIT ?", args.toTypedArray()).use { rows -> buildList {
                 while (rows.moveToNext()) add(Cursor(rows.getLong(1), rows.getString(0)))
             } }
         val summaries = keys.take(limit).map { key ->

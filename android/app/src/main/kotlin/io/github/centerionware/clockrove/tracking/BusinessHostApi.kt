@@ -132,7 +132,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "quotes" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
                 val before = (raw as? Map<*, *>)?.let { Input(it).let { cursor -> QuoteStore.Cursor(cursor.integer("created"), cursor.string("id")) } }
-                val state = repository.quotes(before, if (input.value.containsKey("limit")) input.int("limit") else 20, input.nullable("status"))
+                val state = repository.quotes(before, if (input.value.containsKey("limit")) input.int("limit") else 20, input.nullable("status"), input.nullable("jobId"))
                 return mapOf("version" to state.version, "today" to state.today, "timezone" to state.timezone,
                     "next" to state.page.next?.let { mapOf("created" to it.created, "id" to it.id) },
                     "entries" to state.page.entries.map { entry -> mapOf("quoteId" to entry.id, "number" to entry.number,
@@ -187,7 +187,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "quoteContext" -> return repository.quote(input.string("quoteId")).let { state ->
                 mapOf("version" to state.version, "draftJson" to state.draft?.encode(), "draftDigits" to state.draftDigits, "today" to state.today, "timezone" to state.timezone,
                     "draftCustomer" to state.draftCustomer, "draftEmail" to state.draftEmail, "draftCompany" to state.draftCompany, "draftStyle" to state.draftStyle,
-                    "latest" to state.latest?.let(::quoteRevision))
+                    "latest" to state.latest?.let(::quoteRevision), "linkedJobs" to state.linkedJobs, "jobName" to state.jobName)
             }
             "resolveSessionTime" -> return SessionTime.resolve(input.string("localTime"), input.string("timezone")).map {
                 mapOf("instant" to it.instant, "offsetSeconds" to it.offsetSeconds, "label" to it.label)
@@ -309,7 +309,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                     QuoteScopeStore.Item(item.string("lineId"), item.string("taskId"), item.string("title"), item.bool("existing"))
                 } }
                 repository.applyQuoteScope(id, version, QuoteScopeStore.Draft(v.string("quoteId"), v.int("revision"), v.string("jobId"), items,
-                    v.string("note"), v.bool("confirmed"), v.nullable("newJobName"), v.bool("historicalReviewed"), v.bool("jobDifferencesReviewed")))
+                    v.string("note"), v.bool("confirmed"), v.nullable("newJobName"), v.bool("historicalReviewed"), v.bool("jobDifferencesReviewed"),
+                    if (v.value.containsKey("acceptRevision")) v.bool("acceptRevision") else false))
             }
             "saveQuote" -> {
                 val rows = requireNotNull(v.value["lines"] as? List<*>); require(rows.size in 1..2000)

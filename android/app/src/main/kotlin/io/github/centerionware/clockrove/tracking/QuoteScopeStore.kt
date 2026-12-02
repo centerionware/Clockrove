@@ -15,9 +15,10 @@ internal object QuoteScopeStore {
     }
     data class Draft(val quoteId: String, val revision: Int, val jobId: String, val items: List<Item>,
         val note: String, val confirmed: Boolean, val newJobName: String? = null,
-        val historicalReviewed: Boolean = false, val jobDifferencesReviewed: Boolean = false) {
+        val historicalReviewed: Boolean = false, val jobDifferencesReviewed: Boolean = false,
+        val acceptRevision: Boolean = false) {
         fun values(): List<Any?> = listOf(quoteId, revision, jobId, JSONArray(items.map { it.json() }), note,
-            confirmed, newJobName, historicalReviewed, jobDifferencesReviewed)
+            confirmed, newJobName, historicalReviewed, jobDifferencesReviewed) + if (acceptRevision) listOf(true) else emptyList<Boolean>()
     }
     data class Binding(val lineId: String, val jobId: String, val taskId: String, val kind: String, val originalRevision: Int)
     fun install(db: SQLiteDatabase) {
@@ -30,6 +31,10 @@ internal object QuoteScopeStore {
     fun bindings(db: SQLiteDatabase, quoteId: String): List<Binding> = db.rawQuery("SELECT line_id,job_id,task_id,kind,original_revision FROM quote_scope_lines WHERE quote_id=? ORDER BY line_id", arrayOf(quoteId)).use { rows -> buildList {
         while (rows.moveToNext()) add(Binding(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getInt(4)))
     } }
+    fun linkedJobs(db: SQLiteDatabase, quoteId: String, revision: Int): Map<String, String> = db.rawQuery(
+        "SELECT s.line_id,s.job_id FROM quote_scope_lines s JOIN quote_scope_revisions r ON r.quote_id=s.quote_id AND r.line_id=s.line_id WHERE r.quote_id=? AND r.revision=?",
+        arrayOf(quoteId, revision.toString())
+    ).use { rows -> buildMap { while (rows.moveToNext()) put(rows.getString(0), rows.getString(1)) } }
     private fun used(db: SQLiteDatabase, table: String, kind: String, value: String): Boolean = db.rawQuery(
         "SELECT id FROM $table WHERE id=? UNION ALL SELECT entity_id FROM entity_heads WHERE kind=? AND entity_id=? LIMIT 1", arrayOf(value, kind, value)).use { it.moveToFirst() }
     fun apply(db: SQLiteDatabase, value: Draft, at: Long, strings: Context): String? {
@@ -37,7 +42,10 @@ internal object QuoteScopeStore {
             !id.matches(value.jobId) || value.items.size !in 1..2000 || value.items.map { it.lineId }.toSet().size != value.items.size ||
             value.items.map { it.taskId }.toSet().size != value.items.size || value.items.any { !id.matches(it.taskId) || it.title.isBlank() || it.title.length > 240 || '\u0000' in it.title }) return "INVALID_QUOTE_SCOPE"
         val issued = QuoteStore.revision(db, value.quoteId, value.revision) ?: return "QUOTE_UNAVAILABLE"
-        if (issued.decision != "ACCEPTED") return "QUOTE_ACCEPTANCE_REQUIRED"
+        if (value.acceptRevision) {
+            if (issued.decision != null) return "QUOTE_ALREADY_DECIDED"
+            if (QuoteStore.latest(db, value.quoteId)?.revision != value.revision) return "QUOTE_REVISION_CHANGED"
+        } else if (issued.decision != "ACCEPTED") return "QUOTE_ACCEPTANCE_REQUIRED"
         if (QuoteStore.latest(db, value.quoteId)?.revision != value.revision && !value.historicalReviewed) return "QUOTE_HISTORICAL_REVIEW_REQUIRED"
         val frozen = JSONObject(issued.payload); val source = QuoteStore.Draft.decode(frozen.getJSONObject("draft").toString())
         if (Currency.getInstance(source.currency).defaultFractionDigits != frozen.getInt("digits")) return "QUOTE_CURRENCY_PRECISION_CHANGED"
@@ -80,6 +88,10 @@ internal object QuoteScopeStore {
         }
         // Every rejection above precedes every write. Unexpected storage failures
         // below must throw and roll back the repository's entire transaction.
+        if (value.acceptRevision) {
+            val conflict = QuoteStore.decide(db, value.quoteId, value.revision, "ACCEPTED", "", true, at)
+            if (conflict != null) return conflict
+        }
         if (!exists) {
             db.execSQL("INSERT INTO jobs(id,name,currency,billing_mode,customer_id,hourly_rate_minor) VALUES(?,?,?,?,?,?)", arrayOf<Any?>(value.jobId, value.newJobName!!.trim(), source.currency, mode, source.customerId, MoneyMath.legacy(rate)))
             BusinessSchema.seedBoard(db, value.jobId, at)

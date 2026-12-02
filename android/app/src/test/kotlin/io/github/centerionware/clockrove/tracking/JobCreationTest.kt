@@ -64,6 +64,20 @@ class JobCreationTest {
         assertEquals("Synthetic", repository.snapshot().jobs.single().name)
         assertNull(create("next", job = "next").conflict); assertEquals("EUR", repository.jobDetail("next").job.settings.currency)
     }
+    @Test fun customerIsValidatedAndCapturedByTheOriginalJobCommand() {
+        val customer = BusinessStore.Customer("customer", "Synthetic customer")
+        assertNull(repository.saveCustomer("add-customer", version, customer).conflict)
+        val v = version
+        assertEquals("CUSTOMER_UNAVAILABLE", repository.createJob("bad", v, "job", "Work", "gone").conflict)
+        assertTrue(repository.snapshot().jobs.isEmpty())
+        val first = repository.createJob("new", v, "job", "Work", customer.id)
+        assertNull(first.conflict)
+        assertEquals(customer.id, repository.jobDetail("job").job.settings.customerId)
+        assertEquals(first, repository.createJob("new", v, "job", "Work", customer.id))
+        assertEquals("COMMAND_ID_REUSED", repository.createJob("new", v, "job", "Work").conflict)
+        assertNull(repository.snapshot().running)
+    }
+
     @Test fun concurrentDuplicateRequestsCommitOneIdentityAndBoard() {
         val pool = Executors.newFixedThreadPool(2); val gate = CountDownLatch(1); val v = version
         try {
