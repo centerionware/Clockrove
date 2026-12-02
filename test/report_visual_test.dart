@@ -49,9 +49,10 @@ class _VisualReport extends ReportApi {
     ),
   ];
   @override
-  Future<ReportContext> context() async => const ReportContext('UTC', [
-    ReportJob('job', 'Studio renovation', false),
-  ]);
+  Future<ReportContext> context({List<String>? jobIds}) async =>
+      const ReportContext('UTC', [
+        ReportJob('job', 'Studio renovation', false),
+      ]);
   @override
   Future<WorkReport> report(ReportSelection s) async => WorkReport(
     1,

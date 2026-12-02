@@ -61,10 +61,10 @@ class _Timer extends TimerApi {
 
 class _Report extends ReportApi {
   @override
-  Future<ReportContext> context() async => const ReportContext(
-    'America/Los_Angeles',
-    [ReportJob('job-one', 'Kitchen remodel', false)],
-  );
+  Future<ReportContext> context({List<String>? jobIds}) async =>
+      const ReportContext('America/Los_Angeles', [
+        ReportJob('job-one', 'Kitchen remodel', false),
+      ]);
 }
 
 class _Settings extends BusinessSettingsApi {

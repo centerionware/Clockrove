@@ -80,7 +80,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
   Future<void> _load() async {
     if (_invoicePending) return;
     try {
-      final data = await ref.read(reportApiProvider).context();
+      final data = await ref
+          .read(reportApiProvider)
+          .context(jobIds: widget.jobId == null ? null : [widget.jobId!]);
       if (!mounted) return;
       final now = DateTime.now();
       final previous = _selection;
@@ -88,7 +90,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
         _context = data;
         _error = null;
         _selection = ReportSelection(
-          previous?.firstDate ?? reportDate(DateTime(now.year, now.month)),
+          previous?.firstDate ??
+              data.defaultFirstDate ??
+              reportDate(DateTime(now.year, now.month)),
           previous?.lastDate ?? reportDate(now),
           data.timezone,
           previous?.jobs
