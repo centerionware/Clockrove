@@ -30,6 +30,7 @@ class _Reports extends ReportApi {
   final attempts = <(String, int, String)>[];
   int version = 1;
   ReportSelection? exported;
+  List<String>? requestedJobs;
   @override
   Future<InvoiceBillingPreview> invoiceBillingPreview(
     ReportSelection selection,
@@ -60,9 +61,16 @@ class _Reports extends ReportApi {
           ],
   );
   @override
-  Future<ReportContext> context() async => const ReportContext('UTC', [
-    ReportJob('job', 'Synthetic renovation', false),
-  ]);
+  Future<ReportContext> context({List<String>? jobIds}) async {
+    requestedJobs = jobIds;
+    return const ReportContext(
+      'UTC',
+      [ReportJob('job', 'Synthetic renovation', false)],
+      [],
+      '2026-09-01',
+    );
+  }
+
   @override
   Future<WorkReport> report(ReportSelection s) async => WorkReport(
     version,
@@ -388,6 +396,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.exported!.jobs, ['job']);
     expect(api.exported!.timezone, 'UTC');
+    expect(api.exported!.firstDate, '2026-09-01');
+    expect(api.requestedJobs, ['job']);
     expect(find.text('CSV saved.'), findsOneWidget);
   });
   testWidgets(

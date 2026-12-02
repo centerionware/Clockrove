@@ -16,11 +16,12 @@ class _Reports extends ReportApi {
   bool? savedPdf;
 
   @override
-  Future<ReportContext> context() async => const ReportContext(
-    'UTC',
-    [ReportJob('job', 'Synthetic tile renovation', false)],
-    [ReportCustomer('customer', 'Synthetic customer', false)],
-  );
+  Future<ReportContext> context({List<String>? jobIds}) async =>
+      const ReportContext(
+        'UTC',
+        [ReportJob('job', 'Synthetic tile renovation', false)],
+        [ReportCustomer('customer', 'Synthetic customer', false)],
+      );
 
   @override
   Future<BusinessFinancialReport> businessReport(

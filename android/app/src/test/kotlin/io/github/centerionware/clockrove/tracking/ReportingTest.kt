@@ -29,9 +29,9 @@ class ReportingTest {
     }
     @After fun close() { repository.close() }
     private fun at(value: String) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(value)!!.time
-    private fun session(start: String, end: String?) {
+    private fun session(start: String, end: String?, jobId: String = job) {
         val id = "start-${sequence++}"
-        assertNull(repository.execute(TimerRepository.Command(id, version, TimerRepository.Action.START, job, at(start), "UTC", 0, TimerRepository.Origin.MANUAL)).conflict)
+        assertNull(repository.execute(TimerRepository.Command(id, version, TimerRepository.Action.START, jobId, at(start), "UTC", 0, TimerRepository.Origin.MANUAL)).conflict)
         if (end != null) assertNull(repository.execute(TimerRepository.Command("stop-${sequence++}", version, TimerRepository.Action.STOP, null, at(end), "UTC", 0, TimerRepository.Origin.MANUAL)).conflict)
     }
     private fun selection(first: String = "2026-11-01", last: String = first, zone: String = "America/New_York") = ReportStore.Selection(first, last, zone, listOf(job))
@@ -174,5 +174,43 @@ class ReportingTest {
         assertEquals(skipped[0].end, skipped[1].start); assertEquals(skipped[1].end, skipped[2].start)
         val midnight = ReportStore.days(selection("2015-10-18", zone = "America/Sao_Paulo")).single()
         assertEquals(23L * 3600000, midnight.end - midnight.start)
+    }
+
+    @Test fun defaultReportStartFollowsEarliestUninvoicedThenUnpaidWork() {
+        session("2026-09-01T10:00:00.000Z", "2026-09-01T11:00:00.000Z")
+        session("2026-11-01T10:00:00.000Z", "2026-11-01T11:00:00.000Z")
+        assertEquals("2026-09-01", repository.defaultReportFirstDate("America/New_York"))
+
+        val first = ReportStore.Selection("2026-09-01", "2026-09-01", "UTC", listOf(job))
+        assertNull(repository.prepareInvoice("prepare-first", version, "first", first).conflict)
+        assertEquals("2026-09-01", repository.defaultReportFirstDate("America/New_York"))
+        val firstDue = repository.invoicePayments("first").second.balance.due.toString()
+        assertNull(repository.recordInvoicePayment("pay-first", version, InvoicePaymentStore.Draft(
+            "payment-first", "first", firstDue, "USD", at("2026-09-02T10:00:00.000Z"), "UTC"
+        )).conflict)
+        assertEquals("2026-11-01", repository.defaultReportFirstDate("America/New_York"))
+
+        val second = ReportStore.Selection("2026-11-01", "2026-11-01", "UTC", listOf(job))
+        assertNull(repository.prepareInvoice("prepare-second", version, "second", second).conflict)
+        val secondDue = repository.invoicePayments("second").second.balance.due.toString()
+        assertNull(repository.recordInvoicePayment("pay-second", version, InvoicePaymentStore.Draft(
+            "payment-second", "second", secondDue, "USD", at("2026-11-02T10:00:00.000Z"), "UTC"
+        )).conflict)
+        assertNull(repository.defaultReportFirstDate("America/New_York"))
+    }
+
+    @Test fun defaultReportStartUsesTheDeviceCalendarDay() {
+        session("2026-09-01T02:00:00.000Z", "2026-09-01T03:00:00.000Z")
+        assertEquals("2026-08-31", repository.defaultReportFirstDate("America/New_York"))
+        assertEquals("2026-09-01", repository.defaultReportFirstDate("UTC"))
+    }
+
+    @Test fun defaultReportStartCanBeScopedToTheReportJobs() {
+        val other = repository.createJob("Synthetic earlier job")
+        session("2026-08-01T10:00:00.000Z", "2026-08-01T11:00:00.000Z", other)
+        session("2026-09-01T10:00:00.000Z", "2026-09-01T11:00:00.000Z")
+        assertEquals("2026-09-01", repository.defaultReportFirstDate("UTC", listOf(job)))
+        assertEquals("2026-08-01", repository.defaultReportFirstDate("UTC", listOf(other)))
+        assertEquals("2026-08-01", repository.defaultReportFirstDate("UTC"))
     }
 }

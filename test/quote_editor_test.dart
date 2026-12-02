@@ -58,7 +58,8 @@ class _Timer extends TimerApi {
 
 class _Jobs extends ReportApi {
   @override
-  Future<ReportContext> context() async => const ReportContext('UTC', []);
+  Future<ReportContext> context({List<String>? jobIds}) async =>
+      const ReportContext('UTC', []);
 }
 
 class _Templates extends BusinessApi {

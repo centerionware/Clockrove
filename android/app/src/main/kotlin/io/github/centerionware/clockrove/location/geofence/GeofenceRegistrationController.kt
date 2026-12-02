@@ -28,19 +28,7 @@ internal class GeofenceRegistrationController(
     private var observedRequest: Request? = null
     private var faultEpoch = 0L
     private var inFlight = false
-    private var initial = true
     private var retry = false
-
-    fun prepareRecovery() {
-        if (initial) {
-            initial = false
-            // A cold process may have been started to deliver an already observed
-            // transition. Preserve its membership history and timestamp barrier.
-            // A persisted departure still needs review before an alarm can end it.
-            if (wasRequested() && repository.pendingDeparture() != null)
-                repository.geofenceProblem(TimerRepository.GeofenceProblem.RECOVERY_UNCERTAIN)
-        }
-    }
 
     fun providerUnavailable() {
         faultEpoch++
@@ -49,7 +37,6 @@ internal class GeofenceRegistrationController(
     }
 
     fun reconcile(force: Boolean = false) {
-        prepareRecovery()
         val sites = repository.sitesToRegister()
         val allowed = permitted()
         val request = Request(sites.map { it.registrationKey }.sorted(), allowed)

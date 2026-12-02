@@ -38,10 +38,18 @@ class ReportJob {
 }
 
 class ReportContext {
-  const ReportContext(this.timezone, this.jobs, [this.customers = const []]);
+  const ReportContext(
+    this.timezone,
+    this.jobs, [
+    this.customers = const [],
+    this.defaultFirstDate,
+  ]);
   final String timezone;
   final List<ReportJob> jobs;
   final List<ReportCustomer> customers;
+
+  /// First calendar day with work not settled by a fully paid invoice.
+  final String? defaultFirstDate;
 }
 
 class ReportCustomer {
@@ -616,9 +624,12 @@ class ReportApi {
   const ReportApi();
   static const _channel = MethodChannel('clockrove/business/v1');
   static const _documents = MethodChannel('clockrove/documents/v1');
-  Future<ReportContext> context() async {
+  Future<ReportContext> context({List<String>? jobIds}) async {
+    final arguments = <String, Object?>{};
+    if (jobIds != null) arguments['jobIds'] = jobIds;
     final v = (await _channel.invokeMapMethod<Object?, Object?>(
       'reportContext',
+      arguments,
     ))!;
     return ReportContext(
       v['timezone'] as String,
@@ -638,6 +649,7 @@ class ReportApi {
           customer['archived'] as bool,
         );
       }).toList(),
+      v['defaultFirstDate'] as String?,
     );
   }
 

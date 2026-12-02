@@ -41,8 +41,6 @@ internal object GeofenceRuntime {
             { AndroidGeofencePlatform.hasPermission(context) },
             { preferences.getBoolean("cleanupRequired", false) },
             { preferences.edit().putBoolean("cleanupRequired", it).commit(); Unit }, ::publishHealth)
-        // Hold recovery uncertainty before any already-delivered alarm can finalize.
-        controller.prepareRecovery()
         registration = controller
         subscription = repository.subscribe {
             DepartureRuntime.executor.execute {

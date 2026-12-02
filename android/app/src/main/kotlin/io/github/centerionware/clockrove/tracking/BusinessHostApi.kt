@@ -257,7 +257,11 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "archivedJobs" -> { val s = repository.archiveSnapshot(); return mapOf("version" to s.version, "jobs" to s.jobs.map { mapOf("id" to it.id, "name" to it.name, "archivedMillis" to it.archivedMillis, "canDelete" to it.canDelete) }) }
             "reportContext" -> {
                 val customers = repository.businessSnapshot().customers
-                return mapOf("timezone" to java.util.TimeZone.getDefault().id,
+                val jobIds = if (input.value.containsKey("jobIds")) input.strings("jobIds") else null
+                require(jobIds == null || jobIds.isNotEmpty() && jobIds.size <= 1000 && jobIds.distinct().size == jobIds.size)
+                val timezone = java.util.TimeZone.getDefault().id
+                return mapOf("timezone" to timezone,
+                    "defaultFirstDate" to repository.defaultReportFirstDate(timezone, jobIds),
                     "jobs" to repository.reportChoices().map { mapOf("id" to it.first, "name" to it.second, "archived" to it.third) },
                     "customers" to customers.map { mapOf("id" to it.id, "name" to it.name, "archived" to it.archived) })
             }

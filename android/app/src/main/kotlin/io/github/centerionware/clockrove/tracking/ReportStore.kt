@@ -10,6 +10,7 @@ import java.util.Date
 import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
+import org.json.JSONObject
 
 /** One selection powers totals, list, map and export. No report read changes work. */
 internal object ReportStore {
@@ -33,6 +34,8 @@ internal object ReportStore {
         /** Samples from the still-open session: viewable now, never finalized exports. */
         val provisionalPoints: List<Point> = emptyList())
     private val utc = TimeZone.getTimeZone("UTC")
+    private data class TimeClaim(val invoiceId: String, val sessionId: String, val start: Long, val end: Long)
+    private data class TaskClaim(val invoiceId: String, val taskId: String)
     private fun calendar(zone: TimeZone): GregorianCalendar = GregorianCalendar(zone, Locale.ROOT).apply { gregorianChange = Date(Long.MIN_VALUE) }
     private fun dateParts(value: String) = value.split('-').map { it.toInt() }
     private fun midnight(value: String, zone: TimeZone): Long {
@@ -72,6 +75,69 @@ internal object ReportStore {
         require(durationMillis.signum() >= 0 && rateMinor.signum() >= 0)
         return durationMillis.multiply(rateMinor).add(BigInteger.valueOf(1800000)).divide(BigInteger.valueOf(3600000))
     }
+    private fun invoiceTotal(payload: String): String = try {
+        val document = JSONObject(payload)
+        PaymentMath.parseMajor(document.getString("total"), document.getInt("digits")).toString()
+    } catch (_: Exception) { "" }
+
+    /**
+     * Earliest work date not settled by a fully paid invoice, using [timezone]
+     * calendar days. An unpaid claim keeps its own work in range. Paid claims
+     * count as coverage, so their sessions and tasks are skipped unless an
+     * unbilled gap remains in the same session.
+     */
+    fun defaultFirstDate(db: SQLiteDatabase, timezone: String, jobIds: List<String>? = null): String? {
+        val scope = jobIds?.toSet()
+        val unpaid = mutableSetOf<String>()
+        db.rawQuery("SELECT i.id,i.job_id,i.payload,(SELECT e.payload FROM invoice_payment_events e WHERE e.invoice_id=i.id ORDER BY e.command_version DESC,e.ordinal DESC LIMIT 1) FROM invoices i WHERE NOT EXISTS(SELECT 1 FROM invoice_voids v WHERE v.invoice_id=i.id)", null).use { rows ->
+            while (rows.moveToNext()) {
+                if (scope != null && rows.getString(1) !in scope) continue
+                val due = if (rows.isNull(3)) invoiceTotal(rows.getString(2)) else
+                    try { JSONObject(rows.getString(3)).optString("due_minor", "") } catch (_: Exception) { "" }
+                if (due != "0") unpaid.add(rows.getString(0))
+            }
+        }
+        val timeClaims = db.rawQuery("SELECT c.invoice_id,c.session_id,c.start_ms,c.end_ms FROM invoice_time_claims c WHERE c.released_ms IS NULL AND NOT EXISTS(SELECT 1 FROM invoice_voids v WHERE v.invoice_id=c.invoice_id) ORDER BY c.session_id,c.start_ms,c.id", null).use { rows ->
+            buildList { while (rows.moveToNext()) add(TimeClaim(rows.getString(0), rows.getString(1), rows.getLong(2), rows.getLong(3))) }
+        }
+        val taskClaims = db.rawQuery("SELECT c.invoice_id,c.task_id FROM invoice_task_claims c WHERE c.released_ms IS NULL AND NOT EXISTS(SELECT 1 FROM invoice_voids v WHERE v.invoice_id=c.invoice_id)", null).use { rows ->
+            buildList { while (rows.moveToNext()) add(TaskClaim(rows.getString(0), rows.getString(1))) }
+        }
+        var earliest: Long? = null
+        fun consider(value: Long) {
+            if (value <= 0) return
+            val current = earliest
+            if (current == null || value < current) earliest = value
+        }
+        val bySession = timeClaims.groupBy { it.sessionId }
+        db.rawQuery("SELECT id,job_id,start_ms,end_ms FROM sessions WHERE end_ms IS NOT NULL", null).use { rows ->
+            while (rows.moveToNext()) {
+                if (scope != null && rows.getString(1) !in scope) continue
+                val claims = bySession[rows.getString(0)].orEmpty()
+                val end = rows.getLong(3)
+                var cursor = rows.getLong(2)
+                for (claim in claims) {
+                    if (claim.start > cursor) break
+                    if (claim.end > cursor) cursor = claim.end
+                    if (cursor >= end) break
+                }
+                if (cursor < end) consider(cursor)
+            }
+        }
+        timeClaims.filter { it.invoiceId in unpaid }.forEach { consider(it.start) }
+        val taskOwner = taskClaims.associateBy { it.taskId }
+        db.rawQuery("SELECT id,job_id,completed_ms FROM kanban_cards WHERE billable=1 AND completed_ms IS NOT NULL", null).use { rows ->
+            while (rows.moveToNext()) {
+                if (scope != null && rows.getString(1) !in scope) continue
+                val owner = taskOwner[rows.getString(0)]
+                if (owner == null || owner.invoiceId in unpaid) consider(rows.getLong(2))
+            }
+        }
+        return earliest?.let { instant ->
+            SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone(timezone) }.format(Date(instant))
+        }
+    }
+
     fun read(db: SQLiteDatabase, selection: Selection): Report {
         val days = days(selection); val first = days.first().start; val end = days.last().end
         val jobs = selection.jobIds.map { BusinessStore.job(db, it) }
