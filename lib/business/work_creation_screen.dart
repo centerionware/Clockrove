@@ -77,6 +77,44 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
     ));
   }
 
+  Widget _kindChoice(BuildContext context, WorkKind kind) {
+    final selected = _kind == kind;
+    final message = kind == WorkKind.job
+        ? AppMessage.creationJob
+        : AppMessage.creationQuote;
+    final label = message.of(context);
+    final icon = kind == WorkKind.job
+        ? Icons.work_outline
+        : Icons.description_outlined;
+    final onPressed = _pending
+        ? null
+        : () => setState(() {
+            _kind = kind;
+            if (kind == WorkKind.quote) _visitedQuote = true;
+          });
+    return Semantics(
+      key: ValueKey(kind),
+      container: true,
+      excludeSemantics: true,
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      enabled: !_pending,
+      label: label,
+      onTap: onPressed,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : null,
+        ),
+        icon: Icon(icon),
+        label: Text(label),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(businessSettingsProvider);
@@ -98,28 +136,16 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SegmentedButton<WorkKind>(
+                child: Flex(
+                  mainAxisSize: MainAxisSize.min,
                   direction: stackChoices ? Axis.vertical : Axis.horizontal,
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: WorkKind.job,
-                      icon: const Icon(Icons.work_outline),
-                      label: Text(AppMessage.creationJob.of(context)),
-                    ),
-                    ButtonSegment(
-                      value: WorkKind.quote,
-                      icon: const Icon(Icons.description_outlined),
-                      label: Text(AppMessage.creationQuote.of(context)),
-                    ),
+                  children: [
+                    for (final kind in WorkKind.values)
+                      Flexible(
+                        flex: stackChoices ? 0 : 1,
+                        child: _kindChoice(context, kind),
+                      ),
                   ],
-                  selected: {_kind},
-                  onSelectionChanged: _pending
-                      ? null
-                      : (selection) => setState(() {
-                          _kind = selection.single;
-                          if (_kind == WorkKind.quote) _visitedQuote = true;
-                        }),
                 ),
               ),
               Expanded(

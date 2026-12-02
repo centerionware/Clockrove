@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui show Tristate;
 
 import 'package:clockrove/automation/automation_screen.dart';
 import 'package:clockrove/automation/automation_api.dart';
@@ -357,14 +358,17 @@ void main() {
         await tester.ensureVisible(entryText);
         await tester.tap(entryText);
         await _pumpNavigation(tester);
-        final chooser = find.byType(SegmentedButton<WorkKind>);
+        Finder choice(WorkKind kind) => find.byKey(ValueKey(kind));
+        bool selected(WorkKind kind) {
+          final data = tester.getSemantics(choice(kind)).getSemanticsData();
+          return data.flagsCollection.isSelected == ui.Tristate.isTrue;
+        }
+
+        expect(selected(initial), isTrue);
         expect(
-          tester.widget<SegmentedButton<WorkKind>>(chooser).direction,
-          Axis.vertical,
+          tester.getRect(choice(WorkKind.job)).bottom,
+          lessThanOrEqualTo(tester.getRect(choice(WorkKind.quote)).top),
         );
-        expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {
-          initial,
-        });
         for (final kind in [
           initial == WorkKind.job ? WorkKind.quote : WorkKind.job,
           initial,
@@ -373,21 +377,19 @@ void main() {
               ? (AppMessage.creationJob, Icons.work_outline)
               : (AppMessage.creationQuote, Icons.description_outlined);
           final label = translation(message);
-          final text = find.descendant(of: chooser, matching: find.text(label));
+          final segment = choice(kind);
+          final text = find.descendant(of: segment, matching: find.text(label));
           expect(text, findsOneWidget);
           expect(
-            find.descendant(of: chooser, matching: find.byIcon(icon)),
+            find.descendant(of: segment, matching: find.byIcon(icon)),
             findsOneWidget,
           );
-          final segment = find
-              .ancestor(of: text, matching: find.byType(MergeSemantics))
-              .first;
           expect(tester.getSemantics(segment).label, label);
           await tester.tap(text);
           await _pumpNavigation(tester);
-          expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {
-            kind,
-          });
+          expect(selected(kind), isTrue);
+          final other = kind == WorkKind.job ? WorkKind.quote : WorkKind.job;
+          expect(selected(other), isFalse);
           expect(tester.takeException(), isNull);
         }
         await save('create-${initial.name}');
