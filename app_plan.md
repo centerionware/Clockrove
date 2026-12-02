@@ -18,6 +18,7 @@ Clockrove is an offline-first Flutter/Dart timekeeping and job-management app wi
 The required sequence is repository and CI foundation; native feasibility; persistence/domain correctness; manual tracking and widgets; location and geofencing; boards, reporting, maps, and exports; quote/task-image and remaining business features; encrypted backup and merge; whole-app usability and exhaustive E2E/screenshots; release readiness; then deferred iOS. See [milestones.md](docs/plan/milestones.md) for scope, and [release-readiness.md](docs/plan/release-readiness.md) for acceptance and rollout gates.
 
 ## Supporting documents
+- [UI overhaul implementation and acceptance plan](docs/ui_overhaul.md)
 
 - [GitHub Actions, store delivery, and source references](docs/plan/actions-and-references.md)
 - [Current task status](plan_status.md)
