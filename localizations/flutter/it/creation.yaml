@@ -1,0 +1,7 @@
+creationJob: "Lavoro"
+creationQuote: "Preventivo"
+creationName: "Nome"
+creationHelp: "Registra il lavoro o prepara un preventivo per un cliente."
+quoteAcceptAndCreateJob: "Accetta e crea lavoro"
+quoteAcceptAndLinkJob: "Accetta e collega al lavoro"
+quoteAcceptedContinue: "Preventivo accettato. Continua a configurare il lavoro."

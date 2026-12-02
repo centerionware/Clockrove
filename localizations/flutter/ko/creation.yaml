@@ -1,0 +1,7 @@
+creationJob: "작업"
+creationQuote: "견적"
+creationName: "이름"
+creationHelp: "업무를 기록하거나 고객에게 줄 견적을 작성하세요."
+quoteAcceptAndCreateJob: "수락하고 작업 만들기"
+quoteAcceptAndLinkJob: "수락하고 작업에 연결"
+quoteAcceptedContinue: "견적이 수락되었습니다. 작업 설정을 계속하세요."

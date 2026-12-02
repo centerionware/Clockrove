@@ -1,0 +1,7 @@
+creationJob: "Job"
+creationQuote: "Quote"
+creationName: "Name"
+creationHelp: "Record work or prepare an estimate for a customer."
+quoteAcceptAndCreateJob: "Accept and create job"
+quoteAcceptAndLinkJob: "Accept and link to job"
+quoteAcceptedContinue: "Quote accepted. Continue setting up the job."

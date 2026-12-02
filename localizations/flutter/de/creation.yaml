@@ -1,0 +1,7 @@
+creationJob: "Auftrag"
+creationQuote: "Angebot"
+creationName: "Name"
+creationHelp: "Arbeit erfassen oder ein Angebot für einen Kunden erstellen."
+quoteAcceptAndCreateJob: "Annehmen und Auftrag erstellen"
+quoteAcceptAndLinkJob: "Annehmen und mit Auftrag verknüpfen"
+quoteAcceptedContinue: "Angebot angenommen. Auftrag weiter einrichten."

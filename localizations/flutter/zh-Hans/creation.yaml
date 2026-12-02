@@ -1,0 +1,7 @@
+creationJob: "工作"
+creationQuote: "报价"
+creationName: "名称"
+creationHelp: "记录工作或为客户准备报价。"
+quoteAcceptAndCreateJob: "接受并创建工作"
+quoteAcceptAndLinkJob: "接受并关联工作"
+quoteAcceptedContinue: "报价已接受。请继续设置工作。"
