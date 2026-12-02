@@ -151,7 +151,6 @@ class GeofencePlatformAdapterTest {
         cleanupRequired = true
         clock = 3500
 
-        registry.prepareRecovery()
         handler.receive(
             repository.sitesToRegister().map { it.registrationKey }.toSet(),
             GeofenceMembership.Presence.INSIDE, 3000, 3400,
@@ -162,17 +161,39 @@ class GeofencePlatformAdapterTest {
         assertEquals(listOf(running.id), starts)
     }
 
-    @Test fun processRecoveryHoldsCandidateBeforeAnyAlarmCanFinalizeIt() {
+    @Test fun processRecoveryKeepsAPersistedDepartureSchedulableWithoutReview() {
         configure()
         val session = startAndDepart()
         cleanupRequired = true
-        clock = 90000
-        registry.prepareRecovery()
-        assertEquals(TimerRepository.DepartureResult.NEEDS_REVIEW, repository.finalizeDeparture(session, clock))
-        assertNull(repository.schedulableDeparture())
-        assertEquals(session, repository.snapshot().running!!.id)
+        clock = 65000
+        assertEquals(session, repository.schedulableDeparture()?.sessionId)
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
+        assertEquals(TimerRepository.DepartureResult.FINALIZED, repository.finalizeDeparture(session, clock))
+        assertNull(repository.snapshot().running)
         registry.reconcile()
         assertEquals(1, calls.size)
+    }
+
+    @Test fun coldStartedReentryCancelsThePersistedDepartureWithoutReview() {
+        configure()
+        val session = startAndDepart()
+        cleanupRequired = true
+        // The re-entry location timestamp predates the cold-start process time;
+        // it is still a known timely return and must not be treated as stale.
+        clock = 4500
+        event(GeofenceMembership.Presence.INSIDE, 4100)
+        assertNull(repository.pendingDeparture())
+        assertEquals(session, repository.snapshot().running!!.id)
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
+
+        event(GeofenceMembership.Presence.OUTSIDE, 5000)
+        val pending = requireNotNull(repository.pendingDeparture())
+        assertEquals(5000L, pending.detectedUtcMillis)
+        assertEquals(65000L, pending.deadlineUtcMillis)
+        clock = 65000
+        assertEquals(TimerRepository.DepartureResult.FINALIZED,
+            repository.finalizeDeparture(session, clock, pending.deadlineUtcMillis))
+        assertNull(repository.snapshot().running)
     }
 
     @Test fun permissionRevocationRemovesRegistrationsAndPreservesManualTiming() {
