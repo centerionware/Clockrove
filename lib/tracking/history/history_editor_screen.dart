@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../navigation/discard_draft.dart';
 import '../../business/business_api.dart';
 import '../../business/business_command.dart';
 import '../../business/report_screen.dart';
@@ -29,6 +30,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
   List<HistoryTimeChoice> _starts = [], _ends = [];
   HistoryTimeChoice? _selectedStart, _selectedEnd;
   bool _loading = true, _resolving = false, _pending = false, _reviewed = false;
+  bool _dirty = false, _confirming = false;
   String? _error;
   bool get _locked => _loading || _resolving || _pending;
   bool get _editable =>
@@ -93,6 +95,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
       }
       _start.text = bounds[0].localTime;
       _end.text = bounds[1].localTime;
+      _dirty = false;
       await _resolve(preferredStart: start, preferredEnd: end);
     } catch (_) {
       if (mounted) {
@@ -156,6 +159,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
   }
 
   void _changed(String _) => setState(() {
+    _dirty = true;
     _reviewed = false;
     _starts = [];
     _ends = [];
@@ -374,7 +378,14 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
         end != null &&
         end.instant > start.instant;
     return PopScope(
-      canPop: !_pending,
+      canPop: !_pending && !_dirty,
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped || _pending || !_dirty || _confirming) return;
+        _confirming = true;
+        final discard = await confirmDiscardDraft(context);
+        _confirming = false;
+        if (discard && context.mounted) Navigator.pop(context);
+      },
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -515,13 +526,19 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                         AppMessage.legacyStart.of(context),
                         _starts,
                         start,
-                        (v) => setState(() => _selectedStart = v),
+                        (v) => setState(() {
+                          _selectedStart = v;
+                          _dirty = true;
+                        }),
                       ),
                       _choices(
                         AppMessage.legacyEnd.of(context),
                         _ends,
                         end,
-                        (v) => setState(() => _selectedEnd = v),
+                        (v) => setState(() {
+                          _selectedEnd = v;
+                          _dirty = true;
+                        }),
                       ),
                       if (start != null && end != null)
                         Text(

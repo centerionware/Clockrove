@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/destination_row.dart';
 
 enum HelpTopic {
   timekeeping(AppMessage.helpTimekeeping, AppMessage.helpTimekeepingBody),
@@ -21,6 +22,34 @@ enum HelpTopic {
   final AppMessage title;
   final AppMessage bodyMessage;
 
+  IconData get icon => switch (this) {
+    HelpTopic.timekeeping => Icons.schedule,
+    HelpTopic.backups => Icons.backup_outlined,
+    HelpTopic.boards => Icons.view_kanban_outlined,
+    HelpTopic.reports => Icons.bar_chart,
+    HelpTopic.billing => Icons.receipt_long,
+    HelpTopic.widgets => Icons.widgets_outlined,
+    HelpTopic.automation => Icons.location_on_outlined,
+    HelpTopic.locationHistory => Icons.history,
+  };
+
+  List<AppMessage> get path => switch (this) {
+    HelpTopic.timekeeping => const [AppMessage.navTime],
+    HelpTopic.backups => const [
+      AppMessage.navMore,
+      AppMessage.settings,
+      AppMessage.backupAndRestore,
+    ],
+    HelpTopic.boards => const [AppMessage.jobs, AppMessage.boardTitle],
+    HelpTopic.reports => const [AppMessage.reports],
+    HelpTopic.billing => const [AppMessage.quotes],
+    HelpTopic.automation => const [AppMessage.jobs, AppMessage.automationTitle],
+    HelpTopic.locationHistory => const [
+      AppMessage.jobs,
+      AppMessage.historyListTitle,
+    ],
+    HelpTopic.widgets => const [],
+  };
   String get content => bodyMessage.english;
   String body(BuildContext context) => bodyMessage.of(context);
 }
@@ -71,9 +100,9 @@ class _HelpScreenState extends State<HelpScreen> {
           const SizedBox(height: 12),
           if (topics.isEmpty) Text(AppMessage.helpNoResults.of(context)),
           for (final topic in topics)
-            ListTile(
-              title: Text(topic.title.of(context)),
-              trailing: const Icon(Icons.chevron_right),
+            DestinationRow(
+              icon: topic.icon,
+              label: topic.title.of(context),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => HelpTopicScreen(topic: topic),
@@ -117,6 +146,21 @@ class HelpTopicScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 12),
+        if (topic.path.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final (index, step) in topic.path.indexed) ...[
+                  if (index > 0) const Icon(Icons.chevron_right, size: 18),
+                  Text(step.of(context)),
+                ],
+              ],
+            ),
+          ),
         Text(topic.body(context), style: Theme.of(context).textTheme.bodyLarge),
       ],
     ),
@@ -132,22 +176,26 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = topic;
-    return IconButton(
-      tooltip: selected == null
+    return Tooltip(
+      excludeFromSemantics: true,
+      message: selected == null
           ? AppMessage.help.of(context)
           : AppMessage.helpWith.format(context, {
               'topic': selected.title.of(context),
             }),
-      icon: const Icon(Icons.help_outline),
-      onPressed: enabled
-          ? () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => selected == null
-                    ? const HelpScreen()
-                    : HelpTopicScreen(topic: selected),
-              ),
-            )
-          : null,
+      child: TextButton.icon(
+        icon: const Icon(Icons.help_outline),
+        label: Text(AppMessage.help.of(context)),
+        onPressed: enabled
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => selected == null
+                      ? const HelpScreen()
+                      : HelpTopicScreen(topic: selected),
+                ),
+              )
+            : null,
+      ),
     );
   }
 }

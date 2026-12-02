@@ -56,6 +56,7 @@ class BackupPickerDeviceTest {
         click("More")
         click("Settings")
         waitFor("Settings backup section") { findLabel("Backup and restore") }
+        click("Backup and restore")
         click("Restore backup")
         openPicker()
         pressBack()

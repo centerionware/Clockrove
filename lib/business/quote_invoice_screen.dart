@@ -13,6 +13,7 @@ import 'quote_invoice_format.dart';
 import 'quote_invoice_review_dialog.dart';
 import 'quote_scope_api.dart';
 import 'quote_scope_screen.dart';
+import 'report_screen.dart' show reportDate;
 import 'settings_validation_messages.dart';
 import 'tax_rate.dart';
 
@@ -161,6 +162,24 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
     if (_job != null) {
       _load();
     }
+  }
+
+  Future<void> _chooseDates() async {
+    final result = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(9999),
+      initialDateRange: DateTimeRange(
+        start: DateTime.parse(_first.text),
+        end: DateTime.parse(_last.text),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _first.text = reportDate(result.start);
+      _last.text = reportDate(result.end);
+      _changed(source: true);
+    });
   }
 
   @override
@@ -511,57 +530,37 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                       }),
               ),
               const SizedBox(height: 12),
-              Text(
-                AppMessage.quoteInvoiceFirstDate.of(context),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 4),
-              Semantics(
-                identifier: 'quote-invoice-first',
-                child: TextFormField(
-                  controller: _first,
-                  enabled: _enabled,
-                  decoration: InputDecoration(
-                    hintText: AppMessage.dateIsoHint.of(context),
-                  ),
-                  onChanged: (_) => setState(() => _changed(source: true)),
+              OutlinedButton.icon(
+                onPressed: _enabled ? _chooseDates : null,
+                icon: const Icon(Icons.date_range),
+                label: Text(
+                  AppMessage.dateRangeLabel.format(context, {
+                    'first': MaterialLocalizations.of(context)
+                        .formatCompactDate(DateTime.parse(_first.text)),
+                    'last': MaterialLocalizations.of(context)
+                        .formatCompactDate(DateTime.parse(_last.text)),
+                  }),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                AppMessage.quoteInvoiceLastDate.of(context),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 4),
-              Semantics(
-                identifier: 'quote-invoice-last',
-                child: TextFormField(
-                  controller: _last,
-                  enabled: _enabled,
-                  decoration: InputDecoration(
-                    hintText: AppMessage.dateIsoHint.of(context),
+              ExpansionTile(
+                leading: const Icon(Icons.public),
+                title: Text(AppMessage.quoteInvoiceTimezone.of(context)),
+                subtitle: Text(_zone.text),
+                children: [
+                  Semantics(
+                    identifier: 'quote-invoice-zone',
+                    child: TextFormField(
+                      controller: _zone,
+                      enabled: _enabled,
+                      decoration: InputDecoration(
+                        labelText: AppMessage.quoteInvoiceTimezone.of(context),
+                        hintText: AppMessage.ianaTimezoneHint.of(context),
+                      ),
+                      onChanged: (_) => setState(() => _changed(source: true)),
+                    ),
                   ),
-                  onChanged: (_) => setState(() => _changed(source: true)),
-                ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                AppMessage.quoteInvoiceTimezone.of(context),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 4),
-              Semantics(
-                identifier: 'quote-invoice-zone',
-                child: TextFormField(
-                  controller: _zone,
-                  enabled: _enabled,
-                  decoration: InputDecoration(
-                    hintText: AppMessage.ianaTimezoneHint.of(context),
-                  ),
-                  onChanged: (_) => setState(() => _changed(source: true)),
-                ),
-              ),
-              const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: _enabled && _job != null ? _load : null,
                 child: Text(AppMessage.loadQuoteAvailableWork.of(context)),

@@ -404,7 +404,7 @@ class SettingsSaveDeviceTest {
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             openTab("More")
-            click("Settings")
+            click("Settings"); click("Business and invoices")
             waitFor("Billing defaults")
             enterText("Default tax (%)", savedTaxPercent)
             reveal("Save settings")
@@ -414,7 +414,7 @@ class SettingsSaveDeviceTest {
             val committed = repository.businessSnapshot()
             assertTrue("Changed settings were never committed by the actual app", committed.version > before.version)
             assertEquals("The edited tax default was not persisted", savedTaxUnits, committed.settings.defaultTaxUnits)
-            waitFor("Settings"); click("Settings")
+            waitFor("Backup and restore"); click("Business and invoices")
             waitFor("Billing defaults")
             assertEquals("The edited setting did not survive reopening Settings", savedTaxUnits, repository.businessSnapshot().settings.defaultTaxUnits)
             capture("main-settings-save-reopened")
@@ -443,7 +443,7 @@ class SettingsSaveDeviceTest {
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             openTab("More")
-            click("Settings")
+            click("Settings"); click("Business and invoices")
             waitFor("Billing defaults")
             reveal("Preview invoice")
             click("Preview invoice")
@@ -488,7 +488,7 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            openTab("More"); click("Settings")
+            openTab("More"); click("Settings"); click("Maps and location")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",
@@ -502,7 +502,7 @@ class SettingsSaveDeviceTest {
             while (repository.businessSnapshot().settings.defaultLocationRecording && SystemClock.uptimeMillis() < disabledDeadline) SystemClock.sleep(100)
             assertFalse("Global location recording did not save as off", repository.businessSnapshot().settings.defaultLocationRecording)
 
-            waitFor("Settings"); click("Settings")
+            waitFor("Backup and restore"); click("Maps and location")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",

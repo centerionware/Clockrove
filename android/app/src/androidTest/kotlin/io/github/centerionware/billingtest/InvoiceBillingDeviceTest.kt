@@ -408,12 +408,12 @@ class InvoiceBillingDeviceTest {
         assertTrue(repository.legacyInvoiceContext("legacy-invoice").context.legacy)
         assertEquals(10000L, repository.boardSnapshot(job).board.cards.first().quantityUnits)
         try {
-            launch(); openTab("More"); click("Settings"); waitFor("Billing defaults")
+            launch(); openTab("More"); click("Settings"); click("Business and invoices"); waitFor("Billing defaults")
             scrollToStart("Billing defaults")
             enter("Default tax (%)", "7.5"); capture("global-tax-settings")
             reveal("Save settings"); click("Save settings")
             until("Actual main Settings did not save tax") { repository.businessSnapshot().settings.defaultTaxUnits == 75000 }
-            waitFor("Invoices"); click("Invoices"); click("INV-1000")
+            waitFor("Backup and restore"); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); click("Invoices"); click("INV-1000")
             reveal("Review billed work"); click("Review billed work"); waitFor("Review billed work")
             reveal("Previously installed tile"); click("Previously installed tile")
             until("Covered task checkbox did not become checked") {

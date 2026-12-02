@@ -135,6 +135,7 @@ Future<void> _show(
   bool dark = false,
   double scale = 1,
   Key? boundary,
+  String? settingsGroup = 'Business and invoices',
   TimerApi? timer,
   ReportApi? reportApi,
 }) async {
@@ -177,6 +178,10 @@ Future<void> _show(
   await tester.pumpAndSettle();
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
+  if (screen is SettingsScreen && settingsGroup != null) {
+    await tester.tap(find.text(settingsGroup));
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _reveal(WidgetTester tester, String label) async {
@@ -196,10 +201,43 @@ Future<void> _reveal(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'back confirms an edited settings group and preserves a kept draft',
+    (tester) async {
+      final api = _SettingsApi();
+      await _show(
+        tester,
+        api,
+        const SettingsScreen(),
+        settingsGroup: 'Maps and location',
+      );
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backup and restore'), findsOneWidget);
+      expect(api.savedSettings, isNull);
+    },
+  );
   testWidgets('Settings opens the encrypted backup export screen', (
     tester,
   ) async {
-    await _show(tester, _SettingsApi(), const SettingsScreen());
+    await _show(
+      tester,
+      _SettingsApi(),
+      const SettingsScreen(),
+      settingsGroup: 'Backup and restore',
+    );
     await _reveal(tester, 'Export encrypted backup');
     await tester.tap(find.byKey(const ValueKey('settings-export-backup')));
     await tester.pumpAndSettle();
@@ -417,11 +455,11 @@ void main() {
       await tester.tap(find.text('Save settings'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Business and invoices'), findsOneWidget);
       expect(api.savedSettings!.defaultHourlyMinor, '12345');
       reply.complete(const TimerOutcome(2, null));
       await tester.pumpAndSettle();
-      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -676,7 +714,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
           final boundary = GlobalKey();
-          await _show(tester, api, screen, dark: dark, boundary: boundary);
+          await _show(
+            tester,
+            api,
+            screen,
+            dark: dark,
+            boundary: boundary,
+            settingsGroup: null,
+          );
           await tester.runAsync(() async {
             final image =
                 await (boundary.currentContext!.findRenderObject()!

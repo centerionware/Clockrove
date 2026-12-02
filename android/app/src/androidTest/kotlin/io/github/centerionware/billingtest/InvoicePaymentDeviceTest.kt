@@ -265,12 +265,12 @@ class InvoicePaymentDeviceTest {
         val original = InvoiceDocuments.ensure(app, repository, "payment-invoice")
         assertEquals("INV-1000", original.number)
         try {
-            launch(); openTab("More"); click("Settings")
+            launch(); openTab("More"); click("Settings"); click("Business and invoices")
             waitFor("Billing defaults")
             enter("Accounts receivable email (optional)", "accounts@example.test"); capture("receivables-settings")
             reveal("Save settings"); click("Save settings")
             until("Actual AR address did not persist") { repository.businessSnapshot().settings.receivablesEmail == "accounts@example.test" }
-            waitFor("Invoices"); click("Invoices"); click("INV-1000")
+            waitFor("Backup and restore"); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); click("Invoices"); click("INV-1000")
             waitFor("Unpaid"); capture("unpaid")
             reveal("Record payment"); click("Record payment")
             // The route can be visible before its first editable semantics node.
