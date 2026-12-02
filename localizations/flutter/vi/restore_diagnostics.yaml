@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Định dạng dữ liệu của bản sao lưu này không được hỗ trợ."
+restoreStageLimit: "Bản sao lưu này quá lớn nên không thể chuẩn bị khôi phục."
+restoreInvalidHistory: "Lịch sử thay đổi trong bản sao lưu này không nhất quán."

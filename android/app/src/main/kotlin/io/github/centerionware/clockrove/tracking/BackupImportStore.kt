@@ -79,7 +79,7 @@ internal class BackupImportStore(
         val skippedCount: Long,
     )
 
-    class Failure(val code: String, message: String) : IllegalStateException(message)
+    class Failure(val code: String, message: String, val diagnostic: String? = null) : IllegalStateException(message)
 
     internal data class Expected(
         val archiveFormatVersion: Int,
@@ -605,6 +605,7 @@ internal class BackupImportStore(
         throw Failure(
             "INVALID_REVISION_GRAPH",
             "The backup revision history is invalid (${safeDiagnostic(detail)}).",
+            detail.takeIf { it.matches(Regex("[A-Za-z0-9_.:-]{1,120}")) },
         )
 
     /** All writers serialize a JSON object; null is reserved for intentional redaction. */

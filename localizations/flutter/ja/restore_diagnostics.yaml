@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "このバックアップのデータ形式には対応していません。"
+restoreStageLimit: "このバックアップは大きすぎるため、復元の準備ができません。"
+restoreInvalidHistory: "このバックアップの変更履歴に不整合があります。"

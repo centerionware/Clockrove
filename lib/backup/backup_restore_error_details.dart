@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 
-/// Stable restore code plus the first native validation detail, kept copyable
+import '../l10n/app_localizations.dart';
+import 'backup_crypto_v2.dart';
+import 'backup_restore_importer.dart';
+
+/// Stable restore code plus an optional structured support identifier, kept copyable
 /// so a failed restore can be reported without reproducing the whole archive.
 final class BackupRestoreErrorDetails extends StatelessWidget {
   const BackupRestoreErrorDetails({super.key, required this.code, this.detail});
@@ -38,3 +42,23 @@ final class BackupRestoreErrorDetails extends StatelessWidget {
     );
   }
 }
+
+AppMessage backupRestoreErrorMessage(Object error) => switch (error) {
+  BackupCryptoV2CancelledException() => AppMessage.restoreCancelled,
+  BackupUnlockException() => AppMessage.restoreUnlockFailed,
+  BackupRestoreImportCleanupException() ||
+  BackupCryptoV2CleanupException() => AppMessage.restoreCleanupFailed,
+  BackupRestoreReason(:final code) when code.startsWith('schema-') =>
+    AppMessage.restoreUnsupportedSchema,
+  PlatformException(code: 'SCHEMA_UNSUPPORTED') =>
+    AppMessage.restoreUnsupportedSchema,
+  BackupRestoreReason(
+    code: 'row-limit' || 'media-count-limit' || 'media-bytes-limit',
+  ) ||
+  PlatformException(
+    code: 'SNAPSHOT_LIMIT_EXCEEDED',
+  ) => AppMessage.restoreStageLimit,
+  PlatformException(code: 'INVALID_REVISION_GRAPH') =>
+    AppMessage.restoreInvalidHistory,
+  _ => AppMessage.restoreFailed,
+};

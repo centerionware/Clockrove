@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Il formato dei dati di questo backup non è supportato."
+restoreStageLimit: "Questo backup è troppo grande per prepararne il ripristino."
+restoreInvalidHistory: "La cronologia delle modifiche di questo backup contiene incongruenze."

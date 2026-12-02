@@ -34,7 +34,7 @@ internal class BackupHostApi(
             } catch (failure: BackupExportStore.Failure) {
                 result.error(failure.code, failure.message, null)
             } catch (failure: BackupImportStore.Failure) {
-                result.error(failure.code, failure.message, null)
+                result.error(failure.code, failure.message, failure.diagnostic?.let { mapOf("diagnostic" to it) })
             } catch (_: IllegalArgumentException) {
                 result.error("INVALID_ARGUMENT", "Invalid backup request", null)
             } catch (_: ClassCastException) {

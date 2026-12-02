@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Format data cadangan ini tidak didukung."
+restoreStageLimit: "Cadangan ini terlalu besar untuk disiapkan bagi pemulihan."
+restoreInvalidHistory: "Riwayat perubahan dalam cadangan ini tidak konsisten."

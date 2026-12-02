@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Le format des données de cette sauvegarde est incompatible."
+restoreStageLimit: "Cette sauvegarde est trop volumineuse pour préparer sa restauration."
+restoreInvalidHistory: "L’historique des modifications de cette sauvegarde contient des incohérences."

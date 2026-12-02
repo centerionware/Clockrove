@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Bu yedekteki veri biçimi desteklenmiyor."
+restoreStageLimit: "Bu yedek, geri yüklemeye hazırlanamayacak kadar büyük."
+restoreInvalidHistory: "Bu yedeğin değişiklik geçmişi tutarsız."
