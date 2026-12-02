@@ -204,7 +204,12 @@ void main() {
           );
           expect(board.jobId, _job.id);
           expect(board.jobName, name);
-          await tester.tap(find.text(AppMessage.navMenu.english));
+          final menu = find.byTooltip(AppMessage.navMenu.english);
+          expect(
+            find.descendant(of: menu, matching: find.byIcon(Icons.more_horiz)),
+            findsOneWidget,
+          );
+          await tester.tap(menu);
           await _pumpNavigation(tester);
           final reports = find.widgetWithText(
             DestinationRow,

@@ -45,13 +45,16 @@ class JobDestinations extends StatelessWidget {
     required this.jobId,
     required this.name,
     required this.onSelected,
+    this.boardSelected = false,
   });
   final String jobId, name;
   final ValueChanged<Widget> onSelected;
+  final bool boardSelected;
   @override
   Widget build(BuildContext context) {
     Widget destination(IconData icon, AppMessage label, Widget screen) =>
         DestinationRow(
+          selected: boardSelected && screen is JobBoardScreen,
           icon: icon,
           label: label.of(context),
           onTap: () => onSelected(screen),

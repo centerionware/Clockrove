@@ -20,14 +20,15 @@ class JobBoardScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.menu),
-            label: Text(AppMessage.navMenu.of(context)),
+          IconButton(
+            icon: const Icon(Icons.more_horiz),
+            tooltip: AppMessage.navMenu.of(context),
             onPressed: () async {
               final destination = await showModalBottomSheet<Widget>(
                 context: context,
                 useSafeArea: true,
                 builder: (sheet) => JobDestinations(
+                  boardSelected: true,
                   jobId: jobId,
                   name: data.value?.name ?? jobName,
                   onSelected: (screen) => Navigator.pop(sheet, screen),
