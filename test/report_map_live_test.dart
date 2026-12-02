@@ -4,8 +4,7 @@ import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:clockrove/maps/map_provider_settings.dart';
 import 'package:clockrove/maps/work_location_map.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -96,9 +95,9 @@ void main() {
           .replaceAll('{time}', point.label);
       final marker = find.byTooltip(label);
       expect(marker, findsOneWidget);
-      final spoken = tester.semantics
-          .simulatedAccessibilityTraversal()
-          .map((node) => node.tooltip);
+      final spoken = tester.semantics.simulatedAccessibilityTraversal().map(
+        (node) => node.tooltip,
+      );
       expect(spoken, contains(label));
     });
   }
