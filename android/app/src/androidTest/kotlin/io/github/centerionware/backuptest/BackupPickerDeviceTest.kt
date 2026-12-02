@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -70,10 +71,11 @@ class BackupPickerDeviceTest {
         }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
 
-        // The fixture is a plaintext archive: preview detects it without a
-        // password, which also avoids requiring an IME on headless images.
+        // API 24 uses the password-encrypted fixture from the historical app.
+        // API 35 covers the current plaintext archive branch.
+        if (Build.VERSION.SDK_INT == 24) enterHistoricalFixturePassword()
         click("Preview backup", scroll = true)
-        val apply = waitFor("plaintext restore preview") {
+        val apply = waitFor("restore preview") {
             findLabel("Backup ready to review", prefix = true)
         }
         assertTrue(apply.isVisibleToUser)
@@ -101,6 +103,24 @@ class BackupPickerDeviceTest {
         assertEquals(150.0, imported.sites.single().radiusMeters, 0.0)
         assertTrue("Imported automation should start disabled", !imported.settings.enabled)
         assertTrue("Imported site must not be registered", repository.sitesToRegister().isEmpty())
+    }
+
+    private fun enterHistoricalFixturePassword() {
+        val password = waitFor("editable backup password") {
+            findNode { it.isVisibleToUser && it.isEnabled && it.isEditable && it.isPassword }
+        }
+        assertTrue(
+            "The password field must accept accessibility text entry",
+            password.performAction(
+                AccessibilityNodeInfo.ACTION_SET_TEXT,
+                Bundle().apply {
+                    putCharSequence(
+                        AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                        "ClockroveCIFixtureOnly",
+                    )
+                },
+            ),
+        )
     }
 
     @After fun removePublishedFixture() {

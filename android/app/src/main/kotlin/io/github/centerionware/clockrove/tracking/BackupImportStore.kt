@@ -106,6 +106,7 @@ internal class BackupImportStore(
         var lastAccessElapsedMillis: Long,
         var preview: Preview? = null,
         var revisionGraphValidated: Boolean = false,
+        var stagedSchemaVersion: Int = expected.schemaVersion,
     ) {
         internal fun wipeSecret() { secret.fill(0) }
     }

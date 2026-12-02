@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:clockrove/backup/backup_archive.dart';
+import 'package:clockrove/backup/backup_crypto.dart';
 import 'package:clockrove/backup/backup_crypto_v2.dart';
 import 'package:clockrove/backup/backup_file_api.dart';
 import 'package:clockrove/backup/backup_import_api.dart';
@@ -69,25 +72,42 @@ final class BackupRestoreImportResult {
   }
 }
 
-/// Authenticates an encrypted file, then streams a second authenticated pass
-/// through a bounded in-memory parser into the hidden native import stage.
-/// Plaintext archive bytes are never written to a file or accumulated in a
-/// whole-archive buffer. The sealed native preview handle stays open for
-/// conflict paging/resolution and apply until the caller closes the result or
-/// the native idle expiry removes it.
-/// Detects whether a selected file is a plaintext archive or CLKROVE2 envelope.
+/// Detects whether a selected file is a plaintext archive.
 Future<bool> isPlainBackupArchive(BackupEncryptedSource source) async {
-  final prefix = await source
-      .openRead()
-      .expand((chunk) => chunk)
-      .take(8)
-      .toList();
+  final prefix = await _readBackupMagic(source);
   const magic = [0x43, 0x4c, 0x4b, 0x41, 0x52, 0x43, 0x48, 0x31];
   if (prefix.length != magic.length) return false;
   for (var index = 0; index < magic.length; index++) {
     if (prefix[index] != magic[index]) return false;
   }
   return true;
+}
+
+Future<List<int>> _readBackupMagic(
+  BackupEncryptedSource source, {
+  BackupCryptoCancellationToken? cancellationToken,
+}) async {
+  final reader = StreamIterator(
+    source.openRead().expand((chunk) => chunk).take(8),
+  );
+  final cancelled = cancellationToken?.whenCancelled.then<bool>((_) => false);
+  final prefix = <int>[];
+  try {
+    while (prefix.length < 8) {
+      final next = reader.moveNext();
+      final hasByte = cancelled == null
+          ? await next
+          : await Future.any([next, cancelled]);
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const BackupCryptoV2CancelledException();
+      }
+      if (!hasByte) break;
+      prefix.add(reader.current);
+    }
+    return prefix;
+  } finally {
+    await reader.cancel();
+  }
 }
 
 final class BackupRestoreImporter {
@@ -122,7 +142,7 @@ final class BackupRestoreImporter {
       authenticatedArchiveBytes: archive.totalBytes,
       authenticatedArchiveSha256: digest.bytes,
       onHeader: (header) async {
-        if (header.schemaVersion != currentBackupImportSchemaVersion) {
+        if (!supportsBackupImportSchema(header.schemaVersion)) {
           throw BackupRestoreReason(
             'schema-${header.schemaVersion}-of-$currentBackupImportSchemaVersion',
           );
@@ -253,6 +273,9 @@ final class BackupRestoreImporter {
     );
   }
 
+  /// Streams CLKROVE2 through authenticated verification and staging passes.
+  /// CLKROVE1 authenticates one bounded archive in memory before staging.
+  /// The preview handle stays open for conflict resolution and apply.
   Future<BackupRestoreImportResult> decryptAndPreview({
     required BackupEncryptedSource encryptedEnvelope,
     required String password,
@@ -261,6 +284,20 @@ final class BackupRestoreImporter {
     if (encryptedEnvelope.totalBytes < 1 ||
         encryptedEnvelope.totalBytes > maxEncryptedBackupBytes) {
       throw const BackupRestoreReason('file-size');
+    }
+    if (cancellationToken?.isCancelled ?? false) {
+      throw const BackupCryptoV2CancelledException();
+    }
+    final magic = await _readBackupMagic(
+      encryptedEnvelope,
+      cancellationToken: cancellationToken,
+    );
+    if (BackupCrypto.hasMagic(magic)) {
+      return _decryptLegacyAndPreview(
+        encryptedEnvelope,
+        password,
+        cancellationToken,
+      );
     }
     // The native stage's identity includes the archive digest. Authenticate a
     // first bounded pass to learn that digest without retaining plaintext, then
@@ -289,7 +326,7 @@ final class BackupRestoreImporter {
       onHeader: (header) async {
         // Name the exact gate that rejected the archive so a failure report is
         // actionable instead of a generic "could not be processed".
-        if (header.schemaVersion != currentBackupImportSchemaVersion) {
+        if (!supportsBackupImportSchema(header.schemaVersion)) {
           throw BackupRestoreReason(
             'schema-${header.schemaVersion}-of-$currentBackupImportSchemaVersion',
           );
@@ -402,6 +439,56 @@ final class BackupRestoreImporter {
     );
   }
 
+  Future<BackupRestoreImportResult> _decryptLegacyAndPreview(
+    BackupEncryptedSource source,
+    String password,
+    BackupCryptoCancellationToken? cancellationToken,
+  ) async {
+    // CLKROVE1 uses a single authenticated message. Keep the original
+    // envelope's 64 MiB bound and authenticate before staging any records.
+    final size = source.totalBytes;
+    if (size > BackupCrypto.maxEnvelopeBytes) {
+      throw const BackupRestoreReason('file-size');
+    }
+    final envelope = Uint8List(size);
+    Uint8List? archive;
+    try {
+      var offset = 0;
+      await for (final chunk in source.openRead()) {
+        if (cancellationToken?.isCancelled ?? false) {
+          throw const BackupCryptoV2CancelledException();
+        }
+        if (chunk.length > size - offset) {
+          throw const BackupUnlockException();
+        }
+        envelope.setRange(offset, offset + chunk.length, chunk);
+        offset += chunk.length;
+      }
+      if (offset != size) throw const BackupUnlockException();
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const BackupCryptoV2CancelledException();
+      }
+      try {
+        archive = await BackupCrypto.decrypt(
+          password: password,
+          envelope: envelope,
+        );
+      } on FormatException {
+        throw const BackupUnlockException();
+      }
+      if (cancellationToken?.isCancelled ?? false) {
+        throw const BackupCryptoV2CancelledException();
+      }
+      return await previewPlainArchive(
+        archive: _LegacyArchiveSource(archive),
+        cancellationToken: cancellationToken,
+      );
+    } finally {
+      envelope.fillRange(0, envelope.length, 0);
+      if (archive != null) archive.fillRange(0, archive.length, 0);
+    }
+  }
+
   String _digestHex(List<int> bytes) =>
       bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
@@ -412,6 +499,28 @@ final class BackupRestoreImporter {
       difference |= left[index] ^ right[index];
     }
     return difference == 0;
+  }
+}
+
+final class _LegacyArchiveSource implements BackupEncryptedSource {
+  const _LegacyArchiveSource(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  int get totalBytes => bytes.length;
+
+  @override
+  Stream<List<int>> openRead() async* {
+    const chunkSize = BackupArchivePlaintextChannel.maxChunkBytes;
+    for (var offset = 0; offset < bytes.length; offset += chunkSize) {
+      final end = offset + chunkSize;
+      yield Uint8List.sublistView(
+        bytes,
+        offset,
+        end < bytes.length ? end : bytes.length,
+      );
+    }
   }
 }
 

@@ -238,29 +238,40 @@ void main() {
     },
   );
 
-  test('requires the current archive schema for native import', () async {
-    final api = BackupImportApi(channel: channel);
-    await expectLater(
-      api.begin(
-        archiveFormatVersion: 2,
-        schemaVersion: currentBackupImportSchemaVersion - 1,
-        archiveDigest: 'f' * 64,
-        recordCount: 0,
-        mediaCount: 0,
-        mediaBytes: 0,
-      ),
-      throwsA(isA<FormatException>()),
-    );
-    expect(calls, isEmpty);
+  test(
+    'rejects unsupported source schemas and requires a current preview',
+    () async {
+      final api = BackupImportApi(channel: channel);
+      for (final schema in [
+        oldestBackupImportSchemaVersion - 1,
+        currentBackupImportSchemaVersion + 1,
+      ]) {
+        await expectLater(
+          api.begin(
+            archiveFormatVersion: 2,
+            schemaVersion: schema,
+            archiveDigest: 'f' * 64,
+            recordCount: 0,
+            mediaCount: 0,
+            mediaBytes: 0,
+          ),
+          throwsA(isA<FormatException>()),
+        );
+      }
+      expect(calls, isEmpty);
 
-    respond = (call) async => _preview(
-      importId: 'import-1',
-      previewToken: 'token-1',
-      recordCount: 0,
-      schemaVersion: currentBackupImportSchemaVersion - 1,
-    );
-    await expectLater(api.finish('import-1'), throwsA(isA<FormatException>()));
-  });
+      respond = (call) async => _preview(
+        importId: 'import-1',
+        previewToken: 'token-1',
+        recordCount: 0,
+        schemaVersion: currentBackupImportSchemaVersion - 1,
+      );
+      await expectLater(
+        api.finish('import-1'),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
 
   test('rejects malformed previews and resolution acknowledgements', () async {
     respond = (call) async {

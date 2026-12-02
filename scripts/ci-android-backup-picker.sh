@@ -15,6 +15,7 @@ results="$GITHUB_WORKSPACE/build/device-test-results/api-$api"
 mkdir -p "$results"
 fixture_log="$results/backup-picker-fixture.txt"
 fixture_file="$(mktemp "$RUNNER_TEMP/clockrove-picker.XXXXXX")"
+legacy_source=
 clear_fixture_app() {
   local result
   if ! result="$(timeout 30 adb -s emulator-5554 shell pm clear "$package" 2>&1)" ||
@@ -32,24 +33,55 @@ cleanup_picker() {
   timeout 30 adb -s emulator-5554 shell rm -f "$shared_fixture" >/dev/null 2>&1 || true
   timeout 30 adb -s emulator-5554 shell rmdir "$shared_directory" >/dev/null 2>&1 || true
   rm -f "$fixture_file"
+  if [[ -n "$legacy_source" ]]; then rm -rf "$legacy_source"; fi
   exit "$status"
 }
 trap cleanup_picker EXIT
 
-# Flutter's preceding crypto benchmark uninstalls its APK after completion.
-clockrove_install_apk "$api" app "$app_apk"
-clear_fixture_app
-clockrove_run_flutter_integration_test "$api" backup-picker-fixture \
-  'CLOCKROVE_DOCUMENT_FIXTURE path=/[^[:space:]]+/clockrove-picker-fixture\.clockrove' \
-  --before-retry-hook clear_fixture_app \
-  -- flutter test --no-uninstall --no-pub integration_test/backup_document_fixture_test.dart \
-    -d emulator-5554 --reporter expanded > "$fixture_log" 2>&1 || { cat "$fixture_log"; exit 1; }
+fixture_source="$GITHUB_WORKSPACE"
+if [[ "$api" == 24 ]]; then
+  legacy_commit=7a70658a5e3edb16cf13e5bee3549fd195f379a0
+  legacy_source="$(mktemp -d "$RUNNER_TEMP/clockrove-picker-source.XXXXXX")"
+  if ! git -C "$GITHUB_WORKSPACE" cat-file -e "$legacy_commit^{commit}"; then
+    git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$legacy_commit"
+  fi
+  git -C "$GITHUB_WORKSPACE" archive "$legacy_commit" | tar -x -C "$legacy_source"
+  mkdir -p "$legacy_source/integration_test"
+  cp "$GITHUB_WORKSPACE/integration_test/backup_document_fixture_seed.dart" "$legacy_source/integration_test/"
+  cp "$GITHUB_WORKSPACE/integration_test/fixtures/backup_document_legacy_export.dart.in" \
+    "$legacy_source/integration_test/backup_document_fixture_test.dart"
+  fixture_source="$legacy_source"
+  # A retry after PackageManager times out can see the fixture app installed.
+  # The preceding benchmark normally uninstalls the current APK.
+  timeout 30 adb -s emulator-5554 uninstall "$package" >/dev/null 2>&1 || true
+else
+  clockrove_install_apk "$api" app "$app_apk"
+  clear_fixture_app
+fi
+(
+  cd "$fixture_source"
+  if [[ "$api" == 24 ]]; then
+    flutter pub get --enforce-lockfile
+  fi
+  clockrove_run_flutter_integration_test "$api" backup-picker-fixture \
+    'CLOCKROVE_DOCUMENT_FIXTURE path=/[^[:space:]]+/clockrove-picker-fixture\.clockrove' \
+    --before-retry-hook clear_fixture_app \
+    -- flutter test --no-uninstall --no-pub integration_test/backup_document_fixture_test.dart \
+      -d emulator-5554 --reporter expanded
+) > "$fixture_log" 2>&1 || { cat "$fixture_log"; exit 1; }
 cat "$fixture_log"
 fixture_marker="$(grep -Eo 'CLOCKROVE_DOCUMENT_FIXTURE path=/data/(user/0|data)/io\.github\.centerionware\.clockrove/(cache|code_cache)/clockrove-picker-fixture\.clockrove' "$fixture_log" | tail -n 1)"
 fixture_path="${fixture_marker#CLOCKROVE_DOCUMENT_FIXTURE path=}"
 [[ -n "$fixture_path" ]]
 timeout 30 adb -s emulator-5554 exec-out run-as "$package" cat "$fixture_path" > "$fixture_file"
 [[ -s "$fixture_file" && "$(wc -c < "$fixture_file")" -le 1048576 ]]
+if [[ "$api" == 24 ]]; then
+  grep -q 'schema=16 format=1 envelope=CLKROVE1' "$fixture_log"
+  [[ "$(head -c 8 "$fixture_file")" == CLKROVE1 ]]
+  timeout 30 adb -s emulator-5554 uninstall "$package"
+else
+  [[ "$(head -c 8 "$fixture_file")" == CLKARCH1 ]]
+fi
 for picker in com.android.documentsui com.google.android.documentsui; do
   timeout 30 adb -s emulator-5554 shell pm enable --user 0 "$picker" >/dev/null 2>&1 || true
 done
