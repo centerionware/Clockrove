@@ -122,7 +122,10 @@ class _QuoteConversionScreenState extends ConsumerState<QuoteConversionScreen> {
                       ? AppMessage.quoteScopeFixedPriceItems.of(context)
                       : AppMessage.quoteScopeAgreedRate.format(context, {
                           'currency': issued.draft.currency,
-                          'rate': money(item.rate, issued.digits),
+                          'rate': localizedDecimalValue(
+                            context,
+                            money(item.rate, issued.digits),
+                          ),
                         }),
                   onTap: () => setState(() => _chosenGroup = item.key),
                 ),

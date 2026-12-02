@@ -95,8 +95,9 @@ Future<TaskTemplate?> chooseQuoteTaskTemplate({
                                 _ => AppMessage.quoteChargeUnclassified,
                               }).of(context),
                               AppMessage.quoteTemplateQuantity.format(context, {
-                                'quantity': taskQuantity(
-                                  template.quantityUnits,
+                                'quantity': localizedDecimalValue(
+                                  context,
+                                  taskQuantity(template.quantityUnits),
                                 ),
                               }),
                               if (template.priceMinor == null)
@@ -104,9 +105,12 @@ Future<TaskTemplate?> chooseQuoteTaskTemplate({
                               else
                                 AppMessage.quoteTemplateEach.format(context, {
                                   'currency': template.currency,
-                                  'amount': money(
-                                    template.priceMinor,
-                                    currencies[template.currency] ?? digits,
+                                  'amount': localizedDecimalValue(
+                                    context,
+                                    money(
+                                      template.priceMinor,
+                                      currencies[template.currency] ?? digits,
+                                    ),
                                   ),
                                 }),
                             ].join(' · '),

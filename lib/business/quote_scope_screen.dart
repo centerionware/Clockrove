@@ -111,14 +111,20 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                         Text(
                           AppMessage.quoteScopeAgreedRate.format(context, {
                             'currency': source.currency,
-                            'rate': money(group.rate, data.issued.digits),
+                            'rate': localizedDecimalValue(
+                              context,
+                              money(group.rate, data.issued.digits),
+                            ),
                           }),
                         ),
                       for (final line in group.lines)
                         Text(
                           AppMessage.quoteScopeLineSummary.format(context, {
                             'title': line.title,
-                            'quantity': taskQuantity(line.quantity),
+                            'quantity': localizedDecimalValue(
+                              context,
+                              taskQuantity(line.quantity),
+                            ),
                             'unit': group.kind == 'HOURS'
                                 ? AppMessage.estimatedHours.of(context)
                                 : AppMessage.quoteUnitsUnit.of(context),

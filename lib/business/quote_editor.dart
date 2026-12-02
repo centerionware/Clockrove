@@ -641,20 +641,35 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceSubtotal.of(context),
-                  'amount': '$_currency ${money(value.subtotal, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.subtotal,
+                    _digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceTax.of(context),
-                  'amount': '$_currency ${money(value.tax, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.tax,
+                    _digits,
+                  ),
                 }),
               ),
               const SizedBox(height: 8),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.quoteEstimatedTotalLabel.of(context),
-                  'amount': '$_currency ${money(value.total, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.total,
+                    _digits,
+                  ),
                 }),
                 style: Theme.of(context).textTheme.titleLarge,
               ),

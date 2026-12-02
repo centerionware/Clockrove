@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../report_localization.dart';
 import '../../navigation/destination_row.dart';
 import '../business_api.dart';
 import '../business_command.dart';
@@ -320,12 +321,10 @@ class _Board extends ConsumerWidget {
                                       ? AppMessage.boardCompletesTasks.of(
                                           context,
                                         )
-                                      : AppMessage.boardTaskCount.format(
+                                      : reportPlural(
                                           context,
-                                          {
-                                            'count':
-                                                '${board.inColumn(column.id).length}',
-                                          },
+                                          AppMessage.boardTaskCount,
+                                          board.inColumn(column.id).length,
                                         ),
                                 ),
                                 leading: board.archived

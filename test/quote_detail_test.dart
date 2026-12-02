@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:clockrove/business/quote_api.dart';
+import 'package:intl/intl.dart';
 import 'package:clockrove/business/quote_detail_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:flutter/material.dart';
@@ -167,7 +168,11 @@ void main() {
         find.text(
           englishCopy(AppMessage.invoiceAmountLine, {
             'label': englishCopy(AppMessage.quoteEstimatedTotalLabel),
-            'amount': 'USD 349.38',
+            'amount': NumberFormat.currency(
+              locale: 'en',
+              symbol: 'USD',
+              decimalDigits: 2,
+            ).format(349.38),
           }),
         ),
         findsOneWidget,

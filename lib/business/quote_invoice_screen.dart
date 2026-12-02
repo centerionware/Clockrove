@@ -674,9 +674,15 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                 if (data.mode == 'HOURLY') ...[
                   Text(
                     AppMessage.quoteInvoiceEstimatedRate.format(context, {
-                      'hours': taskQuantity(data.estimatedHours),
+                      'hours': localizedDecimalValue(
+                        context,
+                        taskQuantity(data.estimatedHours),
+                      ),
                       'currency': data.currency,
-                      'rate': money(data.acceptedRate, data.digits),
+                      'rate': localizedDecimalValue(
+                        context,
+                        money(data.acceptedRate, data.digits),
+                      ),
                     }),
                   ),
                   Text(
@@ -684,7 +690,10 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                       'currency': data.currency,
                       'rate': data.currentRate == null
                           ? AppMessage.quoteInvoiceRateUnset.of(context)
-                          : money(data.currentRate, data.digits),
+                          : localizedDecimalValue(
+                              context,
+                              money(data.currentRate, data.digits),
+                            ),
                     }),
                   ),
                   Text(
@@ -710,13 +719,25 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                     title: Text(task.title),
                     subtitle: Text(
                       AppMessage.quoteInvoiceTaskDetails.format(context, {
-                        'actual': taskQuantity(task.actualQuantity),
-                        'estimated': taskQuantity(task.estimatedQuantity),
+                        'actual': localizedDecimalValue(
+                          context,
+                          taskQuantity(task.actualQuantity),
+                        ),
+                        'estimated': localizedDecimalValue(
+                          context,
+                          taskQuantity(task.estimatedQuantity),
+                        ),
                         'currency': data.currency,
-                        'accepted': money(task.acceptedPrice, data.digits),
+                        'accepted': localizedDecimalValue(
+                          context,
+                          money(task.acceptedPrice, data.digits),
+                        ),
                         'current': task.currentPrice == null
                             ? AppMessage.quoteInvoiceRateUnset.of(context)
-                            : money(task.currentPrice, data.digits),
+                            : localizedDecimalValue(
+                                context,
+                                money(task.currentPrice, data.digits),
+                              ),
                         'completed': task.completedLabel,
                       }),
                     ),

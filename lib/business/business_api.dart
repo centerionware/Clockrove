@@ -1,8 +1,10 @@
 import 'dart:math';
 
 import 'package:decimal/decimal.dart';
+import 'package:intl/intl.dart';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../tracking/timer_api.dart';
@@ -50,6 +52,114 @@ String? _parseMoney(String input, int digits, int maxDigits) {
 String money(String? minor, int digits) => minor == null
     ? ''
     : Decimal.parse(minor).shift(-digits).toStringAsFixed(digits);
+
+/// Formats a stored minor-unit amount for display without converting it to a
+/// floating-point value. Keep [money] for editable fields and wire values.
+String localizedMoney(
+  BuildContext context,
+  String currency,
+  String? minor,
+  int digits,
+) {
+  if (minor == null || minor.isEmpty) return '';
+  if (digits < 0 || digits > 9 || !RegExp(r'^-?\d+$').hasMatch(minor)) {
+    throw FormatException('INVALID_MINOR_AMOUNT');
+  }
+  return localizedMoneyValue(context, currency, money(minor, digits));
+}
+
+String _numberLocale(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  // Clockrove's Arabic catalog uses Arabic-Indic digits for displayed amounts.
+  return locale.toLanguageTag() == 'ar' ? 'ar_EG' : locale.toLanguageTag();
+}
+
+/// Localizes an exact decimal string already scaled by its authoritative source.
+String localizedMoneyValue(
+  BuildContext context,
+  String currency,
+  String value,
+) {
+  final match = RegExp(r'^(-?)(\d+)(?:\.(\d+))?$').firstMatch(value);
+  if (match == null) throw const FormatException('INVALID_MONEY_VALUE');
+  final locale = _numberLocale(context);
+  final magnitude = value.startsWith('-') ? value.substring(1) : value;
+  final amount = localizedDecimalValue(context, magnitude);
+  return _currencyPattern(
+    locale,
+    currency,
+    match[3]?.length ?? 0,
+    match[1] == '-',
+    amount,
+  );
+}
+
+/// Formats an exact integer or decimal value with locale separators/digits.
+String localizedDecimalValue(BuildContext context, String value) {
+  if (value.isEmpty) return '';
+  final match = RegExp(r'^(-?)(\d+)(?:\.(\d+))?$').firstMatch(value);
+  if (match == null) throw const FormatException('INVALID_DECIMAL_VALUE');
+  final locale = _numberLocale(context);
+  final formatter = NumberFormat.decimalPattern(locale);
+  final integer = _groupMoneyInteger(match[2]!, formatter);
+  final fraction = match[3];
+  return '${match[1]}$integer${fraction == null ? '' : '${formatter.symbols.DECIMAL_SEP}${_localizedDigits(fraction, formatter)}'}';
+}
+
+String localizedInteger(BuildContext context, int value) =>
+    localizedDecimalValue(context, value.toString());
+
+String _currencyPattern(
+  String locale,
+  String currency,
+  int digits,
+  bool negative,
+  String amount,
+) {
+  const probe = 1;
+  final number = NumberFormat.decimalPattern(locale)
+    ..minimumFractionDigits = digits
+    ..maximumFractionDigits = digits;
+  final numericProbe = number.format(probe);
+  final currencyProbe = NumberFormat.currency(
+    name: currency,
+    symbol: currency,
+    locale: locale,
+    decimalDigits: digits,
+  ).format(negative ? -probe : probe);
+  final index = currencyProbe.indexOf(numericProbe);
+  if (index < 0) {
+    throw StateError('Currency pattern did not contain its amount');
+  }
+  return '${currencyProbe.substring(0, index)}$amount${currencyProbe.substring(index + numericProbe.length)}';
+}
+
+String _groupMoneyInteger(String integer, NumberFormat formatter) {
+  final symbols = formatter.symbols;
+  const primary = 3;
+  final secondary = symbols.DECIMAL_PATTERN.contains('#,##,##') ? 2 : primary;
+  if (integer.length <= primary) return _localizedDigits(integer, formatter);
+  final chunks = <String>[];
+  var end = integer.length;
+  var groupSize = primary;
+  while (end > 0) {
+    final start = end - groupSize < 0 ? 0 : end - groupSize;
+    chunks.insert(0, integer.substring(start, end));
+    end = start;
+    groupSize = secondary;
+  }
+  return _localizedDigits(chunks.join(symbols.GROUP_SEP), formatter);
+}
+
+String _localizedDigits(String value, NumberFormat formatter) {
+  final zero = formatter.symbols.ZERO_DIGIT;
+  if (zero.isEmpty || zero.codeUnitAt(0) == 0x30) return value;
+  final offset = zero.codeUnitAt(0) - 0x30;
+  return value.replaceAllMapped(RegExp(r'\d'), (match) {
+    final digit = match[0]!.codeUnitAt(0) + offset;
+    return String.fromCharCode(digit);
+  });
+}
 
 /// Quantities use four exact decimal places, with one represented as 10000.
 String parseTaskQuantity(String input) {

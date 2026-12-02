@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'support/map_preview.dart';
 
@@ -220,7 +221,16 @@ void main() {
               'clockrove-report-${task ? 'task' : 'hourly'}-${dark ? 'dark' : 'light'}',
             ),
           );
-          expect(find.text(task ? 'USD 185.00' : 'USD 340.00'), findsWidgets);
+          expect(
+            find.text(
+              NumberFormat.currency(
+                locale: 'en',
+                symbol: 'USD',
+                decimalDigits: 2,
+              ).format(task ? 185 : 340),
+            ),
+            findsWidgets,
+          );
           expect(tester.takeException(), isNull);
         },
       );

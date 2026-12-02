@@ -83,13 +83,19 @@ final class QuoteInvoiceReviewDialog extends StatelessWidget {
               Text(
                 AppMessage.quoteInvoiceReviewTaskLine.format(context, {
                   'title': task.title,
-                  'quantity': taskQuantity(task.actualQuantity),
+                  'quantity': localizedDecimalValue(
+                    context,
+                    taskQuantity(task.actualQuantity),
+                  ),
                   'currency': data.currency,
-                  'amount': money(
-                    choices.currentPrices
-                        ? task.currentPrice
-                        : task.acceptedPrice,
-                    data.digits,
+                  'amount': localizedDecimalValue(
+                    context,
+                    money(
+                      choices.currentPrices
+                          ? task.currentPrice
+                          : task.acceptedPrice,
+                      data.digits,
+                    ),
                   ),
                 }),
               ),
@@ -107,28 +113,41 @@ final class QuoteInvoiceReviewDialog extends StatelessWidget {
             Text(
               AppMessage.invoiceAmountLine.format(context, {
                 'label': AppMessage.invoiceSubtotal.of(context),
-                'amount':
-                    '${data.currency} ${money(result.subtotal, data.digits)}',
+                'amount': localizedMoney(
+                  context,
+                  data.currency,
+                  result.subtotal,
+                  data.digits,
+                ),
               }),
             ),
             Text(
               AppMessage.invoiceAmountLine.format(context, {
                 'label': AppMessage.invoiceTax.of(context),
-                'amount': '${data.currency} ${money(result.tax, data.digits)}',
+                'amount': localizedMoney(
+                  context,
+                  data.currency,
+                  result.tax,
+                  data.digits,
+                ),
               }),
             ),
             Text(
               AppMessage.invoiceAmountLine.format(context, {
                 'label': AppMessage.invoiceTotal.of(context),
-                'amount':
-                    '${data.currency} ${money(result.total, data.digits)}',
+                'amount': localizedMoney(
+                  context,
+                  data.currency,
+                  result.total,
+                  data.digits,
+                ),
               }),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             Text(
               AppMessage.quoteInvoiceWholeEstimate.format(context, {
                 'currency': data.currency,
-                'total': accepted.total,
+                'total': localizedDecimalValue(context, accepted.total),
               }),
             ),
             const SizedBox(height: 12),

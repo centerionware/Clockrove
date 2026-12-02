@@ -381,8 +381,12 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 if (_group.rate != null)
                   Text(
                     AppMessage.quoteScopeAgreedHourlyRate.format(context, {
-                      'rate':
-                          '${_data.issued.draft.currency} ${money(_group.rate, _data.issued.digits)}',
+                      'rate': localizedMoney(
+                        context,
+                        _data.issued.draft.currency,
+                        _group.rate,
+                        _data.issued.digits,
+                      ),
                     }),
                   ),
                 for (final item in draft.items)
@@ -449,12 +453,18 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
               title: Text(line.title),
               subtitle: Text(
                 AppMessage.quoteScopeLineValue.format(context, {
-                  'quantity': taskQuantity(line.quantity),
+                  'quantity': localizedDecimalValue(
+                    context,
+                    taskQuantity(line.quantity),
+                  ),
                   'unit': line.kind == 'HOURS'
                       ? AppMessage.estimatedHours.of(context)
                       : AppMessage.quoteUnitsUnit.of(context),
                   'currency': _data.issued.draft.currency,
-                  'price': money(line.unitPrice, _data.issued.digits),
+                  'price': localizedDecimalValue(
+                    context,
+                    money(line.unitPrice, _data.issued.digits),
+                  ),
                   'suffix': line.kind == 'HOURS'
                       ? AppMessage.quotePerHourSuffix.of(context)
                       : ' ${AppMessage.quoteScopeEachSuffix.of(context)}',
@@ -569,8 +579,14 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                     'currency': _data.target!.currency,
                     'price': task.price == null
                         ? AppMessage.quoteInvoiceRateUnset.of(context)
-                        : money(task.price, _data.target!.digits),
-                    'quantity': taskQuantity(task.quantity),
+                        : localizedDecimalValue(
+                            context,
+                            money(task.price, _data.target!.digits),
+                          ),
+                    'quantity': localizedDecimalValue(
+                      context,
+                      taskQuantity(task.quantity),
+                    ),
                   }),
                 ),
               if (task != null)
@@ -728,7 +744,10 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                   Text(
                     AppMessage.quoteScopeCurrentHourlyRate.format(context, {
                       'currency': target.currency,
-                      'rate': money(target.rate, target.digits),
+                      'rate': localizedDecimalValue(
+                        context,
+                        money(target.rate, target.digits),
+                      ),
                     }),
                   ),
                 DestinationRow(

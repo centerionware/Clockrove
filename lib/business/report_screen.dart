@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'actual_cost_screen.dart';
 import 'business_financial_report_screen.dart';
 import 'invoice_review_screen.dart';
 import 'invoice_history_screen.dart';
 import 'report_api.dart';
 import 'report_map.dart';
+import 'report_localization.dart';
 import '../tracking/history/history_time_format.dart';
 
 String reportDate(DateTime date) =>
@@ -38,9 +40,12 @@ String reportDate(DateTime date) =>
 
 String reportDuration(BuildContext context, String millis) {
   final parts = reportDurationParts(millis);
+  final arguments = parts.arguments.map(
+    (key, value) => MapEntry(key, localizedDecimalValue(context, value)),
+  );
   return parts.hasSeconds
-      ? AppMessage.durationHoursMinutesSeconds.format(context, parts.arguments)
-      : AppMessage.durationHoursMinutes.format(context, parts.arguments);
+      ? AppMessage.durationHoursMinutesSeconds.format(context, arguments)
+      : AppMessage.durationHoursMinutes.format(context, arguments);
 }
 
 class ReportScreen extends ConsumerStatefulWidget {
@@ -398,7 +403,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                       ? AppMessage.reportAmountUnavailable.of(
                                           context,
                                         )
-                                      : '${total.currency} ${money(total.amount, total.digits)}',
+                                      : localizedMoney(
+                                          context,
+                                          total.currency,
+                                          total.amount,
+                                          total.digits,
+                                        ),
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineSmall,
@@ -406,9 +416,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                 const SizedBox(height: 8),
                                 Text(switch ((total.mode, total.rate)) {
                                   ('TASK', _) when total.missing > 0 =>
-                                    AppMessage.reportTaskPricesMissing.format(
+                                    reportPlural(
                                       context,
-                                      {'count': '${total.missing}'},
+                                      AppMessage.reportTaskPricesMissing,
+                                      total.missing,
                                     ),
                                   ('TASK', _) =>
                                     AppMessage.reportCompletedBillableTasks.of(
@@ -428,7 +439,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                           total.duration,
                                         ),
                                         'currency': total.currency,
-                                        'rate': money(rate, total.digits),
+                                        'rate': localizedDecimalValue(
+                                          context,
+                                          money(rate, total.digits),
+                                        ),
                                       },
                                     ),
                                 }),
@@ -546,9 +560,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                               ),
                         icon: const Icon(Icons.map_outlined),
                         label: Text(
-                          AppMessage.reportMapSamples.format(context, {
-                            'count': '${report.displayPoints.length}',
-                          }),
+                          reportPlural(
+                            context,
+                            AppMessage.reportMapSamples,
+                            report.displayPoints.length,
+                          ),
                         ),
                       ),
                       if (report.excluded.isNotEmpty)
@@ -594,7 +610,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                       for (final interval in report.intervals)
                         Card(
                           child: ListTile(
-                            title: Text('${interval.date} · ${interval.name}'),
+                            title: Text(
+                              '${businessCalendarDate(context, interval.date)} · ${interval.name}',
+                            ),
                             subtitle: Text(
                               '${interval.startLabel}\n${interval.endLabel}\n${historyOriginLabel(context, interval.origin)}',
                             ),
@@ -641,8 +659,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                     : AppMessage.reportBilledQuantity.format(
                                         context,
                                         {
-                                          'quantity': taskQuantity(
-                                            task.quantityUnits,
+                                          'quantity': localizedDecimalValue(
+                                            context,
+                                            taskQuantity(task.quantityUnits),
                                           ),
                                         },
                                       ),
@@ -653,7 +672,19 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                               child: Text(
                                 task.price == null
                                     ? AppMessage.reportPriceUnset.of(context)
-                                    : '${task.currency} ${money(taskAmount(task.price, task.quantityUnits), report.totals.firstWhere((t) => t.jobId == task.jobId).digits)}',
+                                    : localizedMoney(
+                                        context,
+                                        task.currency,
+                                        taskAmount(
+                                          task.price,
+                                          task.quantityUnits,
+                                        ),
+                                        report.totals
+                                            .firstWhere(
+                                              (t) => t.jobId == task.jobId,
+                                            )
+                                            .digits,
+                                      ),
                                 textAlign: TextAlign.end,
                               ),
                             ),

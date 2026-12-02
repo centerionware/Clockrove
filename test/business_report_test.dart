@@ -14,6 +14,7 @@ import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'support/localized_copy.dart';
 import 'support/map_preview.dart';
@@ -281,7 +282,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('USD 123.45'), findsWidgets);
+      expect(
+        find.text(
+          NumberFormat.currency(
+            locale: 'en',
+            symbol: 'USD',
+            decimalDigits: 2,
+          ).format(123.45),
+        ),
+        findsWidgets,
+      );
       await tester.scrollUntilVisible(
         find.text(englishCopy(AppMessage.reportExportPdf)),
         200,

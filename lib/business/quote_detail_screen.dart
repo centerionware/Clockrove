@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'quote_history_tile.dart';
+
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'job_screen.dart';
 import '../navigation/destination_row.dart';
 import 'business_command.dart';
@@ -185,7 +188,10 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
           data.latest == null
               ? AppMessage.quoteIssueQuestion.of(context)
               : AppMessage.quoteIssueRevisionQuestion.format(context, {
-                  'revision': (data.latest!.revision + 1).toString(),
+                  'revision': localizedInteger(
+                    context,
+                    data.latest!.revision + 1,
+                  ),
                 }),
         ),
         content: SingleChildScrollView(
@@ -240,15 +246,24 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   child: Text(
                     AppMessage.quoteIssueLineSummary.format(context, {
                       'title': line.title,
-                      'quantity': taskQuantity(line.quantity),
+                      'quantity': localizedDecimalValue(
+                        context,
+                        taskQuantity(line.quantity),
+                      ),
                       'unit': line.kind == 'HOURS'
                           ? AppMessage.estimatedHours.of(context)
                           : AppMessage.quoteUnitsUnit.of(context),
                       'currency': draft.currency,
-                      'price': money(line.unitPrice, digits),
-                      'amount': money(
-                        taskAmount(line.unitPrice, line.quantity),
-                        digits,
+                      'price': localizedDecimalValue(
+                        context,
+                        money(line.unitPrice, digits),
+                      ),
+                      'amount': localizedDecimalValue(
+                        context,
+                        money(
+                          taskAmount(line.unitPrice, line.quantity),
+                          digits,
+                        ),
                       ),
                     }),
                   ),
@@ -256,20 +271,34 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceSubtotal.of(context),
-                  'amount':
-                      '${draft.currency} ${money(total.subtotal, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.subtotal,
+                    digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceTax.of(context),
-                  'amount': '${draft.currency} ${money(total.tax, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.tax,
+                    digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.quoteEstimatedTotalLabel.of(context),
-                  'amount': '${draft.currency} ${money(total.total, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.total,
+                    digits,
+                  ),
                 }),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -277,7 +306,10 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 draft.validUntil == null
                     ? AppMessage.quoteIssueNoExpiry.of(context)
                     : AppMessage.quoteIssueValidUntil.format(context, {
-                        'date': draft.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          draft.validUntil!,
+                        ),
                       }),
               ),
               if (draft.terms.isNotEmpty)
@@ -341,7 +373,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
         title: Text(
           AppMessage.quoteDecisionReviewQuestion.format(context, {
             'decision': quoteStatusMessage(review.decision).of(context),
-            'revision': review.revision.toString(),
+            'revision': localizedInteger(context, review.revision),
           }),
         ),
         content: SingleChildScrollView(
@@ -350,12 +382,21 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('${revision.number} · ${revision.draft.title}'),
-              Text('${revision.draft.currency} ${revision.total}'),
+              Text(
+                localizedMoneyValue(
+                  context,
+                  revision.draft.currency,
+                  revision.total,
+                ),
+              ),
               Text(
                 revision.draft.validUntil == null
                     ? AppMessage.quoteDecisionNoExpiry.of(context)
                     : AppMessage.quoteDecisionValidity.format(context, {
-                        'date': revision.draft.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          revision.draft.validUntil!,
+                        ),
                       }),
               ),
               if (review.note.isNotEmpty)
@@ -396,7 +437,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
       builder: (context) => AlertDialog(
         title: Text(
           AppMessage.quoteRevisionTitle.format(context, {
-            'revision': revision.toString(),
+            'revision': localizedInteger(context, revision),
           }),
         ),
         content: FutureBuilder<QuoteRevision?>(
@@ -421,7 +462,13 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${value.number} · ${value.draft.title}'),
-                  Text('${value.draft.currency} ${value.total}'),
+                  Text(
+                    localizedMoneyValue(
+                      context,
+                      value.draft.currency,
+                      value.total,
+                    ),
+                  ),
                   Text(
                     value.decision == null
                         ? AppMessage.quoteNoDecisionRecorded.of(context)
@@ -542,12 +589,17 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               Text(
-                '${AppMessage.quoteRelatedInvoiceRevision.format(context, {'revision': latest.revision.toString()})} · ${quoteStatusMessage(latest.decision ?? (expired ? 'EXPIRED' : 'ISSUED')).of(context)}',
+                AppMessage.quoteRevisionStatus.format(context, {
+                  'revision': localizedInteger(context, latest.revision),
+                  'status': quoteStatusMessage(
+                    latest.decision ?? (expired ? 'EXPIRED' : 'ISSUED'),
+                  ).of(context),
+                }),
               ),
               if (data.today.isNotEmpty)
                 Text(
                   AppMessage.quoteStatusAsOf.format(context, {
-                    'date': data.today,
+                    'date': businessCalendarDate(context, data.today),
                     'timezone': data.timezone,
                   }),
                 ),
@@ -563,16 +615,34 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        '${latest.draft.currency} ${latest.total}',
+                        localizedMoneyValue(
+                          context,
+                          latest.draft.currency,
+                          latest.total,
+                        ),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      Text(
-                        '${AppMessage.invoiceSubtotal.of(context)} ${latest.subtotal} · ${AppMessage.invoiceTax.of(context)} ${latest.tax}',
-                      ),
+                      for (final (label, value) in [
+                        (AppMessage.invoiceSubtotal, latest.subtotal),
+                        (AppMessage.invoiceTax, latest.tax),
+                      ])
+                        Text(
+                          AppMessage.invoiceAmountLine.format(context, {
+                            'label': label.of(context),
+                            'amount': localizedMoneyValue(
+                              context,
+                              latest.draft.currency,
+                              value,
+                            ),
+                          }),
+                        ),
                       if (latest.draft.validUntil != null)
                         Text(
                           AppMessage.quoteValidUntilCalendar.format(context, {
-                            'date': latest.draft.validUntil!,
+                            'date': businessCalendarDate(
+                              context,
+                              latest.draft.validUntil!,
+                            ),
                           }),
                         ),
                       Text(AppMessage.quoteEstimateNoPayment.of(context)),
@@ -879,27 +949,8 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                       if (snapshot.connectionState == ConnectionState.waiting)
                         const LinearProgressIndicator(),
                       for (final entry in entries)
-                        ListTile(
-                          title: Text(
-                            AppMessage.quoteRevisionTitle.format(context, {
-                              'revision': entry.revision.toString(),
-                            }),
-                          ),
-                          subtitle: Text(
-                            AppMessage.quoteHistoryEntry.format(context, {
-                              'decision': entry.decision == null
-                                  ? AppMessage.quoteNoDecisionRecorded.of(
-                                      context,
-                                    )
-                                  : quoteStatusMessage(entry.decision!)
-                                        .of(context),
-                              'timestamp': DateTime.fromMillisecondsSinceEpoch(
-                                entry.created,
-                                isUtc: true,
-                              ).toIso8601String(),
-                            }),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
+                        QuoteHistoryTile(
+                          entry: entry,
                           onTap: _pending
                               ? null
                               : () => _historical(entry.revision),

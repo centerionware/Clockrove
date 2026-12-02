@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'quote_api.dart';
 import 'quote_detail_screen.dart';
 import 'work_creation_screen.dart';
@@ -145,7 +147,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
           if (_today.isNotEmpty)
             Text(
               AppMessage.quoteStatusAsOf.format(context, {
-                'date': _today,
+                'date': businessCalendarDate(context, _today),
                 'timezone': _timezone,
               }),
             ),
@@ -175,15 +177,18 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
                   [
                     quote.number ?? AppMessage.quoteUnissuedDraft.of(context),
                     if (quote.customer.isNotEmpty) quote.customer,
-                    '${quote.currency} ${quote.total}',
+                    localizedMoneyValue(context, quote.currency, quote.total),
                     quoteStatusMessage(quote.status).of(context),
                     if (quote.revision != null)
                       AppMessage.quoteLatestIssuedRevision.format(context, {
-                        'revision': quote.revision.toString(),
+                        'revision': localizedInteger(context, quote.revision!),
                       }),
                     if (quote.validUntil != null)
                       AppMessage.quoteValidUntil.format(context, {
-                        'date': quote.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          quote.validUntil!,
+                        ),
                       }),
                   ].join('\n'),
                 ),
