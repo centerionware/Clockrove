@@ -41,8 +41,8 @@ internal class BackupDocumentInputStore(
         private const val DIRECTORY_NAME = "clockrove-backup-document-import-staging"
         private const val FILE_PREFIX = "encrypted-import-"
         private const val COPY_BUFFER_BYTES = 64 * 1024
-        private val ENVELOPE_MAGIC = byteArrayOf(0x43, 0x4c, 0x4b, 0x52, 0x4f, 0x56, 0x45, 0x32)
-        private val PLAIN_ARCHIVE_MAGIC = byteArrayOf(0x43, 0x4c, 0x4b, 0x41, 0x52, 0x43, 0x48, 0x31)
+        private val supportedHeaders = listOf("CLKROVE1", "CLKROVE2", "CLKARCH1")
+            .map { it.toByteArray(Charsets.US_ASCII) }
         private val idPattern = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     }
 
@@ -290,14 +290,14 @@ internal class BackupDocumentInputStore(
 
     private fun hasSupportedBackupMagic(file: File): Boolean = try {
         FileInputStream(file).use { input ->
-            val header = ByteArray(ENVELOPE_MAGIC.size)
+            val header = ByteArray(supportedHeaders.first().size)
             var offset = 0
             while (offset < header.size) {
                 val count = input.read(header, offset, header.size - offset)
                 if (count < 0) return false
                 offset += count
             }
-            header.contentEquals(ENVELOPE_MAGIC) || header.contentEquals(PLAIN_ARCHIVE_MAGIC)
+            supportedHeaders.any { header.contentEquals(it) }
         }
     } catch (_: Exception) {
         false

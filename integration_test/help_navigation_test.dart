@@ -29,7 +29,12 @@ void main() {
     expect(versionValue, isNotEmpty);
     await tester.pumpAndSettle();
 
-    final helpList = find.byType(ListView).first;
+    final helpList = find.byType(ListView);
+    final ready = Stopwatch()..start();
+    while (helpList.evaluate().isEmpty && ready.elapsed.inSeconds < 15) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(helpList, findsOneWidget);
     final version = find.text('Clockrove version $versionValue');
     for (
       var attempt = 0;

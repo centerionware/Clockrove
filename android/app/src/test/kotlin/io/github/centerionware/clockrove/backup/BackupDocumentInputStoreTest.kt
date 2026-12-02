@@ -108,6 +108,15 @@ class BackupDocumentInputStoreTest {
     }
 
     @Test
+    fun stagesHistoricalEncryptedEnvelopeForAuthentication() {
+        val legacy = "CLKROVE1".toByteArray(Charsets.US_ASCII) + byteArrayOf(1, 2, 3)
+        store = BackupDocumentInputStore(app, openInputStream = { ByteArrayInputStream(legacy) })
+        val opened = store.stage(Uri.parse("content://synthetic.provider/legacy"))
+        assertArrayEquals(legacy, store.readChunk(opened.documentId, 0, legacy.size))
+        assertTrue(store.close(opened.documentId))
+    }
+
+    @Test
     fun stagesPlaintextArchivesWithoutAnEnvelope() {
         store = BackupDocumentInputStore(
             app,
