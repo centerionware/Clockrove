@@ -93,7 +93,8 @@ class AndroidCompatibilityDeviceTest {
                 clockOut.actionIntent.send()
                 await("Legacy notification action must finalize the original timer") { repository.snapshot().running == null }
                 assertCompleted(session)
-                assertEquals("NOTIFICATION", repository.sessionHistory(job).page.entries.single().origin)
+                // Stopping via the notification preserves the origin of the session start.
+                assertEquals("MANUAL", repository.sessionHistory(job).page.entries.single().origin)
             } finally {
                 manager.cancel(notificationId)
             }
@@ -436,8 +437,14 @@ class AndroidCompatibilityDeviceTest {
     }
 
     private fun openJob(jobName: String) {
-        waitFor("Clockrove")
         await("Workspace navigation ready") {
+            // Changing the emulator navigation overlay can stall its Quickstep launcher.
+            // Dismiss only that system dialog; failures in Clockrove remain visible.
+            val root = automation.rootInActiveWindow
+            if (root?.packageName == "android" && find("Quickstep isn't responding") != null) {
+                findNode { it.viewIdResourceName == "android:id/aerr_close" }
+                    ?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
             find("Navigation", actionable = true) != null || find("Jobs", actionable = true) != null
         }
         if (find("Navigation", actionable = true) != null) click("Navigation")
