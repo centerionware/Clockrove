@@ -81,7 +81,7 @@ class TimerApi {
       'version': version,
       'jobId': jobId,
       'name': name,
-      if (customerId != null) 'customerId': customerId,
+      'customerId': ?customerId,
     });
     if (raw == null) throw const FormatException('Missing job outcome');
     return TimerOutcome(raw['version'] as int, raw['conflict'] as String?);

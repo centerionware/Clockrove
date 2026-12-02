@@ -169,6 +169,11 @@ class _WidgetConfigurationScreenState
                         _finish();
                       },
                     ),
+                  if (!_saved)
+                    TextButton(
+                      onPressed: _pending ? null : () => SystemNavigator.pop(),
+                      child: Text(AppMessage.cancel.of(context)),
+                    ),
                   if (_finishError != null) Text(_finishError!.of(context)),
                 ],
               );

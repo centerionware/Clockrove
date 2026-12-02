@@ -301,8 +301,10 @@ class QuoteBillingDeviceTest {
         try {
             launch(); openTab("Quotes"); click("New quote")
             waitFor("Quote draft"); scrollToStart(); enter("Name", "Synthetic tile work")
-            scrollToStart(); reveal("No customer selected"); click("No customer selected"); click("Synthetic quote customer")
+            scrollToStart(); reveal("Customer (optional)"); click("Customer (optional)")
+            reveal("No customer selected"); click("No customer selected"); click("Synthetic quote customer")
             enter("Description", "Install tile"); enter("Quantity", "26"); enter("Unit price (USD)", "12.50")
+            reveal("Quote details"); click("Quote details")
             enter("Tax percentage", "7.5"); reveal("Save quote draft"); click("Save quote draft")
             until("Actual quote draft was not saved") { count("quote_drafts") == 1 }
             val quoteId = inspect { db -> db.rawQuery("SELECT id FROM quotes", null).use { it.moveToFirst(); it.getString(0) } }

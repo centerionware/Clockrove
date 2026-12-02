@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'job_screen.dart';
@@ -730,8 +731,9 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                       'rate': money(target.rate, target.digits),
                     }),
                   ),
-                OutlinedButton.icon(
-                  onPressed: _pending
+                DestinationRow(
+                  icon: Icons.work_outline,
+                  onTap: _pending
                       ? null
                       : () => Navigator.push<void>(
                           context,
@@ -742,8 +744,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                             ),
                           ),
                         ),
-                  icon: const Icon(Icons.view_kanban_outlined),
-                  label: Text(AppMessage.quoteScopeOpenExistingJob.of(context)),
+                  label: AppMessage.quoteScopeOpenExistingJob.of(context),
                 ),
               ],
               if (_incompatible != null)

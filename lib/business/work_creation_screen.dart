@@ -81,6 +81,9 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(businessSettingsProvider);
     final snapshot = ref.watch(timerSnapshotProvider);
+    final stackChoices =
+        MediaQuery.sizeOf(context).width < 480 &&
+        MediaQuery.textScalerOf(context).scale(1) > 1.5;
     return PopScope(
       canPop: !_pending,
       child: Scaffold(
@@ -96,6 +99,8 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SegmentedButton<WorkKind>(
+                  direction: stackChoices ? Axis.vertical : Axis.horizontal,
+                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(
                       value: WorkKind.job,
@@ -168,10 +173,11 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
                             onPendingChanged: (pending) =>
                                 setState(() => _pending = pending),
                             create: () {
-                              if (!_form.currentState!.validate())
+                              if (!_form.currentState!.validate()) {
                                 throw FormatException(
                                   AppMessage.quoteRequiredValue.of(context),
                                 );
+                              }
                               final command = newBusinessId(),
                                   name = _draft.name.text.trim(),
                                   customer = _draft.customerId;

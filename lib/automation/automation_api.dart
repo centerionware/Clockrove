@@ -105,7 +105,7 @@ class AutomationSnapshot {
   final List<WorkSite> sites;
   final bool precise;
   final bool background;
-  final String backgroundLabel;
+  final String? backgroundLabel;
   final String health;
   final bool armed;
   final bool suppressed;
@@ -130,7 +130,7 @@ class AutomationSnapshot {
           .toList(growable: false),
       precise: raw['precise'] as bool,
       background: raw['background'] as bool,
-      backgroundLabel: raw['backgroundLabel'] as String,
+      backgroundLabel: raw['backgroundLabel'] as String?,
       health: raw['health'] as String,
       armed: raw['armed'] as bool,
       suppressed: raw['suppressed'] as bool,

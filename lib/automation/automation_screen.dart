@@ -106,7 +106,9 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
         title: Text(AppMessage.automationPermissionTitle.of(context)),
         content: Text(
           AppMessage.automationPermissionBody.format(context, {
-            'background': state.backgroundLabel,
+            'background':
+                state.backgroundLabel ??
+                AppMessage.automationAllowBackground.of(context),
           }),
         ),
         actions: [
@@ -485,7 +487,9 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
                     const SizedBox(height: 8),
                     Text(
                       AppMessage.automationBackgroundHelp.format(context, {
-                        'background': value.backgroundLabel,
+                        'background':
+                            value.backgroundLabel ??
+                            AppMessage.automationAllowBackground.of(context),
                       }),
                     ),
                     const SizedBox(height: 12),

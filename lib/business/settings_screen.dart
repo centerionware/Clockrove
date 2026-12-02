@@ -122,7 +122,6 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   AppMessage? _subjectError, _bodyError;
   final _fieldFocus = <TextEditingController, FocusNode>{};
   String? _rateError;
-  bool _showBusinessErrors = false;
 
   String? _taxError,
       _receivablesError,
@@ -313,7 +312,6 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
     };
     for (final entry in errors.entries) {
       if (entry.value == null) continue;
-      setState(() => _showBusinessErrors = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fieldFocus[entry.key]?.requestFocus();
       });
@@ -332,7 +330,8 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(businessSettingsProvider).value;
-    final logo = ref.watch(logoProvider).value;
+    final locationOnly = widget.group == _SettingsGroup.location;
+    final logo = locationOnly ? null : ref.watch(logoProvider).value;
     final currencies = <String, int>{
       'USD': 2,
       'EUR': 2,
@@ -371,8 +370,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.group == _SettingsGroup.location &&
-                        !_showBusinessErrors) ...[
+                    if (locationOnly) ...[
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(AppMessage.recordWorkLocations.of(context)),
@@ -409,6 +407,8 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
                         initialValue: _currency,
                         decoration: InputDecoration(
                           labelText: AppMessage.currencyForNewJobs.of(context),
@@ -469,6 +469,8 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                       Text(AppMessage.jobInvoiceRulesHelp.of(context)),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
                         initialValue: _hourlyBillingMode,
                         decoration: InputDecoration(
                           labelText: AppMessage.hourlyBillingRule.of(context),
@@ -650,6 +652,8 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
                         initialValue: _style,
                         decoration: InputDecoration(
                           labelText: AppMessage.invoiceStyle.of(context),
@@ -759,12 +763,10 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                     AppMessage.commandStaleState.of(context),
                   );
                 }
-                _validateDraft();
+                if (!locationOnly) _validateDraft();
                 final id = newBusinessId();
                 final version = current.version;
-                final s =
-                    widget.group == _SettingsGroup.location &&
-                        !_showBusinessErrors
+                final s = locationOnly
                     ? CompanySettings.decode({
                         ..._loaded.encode(),
                         'fractionDigits': _loaded.digits,

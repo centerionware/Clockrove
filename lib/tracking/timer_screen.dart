@@ -229,9 +229,11 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              (widget.jobsOnly ? AppMessage.jobs : AppMessage.appName).of(
-                context,
+            Flexible(
+              child: Text(
+                (widget.jobsOnly ? AppMessage.jobs : AppMessage.appName).of(
+                  context,
+                ),
               ),
             ),
           ],

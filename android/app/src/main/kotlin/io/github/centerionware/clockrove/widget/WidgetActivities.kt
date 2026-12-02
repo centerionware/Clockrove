@@ -95,13 +95,8 @@ class WidgetStartActivity : Activity() {
             } catch (_: Exception) { choose = true }
             runOnUiThread {
                 if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
-                else if (startLocation && (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                        checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)) {
-                    try {
-                        io.github.centerionware.clockrove.location.WorkLocationService.markStartRequested()
-                        val service = Intent(this, io.github.centerionware.clockrove.location.WorkLocationService::class.java)
-                        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-                    } catch (_: RuntimeException) { io.github.centerionware.clockrove.location.WorkLocationService.markStartRestricted() }
+                else if (startLocation) {
+                    io.github.centerionware.clockrove.location.WorkLocationService.startForManualTimer(this)
                 }
                 finish()
             }

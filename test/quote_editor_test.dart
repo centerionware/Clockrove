@@ -198,6 +198,10 @@ void main() {
       final business = _Business();
       await _show(tester, api, business: business);
 
+      expect(find.text('Manage customers'), findsNothing);
+      await tester.tap(find.text(englishCopy(AppMessage.optionalCustomer)));
+      await tester.pumpAndSettle();
+
       final selector = find.byType(DropdownButtonFormField<String>).first;
       expect(
         tester.getTopLeft(find.text('Manage customers')).dy,
@@ -342,6 +346,40 @@ void main() {
         'Revised quote title',
       );
       expect(tester.widget<TextField>(_field('Quote title')).enabled, isTrue);
+    },
+  );
+  testWidgets(
+    'quote details stay reachable at large text and keep a collapsed draft',
+    (tester) async {
+      final api = _Quotes();
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _show(tester, api);
+
+      final details = find.text(englishCopy(AppMessage.quoteDraftDetails));
+      final terms = _field(englishCopy(AppMessage.quotePrintedTermsOptional));
+      await _reveal(tester, details, 300);
+      expect(terms, findsNothing);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      await _reveal(tester, terms, 300);
+      await tester.enterText(terms, 'Deposit due before work');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _reveal(tester, details, -300);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(terms, findsNothing);
+
+      final save = find.widgetWithText(FilledButton, 'Save quote draft');
+      await _reveal(tester, save, 300);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.calls.single.draft.terms, 'Deposit due before work');
+      expect(tester.takeException(), isNull);
     },
   );
   testWidgets(

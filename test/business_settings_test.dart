@@ -229,6 +229,45 @@ void main() {
       expect(api.savedSettings, isNull);
     },
   );
+  testWidgets('location save preserves every business setting', (tester) async {
+    final api = _SettingsApi();
+    await _show(
+      tester,
+      api,
+      const SettingsScreen(),
+      settingsGroup: 'Maps and location',
+    );
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await _reveal(tester, 'Save settings');
+    await tester.tap(find.text('Save settings'));
+    await tester.pumpAndSettle();
+    expect(api.savedSettings!.encode(), {
+      ..._SettingsApi.company.encode(),
+      'defaultLocationRecording': false,
+    });
+    expect(find.text('Backup and restore'), findsOneWidget);
+  });
+
+  testWidgets('billing rule wraps and can be selected at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _show(tester, _SettingsApi(), const SettingsScreen(), scale: 2);
+
+    await _reveal(tester, 'Hourly billing rule');
+    await tester.tap(find.text('Hourly billing rule'));
+    await tester.pumpAndSettle();
+    final choice = find.text('Round total time to the nearest hour');
+    expect(choice.hitTestable(), findsOneWidget);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Settings opens the encrypted backup export screen', (
     tester,
   ) async {

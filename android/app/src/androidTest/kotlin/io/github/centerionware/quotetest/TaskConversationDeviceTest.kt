@@ -351,6 +351,7 @@ class TaskConversationDeviceTest {
             assertFalse(repository.locationRecordingEnabled(job))
             click("Task board")
 
+            reveal("Task notes & photos")
             click("Task notes & photos")
             waitFor("Task notes & photos")
             enterComment("synthetic site progress note")

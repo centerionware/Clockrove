@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
@@ -146,15 +147,16 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                       ),
                       if (!widget.createNewJob) ...[
                         const SizedBox(height: 8),
-                        OutlinedButton(
-                          onPressed: () => _openGroup(
+                        DestinationRow(
+                          icon: Icons.add_business_outlined,
+                          onTap: () => _openGroup(
                             context,
                             data,
                             group,
                             createNewJob: true,
                           ),
-                          child: Text(
-                            AppMessage.quoteScopeCreateNewTasksJob.of(context),
+                          label: AppMessage.quoteScopeCreateNewTasksJob.of(
+                            context,
                           ),
                         ),
                       ],
@@ -189,8 +191,9 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                                     {'job': job.name},
                                   ),
                                 ),
-                                OutlinedButton.icon(
-                                  onPressed: () => Navigator.push<void>(
+                                DestinationRow(
+                                  icon: Icons.work_outline,
+                                  onTap: () => Navigator.push<void>(
                                     context,
                                     MaterialPageRoute<void>(
                                       builder: (_) => JobScreen(
@@ -199,12 +202,8 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                                       ),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.view_kanban_outlined),
-                                  label: Text(
-                                    AppMessage.quoteScopeOpenExistingJob.of(
-                                      context,
-                                    ),
-                                  ),
+                                  label: AppMessage.quoteScopeOpenExistingJob
+                                      .of(context),
                                 ),
                               ],
                             );

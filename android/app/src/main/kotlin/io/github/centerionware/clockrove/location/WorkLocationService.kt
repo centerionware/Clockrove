@@ -185,7 +185,7 @@ class WorkLocationService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "clockrove-work-location"
+        internal const val CHANNEL = "clockrove-work-location"
         private const val NOTIFICATION = 101
         internal fun markStartRequested() { health = "START_REQUESTED" }
         internal fun markStartRestricted() { health = "START_RESTRICTED" }

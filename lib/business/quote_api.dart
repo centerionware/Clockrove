@@ -287,7 +287,7 @@ class QuoteApi {
     (await _channel.invokeMapMethod<Object?, Object?>('quotes', {
       'before': before?.encode(),
       'status': status,
-      if (jobId != null) 'jobId': jobId,
+      'jobId': ?jobId,
       'limit': 20,
     }))!,
   );

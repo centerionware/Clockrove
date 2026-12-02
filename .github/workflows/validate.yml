@@ -25,6 +25,8 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      compatibility_apks: ${{ steps.compatibility_apks.outcome }}
     steps:
       - name: Check out source
         id: checkout
@@ -207,6 +209,17 @@ jobs:
         continue-on-error: true
         working-directory: android
         run: ./gradlew :app:assembleDebugAndroidTest
+      - name: Share immutable APKs with Android compatibility jobs
+        id: compatibility_apks
+        if: steps.android_build.outcome == 'success' && steps.instrumentation_build.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-compatibility-apks
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 1
+          if-no-files-found: error
       - name: Native unit tests
         id: native_tests
         continue-on-error: true
@@ -337,3 +350,39 @@ jobs:
             printf 'Validation checks failed: %s\n' "${failures[*]}" >&2
             exit 1
           fi
+
+  android-compatibility:
+    needs: android
+    if: always() && needs.android.outputs.compatibility_apks == 'success'
+    name: Android API ${{ matrix.api }} compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 29, 30, 31, 33, 34, 36]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Java for AVD manager
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17.0.17+10'
+      - name: Download matching app and instrumentation APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-compatibility-apks
+          path: ${{ runner.temp }}/compatibility-apks
+      - name: Run focused device scenarios
+        run: bash scripts/ci-android-compatibility.sh "${{ matrix.api }}"
+      - name: Export compatibility observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-compatibility-api-${{ matrix.api }}
+          path: build/android-compatibility
+          retention-days: 7
+          if-no-files-found: error

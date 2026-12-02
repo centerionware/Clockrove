@@ -261,6 +261,32 @@ Future<void> _reveal(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('Back keeps an edited time until discard is confirmed', (
+    tester,
+  ) async {
+    final api = _History();
+    await _show(
+      tester,
+      api,
+      const HistoryEditor(jobId: 'job', sessionId: 'entry'),
+    );
+    final start = find.widgetWithText(TextFormField, 'Start local time');
+    await tester.enterText(start, '2026-10-01T08:30:00.000');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextFormField>(start).controller!.text,
+      '2026-10-01T08:30:00.000',
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+    expect(api.calls, isEmpty);
+  });
   testWidgets(
     'GPS range deletion previews scope and cancel preserves history',
     (tester) async {

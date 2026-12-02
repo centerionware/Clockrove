@@ -580,16 +580,11 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   ),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: _pending ? null : () => _document(latest),
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(AppMessage.quoteOpenIssuedQuote.of(context)),
-              ),
-              if (latest.decision == 'ACCEPTED')
-                OutlinedButton.icon(
-                  onPressed: _eligible ? () => _scope(latest) : null,
-                  icon: const Icon(Icons.playlist_add_check),
-                  label: Text(AppMessage.reviewAcceptedScope.of(context)),
+              if (latest.decision != 'ACCEPTED')
+                FilledButton.icon(
+                  onPressed: _pending ? null : () => _document(latest),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(AppMessage.quoteOpenIssuedQuote.of(context)),
                 ),
               if (latest.decision == null || latest.decision == 'ACCEPTED')
                 FilledButton.tonalIcon(
@@ -621,15 +616,26 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                         .of(context),
                   ),
                 ),
-              if (latest.decision == 'ACCEPTED')
-                OutlinedButton.icon(
-                  onPressed: _eligible ? () => _invoiceQuote(latest) : null,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(AppMessage.invoiceActualWork.of(context)),
+              if (latest.decision == 'ACCEPTED') ...[
+                DestinationRow(
+                  icon: Icons.picture_as_pdf_outlined,
+                  label: AppMessage.quoteOpenIssuedQuote.of(context),
+                  onTap: _pending ? null : () => _document(latest),
                 ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.receipt_long),
-                onPressed: _pending
+                DestinationRow(
+                  icon: Icons.playlist_add_check,
+                  label: AppMessage.reviewAcceptedScope.of(context),
+                  onTap: _eligible ? () => _scope(latest) : null,
+                ),
+                DestinationRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: AppMessage.invoiceActualWork.of(context),
+                  onTap: _eligible ? () => _invoiceQuote(latest) : null,
+                ),
+              ],
+              DestinationRow(
+                icon: Icons.receipt_long,
+                onTap: _pending
                     ? null
                     : () => Navigator.push<void>(
                         context,
@@ -638,7 +644,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                               QuoteRelatedInvoicesScreen(quoteId: widget.id),
                         ),
                       ),
-                label: Text(AppMessage.quoteRelatedInvoices.of(context)),
+                label: AppMessage.quoteRelatedInvoices.of(context),
               ),
             ],
             const SizedBox(height: 16),

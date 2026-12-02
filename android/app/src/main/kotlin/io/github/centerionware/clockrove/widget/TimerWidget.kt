@@ -55,6 +55,11 @@ open class TimerWidget : AppWidgetProvider() {
         internal fun owned(context: Context, id: Int): Boolean = id > 0 && providers.any {
             id in AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it))
         }
+        internal fun refreshAfterOpen(context: Context) {
+            val app = context.applicationContext
+            worker.execute { refreshAll(app) }
+        }
+
         @Synchronized
         fun refreshAll(context: Context) {
             val strings = localizedContext(context)

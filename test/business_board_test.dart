@@ -6,6 +6,8 @@ import 'package:clockrove/app_theme.dart';
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_command.dart';
 import 'package:clockrove/business/job_screen.dart';
+import 'package:clockrove/business/task_conversation_screen.dart';
+import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:flutter/material.dart';
@@ -170,6 +172,51 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('board shows a labeled conversation destination at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          businessApiProvider.overrideWithValue(_BoardApi()),
+          timerApiProvider.overrideWithValue(_Timer()),
+        ],
+        child: const MaterialApp(
+          home: JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final conversation = find
+        .widgetWithText(
+          DestinationRow,
+          englishCopy(AppMessage.taskConversationTitle),
+        )
+        .first;
+    await tester.ensureVisible(conversation);
+    expect(
+      find.descendant(
+        of: conversation,
+        matching: find.byIcon(Icons.forum_outlined),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(conversation);
+    await tester.pumpAndSettle();
+    final route = tester.widget<TaskConversationScreen>(
+      find.byType(TaskConversationScreen),
+    );
+    expect(route.jobId, 'job');
+    expect(route.taskId, 'tiles');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('task move uses the latest board without a confirmation dialog', (
     tester,
   ) async {

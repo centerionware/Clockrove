@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.EventChannel
@@ -83,11 +84,19 @@ class TrackingHostApi(private val activity: Activity, messenger: BinaryMessenger
                 "requestNotifications" -> {
                     if (!visible()) result.error("FOREGROUND_REQUIRED", "Open Clockrove to request notifications", null)
                     else if (pending != null) result.error("REQUEST_PENDING", "A permission request is pending", null)
-                    else if (Build.VERSION.SDK_INT >= 33) {
+                    else if (Build.VERSION.SDK_INT >= 33 &&
+                        activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         pending = result
                         enablingLocation = false
                         activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST)
-                    } else replyStatus(result)
+                    } else {
+                        try {
+                            openNotificationSettings()
+                            replyStatus(result)
+                        } catch (_: RuntimeException) {
+                            fail(result, "PERMISSION_UNAVAILABLE", "Notification settings are unavailable")
+                        }
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -146,7 +155,7 @@ class TrackingHostApi(private val activity: Activity, messenger: BinaryMessenger
                     "lastAccuracyMeters" to last?.accuracyMeters,
                     "lastLatitude" to last?.latitude,
                     "lastLongitude" to last?.longitude,
-                    "notificationsAllowed" to activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+                    "notificationsAllowed" to workNotificationsAvailable(activity),
                 )
                 main.post {
                     if (!detached && (!wasPending || pending === result)) {
@@ -158,6 +167,21 @@ class TrackingHostApi(private val activity: Activity, messenger: BinaryMessenger
                 main.post { if (!wasPending || pending === result) fail(result, "STORAGE_UNAVAILABLE", "Tracking storage unavailable") }
             }
         }
+    }
+
+    private fun openNotificationSettings() {
+        val manager = activity.getSystemService(NotificationManager::class.java)
+        val action = if (Build.VERSION.SDK_INT >= 26 && manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel(WorkLocationService.CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, WorkLocationService.CHANNEL)
+        } else if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.fromParts("package", activity.packageName, null))
+        }
+        activity.startActivity(action.putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
     }
 
     fun detach() {
@@ -175,4 +199,10 @@ class TrackingHostApi(private val activity: Activity, messenger: BinaryMessenger
         private const val LOCATION_REQUEST = 2401
         private const val NOTIFICATION_REQUEST = 2402
     }
+}
+
+internal fun workNotificationsAvailable(context: android.content.Context): Boolean {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    return manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT < 26 ||
+        manager.getNotificationChannel(WorkLocationService.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
 }

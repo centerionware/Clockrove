@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:clockrove/business/job_screen.dart';
+import 'package:clockrove/business/quote_api.dart';
+import 'package:clockrove/business/quote_detail_screen.dart';
 import 'package:clockrove/business/quote_scope_api.dart';
-import 'package:clockrove/business/quote_scope_screen.dart';
 import 'package:clockrove/business/quote_scope_form_screen.dart';
+import 'package:clockrove/business/quote_scope_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +62,8 @@ QuoteScopeData _data({int version = 7, bool accepted = true}) =>
 
 class _Scope extends QuoteScopeApi {
   bool failRead = false;
+  bool initiallyAccepted = true;
+  final reads = <(String, int)>[];
   final calls = <({String id, int version, QuoteScopeDraft draft})>[];
   @override
   Future<QuoteScopeData> read(
@@ -69,7 +74,11 @@ class _Scope extends QuoteScopeApi {
     if (failRead) {
       throw StateError('Synthetic read failure');
     }
-    return _data(version: calls.isEmpty ? 7 : 8);
+    reads.add((quoteId, revision));
+    return _data(
+      version: calls.isEmpty ? 7 : 8,
+      accepted: initiallyAccepted || calls.isNotEmpty,
+    );
   }
 
   @override
@@ -84,6 +93,11 @@ class _Scope extends QuoteScopeApi {
     }
     return const TimerOutcome(8, null);
   }
+}
+
+class _ConversionQuotes extends QuoteApi {
+  @override
+  Future<List<QuoteHistoryEntry>> history(String id, {int? before}) async => [];
 }
 
 Future<void> _show(WidgetTester tester, _Scope api) async {
@@ -112,25 +126,55 @@ void main() {
   testWidgets(
     'conversion keeps its reviewed job identity when a reply is lost',
     (tester) async {
-      final api = _Scope();
-      String? openedId, openedName;
+      final api = _Scope()..initiallyAccepted = false;
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [quoteScopeApiProvider.overrideWithValue(api)],
-          child: MaterialApp(
-            home: QuoteScopeFormScreen(
-              initial: _data(accepted: false),
-              groupKey: 'ITEM',
-              onConverted: (id, name) {
-                openedId = id;
-                openedName = name;
-              },
+          overrides: [
+            quoteApiProvider.overrideWithValue(_ConversionQuotes()),
+            quoteScopeApiProvider.overrideWithValue(api),
+            quoteProvider('quote').overrideWith(
+              (ref) async => QuoteData(
+                api.calls.isEmpty ? 7 : 8,
+                null,
+                _data(accepted: api.calls.isNotEmpty).issued,
+                today: '2026-11-01',
+                timezone: 'UTC',
+              ),
             ),
-          ),
+          ],
+          child: const MaterialApp(home: QuoteDetailScreen(quoteId: 'quote')),
         ),
       );
+      await tester.pumpAndSettle();
+      final convert = find.text('Accept and create job');
+      await tester.scrollUntilVisible(
+        convert,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(QuoteDetailScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(convert);
+      await tester.pumpAndSettle();
+      expect(api.reads.first, ('quote', 1));
       final review = find.text('Review selected plan');
-      await tester.scrollUntilVisible(review, 400);
+      await tester.scrollUntilVisible(
+        review,
+        400,
+        scrollable: find
+            .descendant(
+              of: find.byType(QuoteScopeFormScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.tap(review);
       await tester.pumpAndSettle();
       expect(
@@ -144,15 +188,21 @@ void main() {
       await tester.ensureVisible(apply);
       await tester.tap(apply);
       await tester.pumpAndSettle();
-      expect(openedId, isNull);
+      expect(find.byType(JobScreen), findsNothing);
       expect(api.calls.single.draft.acceptRevision, isTrue);
       final original = api.calls.single;
       await tester.ensureVisible(find.text('Retry same operation'));
       await tester.tap(find.text('Retry same operation'));
       await tester.pumpAndSettle();
       expect(api.calls.last.id, original.id);
-      expect(openedId, original.draft.jobId);
-      expect(openedName, 'Tile installation');
+      final job = tester.widget<JobScreen>(find.byType(JobScreen));
+      expect(job.jobId, original.draft.jobId);
+      expect(job.jobName, 'Tile installation');
+      expect(api.calls, hasLength(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(QuoteDetailScreen), findsOneWidget);
+      expect(find.text('Q-1000'), findsOneWidget);
     },
   );
   testWidgets(

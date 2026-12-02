@@ -1,63 +1,371 @@
+import 'dart:io';
+
+import 'package:clockrove/automation/automation_screen.dart';
+import 'package:clockrove/business/archive_screen.dart';
+import 'package:clockrove/business/business_financial_report_screen.dart';
+import 'package:clockrove/business/invoice_history_screen.dart';
+import 'package:clockrove/business/job_screen.dart';
+import 'package:clockrove/business/job_settings_screen.dart';
+import 'package:clockrove/business/quote_screens.dart';
+import 'package:clockrove/business/report_screen.dart';
+import 'package:clockrove/business/settings_screen.dart';
+import 'package:clockrove/business/work_creation_screen.dart';
+import 'package:clockrove/help/help_screen.dart';
 import 'package:clockrove/l10n/app_localizations.dart';
+import 'package:clockrove/l10n/language_preference.dart';
+import 'package:clockrove/main.dart';
 import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/navigation/workspace_shell.dart';
+import 'package:clockrove/tracking/history_screen.dart';
+import 'package:clockrove/tracking/timer_api.dart';
+import 'package:clockrove/tracking/timer_providers.dart';
+import 'package:clockrove/tracking/timer_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yaml/yaml.dart';
+
+import 'support/map_preview.dart';
+
+const _job = JobSummary('synthetic-studio', 'Studio renovation');
+
+class _WorkspaceTimer extends TimerApi {
+  @override
+  Stream<int> get committedVersions => const Stream.empty();
+
+  @override
+  Future<TimerSnapshot> snapshot() async =>
+      const TimerSnapshot(1, [_job], null);
+}
+
+typedef _Destination = (
+  IconData icon,
+  AppMessage label,
+  Type screen,
+  String? Function(Widget)? scope,
+);
+
+final _more = <_Destination>[
+  (Icons.people_outline, AppMessage.customers, CustomersScreen, null),
+  (
+    Icons.receipt_long,
+    AppMessage.invoices,
+    InvoiceHistory,
+    (screen) => (screen as InvoiceHistory).jobId,
+  ),
+  (
+    Icons.assessment_outlined,
+    AppMessage.taxFinances,
+    BusinessFinancialReportScreen,
+    (screen) => (screen as BusinessFinancialReportScreen).jobId,
+  ),
+  (Icons.archive_outlined, AppMessage.archivedJobs, ArchiveScreen, null),
+  (Icons.settings_outlined, AppMessage.settings, SettingsScreen, null),
+  (Icons.help_outline, AppMessage.help, HelpScreen, null),
+];
+
+final _jobRoutes = <_Destination>[
+  (
+    Icons.history,
+    AppMessage.historyListTitle,
+    HistoryScreen,
+    (screen) => (screen as HistoryScreen).jobId,
+  ),
+  (
+    Icons.view_kanban_outlined,
+    AppMessage.boardTitle,
+    JobBoardScreen,
+    (screen) => (screen as JobBoardScreen).jobId,
+  ),
+  (
+    Icons.bar_chart,
+    AppMessage.workReport,
+    ReportScreen,
+    (screen) => (screen as ReportScreen).jobId,
+  ),
+  (
+    Icons.description_outlined,
+    AppMessage.quotes,
+    QuotesScreen,
+    (screen) => (screen as QuotesScreen).jobId,
+  ),
+  (
+    Icons.receipt_long,
+    AppMessage.invoices,
+    InvoiceHistory,
+    (screen) => (screen as InvoiceHistory).jobId,
+  ),
+  (
+    Icons.location_on_outlined,
+    AppMessage.automationTitle,
+    AutomationScreen,
+    (screen) => (screen as AutomationScreen).jobId,
+  ),
+  (
+    Icons.settings_outlined,
+    AppMessage.jobSettings,
+    JobSettingsScreen,
+    (screen) => (screen as JobSettingsScreen).jobId,
+  ),
+];
 
 void main() {
-  for (final language in appLanguages.entries) {
+  final metadata = loadYaml(
+    File('localizations/metadata/languages.yaml').readAsStringSync(),
+  ) as YamlMap;
+  test('the navigation matrix covers the registered language tags', () {
+    expect(appLanguages.keys, unorderedEquals(metadata.keys));
+  });
+
+  for (final available in [true, false]) {
     testWidgets(
-      'compact navigation exposes every destination in ${language.key}',
+      'task widget intent opens ${available ? 'its scoped board' : 'recovery'}',
       (tester) async {
-        final catalog = (await tester.runAsync(
-          () => AppLocalizations.loadCatalog(language.key),
-        ))!;
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(360, 800);
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        WorkspaceTab? selected;
+        final dispatcher = tester.binding.platformDispatcher;
+        const name = 'Studio & workshop';
+        dispatcher.defaultRouteNameTestValue = available
+            ? Uri(
+                path: '/widget-board',
+                queryParameters: {'job': _job.id, 'name': name},
+              ).toString()
+            : '/widget-unavailable';
+        dispatcher.localesTestValue = const [Locale('en')];
+        addTearDown(dispatcher.clearAllTestValues);
+        await tester.runAsync(() => AppLocalizations.loadCatalog('en'));
         await tester.pumpWidget(
-          MaterialApp(
-            locale: language.value.$1,
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: const TextScaler.linear(2)),
-              child: child!,
-            ),
-            home: Scaffold(
-              bottomNavigationBar: WorkspaceNavigation(
-                current: WorkspaceTab.time,
-                select: (value) => selected = value,
-              ),
-            ),
-          ),
+          ProviderScope(retry: (_, _) => null, child: const ClockroveApp()),
         );
         await tester.pumpAndSettle();
-        for (final tab in WorkspaceTab.values) {
-          await tester.tap(find.text(catalog['navMenu']!));
-          await tester.pumpAndSettle();
-          final row = find.widgetWithText(
-            DestinationRow,
-            catalog[tab.label.name]!,
+        expect(find.byType(WorkspaceShell), findsNothing);
+        if (available) {
+          final board = tester.widget<JobBoardScreen>(
+            find.byType(JobBoardScreen),
           );
-          await tester.ensureVisible(row);
+          expect(board.jobId, _job.id);
+          expect(board.jobName, name);
+        } else {
+          expect(find.byType(JobBoardScreen), findsNothing);
           expect(
-            find.descendant(of: row, matching: find.byIcon(tab.icon)),
+            find.text(AppMessage.widgetSelectedJobUnavailable.english),
             findsOneWidget,
           );
-          await tester.tap(row);
-          await tester.pumpAndSettle();
-          expect(selected, tab);
-          expect(tester.takeException(), isNull);
         }
+        expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final tag in metadata.keys.cast<String>()) {
+    testWidgets('workspace and job routes stay reachable in $tag', (
+      tester,
+    ) async {
+      final catalog = (await tester.runAsync(
+        () => AppLocalizations.loadCatalog(tag),
+      ))!;
+      final locale = appLanguages[tag]!.$1;
+      // Exercise a stored override when the phone is configured for English.
+      final useOverride = tag == 'zh-Hant';
+      if (useOverride) {
+        await tester.runAsync(() => AppLocalizations.loadCatalog('en'));
+      }
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = [useOverride ? const Locale('en') : locale];
+      dispatcher.textScaleFactorTestValue = 2;
+      dispatcher.platformBrightnessTestValue = tag == 'ar' || tag == 'zh-Hant'
+          ? Brightness.dark
+          : Brightness.light;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 800);
+      addTearDown(dispatcher.clearAllTestValues);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(languageChannel, (call) async {
+        expect(call.method, 'get');
+        return useOverride ? tag : null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(languageChannel, null),
+      );
+
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final capture = {'en', 'ar', 'de', 'zh-Hans', 'zh-Hant'}.contains(tag);
+      if (capture) await tester.runAsync(loadMapPreviewFonts);
+      final frame = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: frame,
+          child: ProviderScope(
+            retry: (_, _) => null,
+            overrides: [timerApiProvider.overrideWithValue(_WorkspaceTimer())],
+            child: const ClockroveApp(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final workspace = find.byType(WorkspaceNavigation);
+      expect(Localizations.localeOf(tester.element(workspace)), locale);
+
+      String translation(AppMessage message) {
+        expect(catalog, contains(message.name), reason: tag);
+        return catalog[message.name]!;
+      }
+
+      Future<void> save(String surface) async {
+        if (capture) {
+          await tester.runAsync(
+            () => saveMapPreview(frame, 'clockrove-navigation-$surface-$tag'),
+          );
+        }
+      }
+
+      Future<void> tapRow(IconData icon, AppMessage message) async {
+        final label = translation(message);
+        final row = find.widgetWithText(DestinationRow, label);
+        expect(row, findsOneWidget);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        final leading = find.descendant(of: row, matching: find.byIcon(icon));
+        final title = find.descendant(of: row, matching: find.text(label));
+        expect(leading, findsOneWidget);
+        expect(title, findsOneWidget);
+        expect(
+          tester.getSize(row).height,
+          greaterThanOrEqualTo(48),
+          reason: '$tag:${message.name}',
+        );
+        final rowBounds = tester.getRect(row);
+        final labelBounds = tester.getRect(title);
+        expect(rowBounds.contains(labelBounds.topLeft), isTrue);
+        expect(labelBounds.right, lessThanOrEqualTo(rowBounds.right));
+        expect(labelBounds.bottom, lessThanOrEqualTo(rowBounds.bottom));
+        expect(
+          tester.getCenter(leading).dx,
+          tag == 'ar'
+              ? greaterThan(tester.getCenter(title).dx)
+              : lessThan(tester.getCenter(title).dx),
+          reason: '$tag:${message.name}',
+        );
+        expect(tester.getSemantics(row).label, label);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      Future<void> select(WorkspaceTab tab) async {
+        await tapRow(Icons.menu, AppMessage.navMenu);
+        if (tab == WorkspaceTab.time) await save('compact-menu');
+        await tapRow(tab.icon, tab.label);
+      }
+
+      void checkTraversal(Iterable<_Destination> destinations) {
+        final labels = destinations
+            .map((destination) => translation(destination.$2))
+            .toList();
+        final spoken = tester.semantics
+            .simulatedAccessibilityTraversal()
+            .map((node) => node.label)
+            .where(labels.contains);
+        expect(spoken, orderedEquals(labels));
+      }
+
+      Future<void> checkChooser(AppMessage entry, WorkKind initial) async {
+        final entryText = find.text(translation(entry));
+        await tester.ensureVisible(entryText);
+        await tester.tap(entryText);
+        await tester.pumpAndSettle();
+        final chooser = find.byType(SegmentedButton<WorkKind>);
+        expect(
+          tester.widget<SegmentedButton<WorkKind>>(chooser).direction,
+          Axis.vertical,
+        );
+        expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {
+          initial,
+        });
+        for (final kind in [
+          initial == WorkKind.job ? WorkKind.quote : WorkKind.job,
+          initial,
+        ]) {
+          final (message, icon) = kind == WorkKind.job
+              ? (AppMessage.creationJob, Icons.work_outline)
+              : (AppMessage.creationQuote, Icons.description_outlined);
+          final label = translation(message);
+          final text = find.descendant(of: chooser, matching: find.text(label));
+          expect(text, findsOneWidget);
+          expect(
+            find.descendant(of: chooser, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+          expect(tester.getSemantics(text).label, label);
+          await tester.tap(text);
+          await tester.pumpAndSettle();
+          expect(tester.widget<SegmentedButton<WorkKind>>(chooser).selected, {
+            kind,
+          });
+          expect(tester.takeException(), isNull);
+        }
+        await save('create-${initial.name}');
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> openRoutes(
+        Iterable<_Destination> routes, {
+        String? expectedJob,
+      }) async {
+        for (final (icon, label, screen, scope) in routes) {
+          await tapRow(icon, label);
+          final destination = find.byType(screen);
+          expect(destination, findsOneWidget);
+          if (scope != null) {
+            expect(scope(tester.widget(destination)), expectedJob);
+          }
+          final route = ModalRoute.of(tester.element(destination))!;
+          route.navigator!.pop();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      }
+
+      await select(WorkspaceTab.time);
+      expect(
+        tester.widget<TimerScreen>(find.byType(TimerScreen)).jobsOnly,
+        false,
+      );
+      await select(WorkspaceTab.quotes);
+      expect(
+        tester.widget<QuotesScreen>(find.byType(QuotesScreen)).jobId,
+        isNull,
+      );
+      await checkChooser(AppMessage.quoteCreate, WorkKind.quote);
+      await select(WorkspaceTab.reports);
+      expect(
+        tester.widget<ReportScreen>(find.byType(ReportScreen)).jobId,
+        isNull,
+      );
+      await select(WorkspaceTab.more);
+      await save('more');
+      if (tag == 'ar') checkTraversal(_more);
+      await openRoutes(_more);
+      await select(WorkspaceTab.jobs);
+      expect(
+        tester.widget<TimerScreen>(find.byType(TimerScreen)).jobsOnly,
+        true,
+      );
+      await checkChooser(AppMessage.newJob, WorkKind.job);
+      await tester.tap(find.text(_job.name));
+      await tester.pumpAndSettle();
+      expect(tester.widget<JobScreen>(find.byType(JobScreen)).jobId, _job.id);
+      await save('job');
+      if (tag == 'ar') checkTraversal(_jobRoutes);
+      await openRoutes(_jobRoutes, expectedJob: _job.id);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text(_job.name), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 }

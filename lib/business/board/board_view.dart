@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../navigation/destination_row.dart';
 import '../business_api.dart';
 import '../business_command.dart';
 import '../settings_validation_messages.dart';
@@ -118,113 +119,122 @@ class _Board extends ConsumerWidget {
     final index = inColumn.indexOf(card);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        onTap: board.archived
-            ? null
-            : () => _task(context, card.columnId, card),
-        title: Text(
-          card.title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (card.description.isNotEmpty)
-                Text(
-                  card.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              if (card.dueDate != null)
-                Text(
-                  AppMessage.boardDueDate.format(context, {
-                    'date': card.dueDate!,
-                  }),
-                ),
-              Text(
-                !card.billable
-                    ? AppMessage.boardNonbillable.of(context)
-                    : card.priceMinor == null
-                    ? AppMessage.boardPriceNotSet.of(context)
-                    : '${board.currency} ${money(card.amountMinor, board.digits)}',
-              ),
-              if (card.priceMinor != null)
-                Text(
-                  AppMessage.boardTaskUnitPrice.format(context, {
-                    'quantity': taskQuantity(card.quantityUnits),
-                    'currency': card.currency,
-                    'amount': money(card.priceMinor, board.digits),
-                  }),
-                ),
-              if (card.chargeType == 'SUPPLIES')
-                Text(AppMessage.quoteChargeSupplies.of(context)),
-              if (card.chargeType == 'UNCLASSIFIED')
-                Text(AppMessage.boardUnclassifiedHelp.of(context)),
-              if (card.completedMillis != null)
-                Text(AppMessage.boardCompleted.of(context)),
-            ],
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: AppMessage.taskConversationTitle.of(context),
-              icon: const Icon(Icons.forum_outlined),
-              onPressed: () => _conversation(context, card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            onTap: board.archived
+                ? null
+                : () => _task(context, card.columnId, card),
+            title: Text(
+              card.title,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            if (!board.archived)
-              PopupMenuButton<String>(
-                tooltip: AppMessage.boardTaskActions.of(context),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _task(context, card.columnId, card);
-                  } else if (value == 'up') {
-                    _move(context, ref, card, card.columnId, index - 1);
-                  } else if (value == 'down') {
-                    _move(context, ref, card, card.columnId, index + 1);
-                  } else {
-                    _move(
-                      context,
-                      ref,
-                      card,
-                      value,
-                      board.inColumn(value).length,
-                    );
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text(AppMessage.boardEditTask.of(context)),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (card.description.isNotEmpty)
+                    Text(
+                      card.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (card.dueDate != null)
+                    Text(
+                      AppMessage.boardDueDate.format(context, {
+                        'date': card.dueDate!,
+                      }),
+                    ),
+                  Text(
+                    !card.billable
+                        ? AppMessage.boardNonbillable.of(context)
+                        : card.priceMinor == null
+                        ? AppMessage.boardPriceNotSet.of(context)
+                        : '${board.currency} ${money(card.amountMinor, board.digits)}',
                   ),
-                  if (index > 0)
-                    PopupMenuItem(
-                      value: 'up',
-                      child: Text(AppMessage.boardMoveUp.of(context)),
+                  if (card.priceMinor != null)
+                    Text(
+                      AppMessage.boardTaskUnitPrice.format(context, {
+                        'quantity': taskQuantity(card.quantityUnits),
+                        'currency': card.currency,
+                        'amount': money(card.priceMinor, board.digits),
+                      }),
                     ),
-                  if (index + 1 < inColumn.length)
-                    PopupMenuItem(
-                      value: 'down',
-                      child: Text(AppMessage.boardMoveDown.of(context)),
-                    ),
-                  for (final column in board.columns.where(
-                    (c) => c.id != card.columnId,
-                  ))
-                    PopupMenuItem(
-                      value: column.id,
-                      child: Text(
-                        AppMessage.boardMoveTo.format(context, {
-                          'column': column.name,
-                        }),
-                      ),
-                    ),
+                  if (card.chargeType == 'SUPPLIES')
+                    Text(AppMessage.quoteChargeSupplies.of(context)),
+                  if (card.chargeType == 'UNCLASSIFIED')
+                    Text(AppMessage.boardUnclassifiedHelp.of(context)),
+                  if (card.completedMillis != null)
+                    Text(AppMessage.boardCompleted.of(context)),
                 ],
               ),
-          ],
-        ),
+            ),
+            trailing: board.archived
+                ? null
+                : PopupMenuButton<String>(
+                    tooltip: AppMessage.boardTaskActions.of(context),
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        _task(context, card.columnId, card);
+                      } else if (value == 'up') {
+                        _move(context, ref, card, card.columnId, index - 1);
+                      } else if (value == 'down') {
+                        _move(context, ref, card, card.columnId, index + 1);
+                      } else {
+                        _move(
+                          context,
+                          ref,
+                          card,
+                          value,
+                          board.inColumn(value).length,
+                        );
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.edit_outlined),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(AppMessage.boardEditTask.of(context)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (index > 0)
+                        PopupMenuItem(
+                          value: 'up',
+                          child: Text(AppMessage.boardMoveUp.of(context)),
+                        ),
+                      if (index + 1 < inColumn.length)
+                        PopupMenuItem(
+                          value: 'down',
+                          child: Text(AppMessage.boardMoveDown.of(context)),
+                        ),
+                      for (final column in board.columns.where(
+                        (c) => c.id != card.columnId,
+                      ))
+                        PopupMenuItem(
+                          value: column.id,
+                          child: Text(
+                            AppMessage.boardMoveTo.format(context, {
+                              'column': column.name,
+                            }),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          DestinationRow(
+            icon: Icons.forum_outlined,
+            label: AppMessage.taskConversationTitle.of(context),
+            onTap: () => _conversation(context, card),
+          ),
+        ],
       ),
     );
   }
@@ -320,16 +330,12 @@ class _Board extends ConsumerWidget {
                                           },
                                         ),
                                 ),
-                                trailing: board.archived
+                                leading: board.archived
                                     ? null
-                                    : IconButton(
-                                        tooltip: AppMessage.boardEditColumn.of(
-                                          context,
-                                        ),
-                                        icon: const Icon(Icons.more_horiz),
-                                        onPressed: () =>
-                                            _editColumn(context, column),
-                                      ),
+                                    : const Icon(Icons.settings_outlined),
+                                onTap: board.archived
+                                    ? null
+                                    : () => _editColumn(context, column),
                               ),
                               Expanded(
                                 child: ListView(
@@ -447,8 +453,8 @@ class _Board extends ConsumerWidget {
                                                   ),
                                                 ),
                                               ),
-                                              TextButton.icon(
-                                                onPressed: () => Navigator.push(
+                                              DestinationRow(
+                                                onTap: () => Navigator.push(
                                                   context,
                                                   MaterialPageRoute<void>(
                                                     builder: (_) =>
@@ -458,14 +464,9 @@ class _Board extends ConsumerWidget {
                                                         ),
                                                   ),
                                                 ),
-                                                icon: const Icon(
-                                                  Icons.copy_outlined,
-                                                ),
-                                                label: Text(
-                                                  AppMessage.boardReuseTask.of(
-                                                    context,
-                                                  ),
-                                                ),
+                                                icon: Icons.copy_outlined,
+                                                label: AppMessage.boardReuseTask
+                                                    .of(context),
                                               ),
                                             ],
                                           ),
