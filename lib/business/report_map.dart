@@ -356,7 +356,10 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                               width: 48,
                               height: 48,
                               child: IconButton(
-                                tooltip: '${point.name} · ${point.label}',
+                                tooltip: AppMessage.reportMapPointAction.format(
+                                  context,
+                                  {'job': point.name, 'time': point.label},
+                                ),
                                 onPressed: () => _select(point),
                                 icon: Icon(
                                   point.id == selected?.id

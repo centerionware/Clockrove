@@ -1368,6 +1368,7 @@ enum AppMessage {
   boardTaskCountFew("{count} tasks"),
   boardTaskCountMany("{count} tasks"),
   boardTaskCountOther("{count} tasks"),
+  reportMapPointAction("Show location for {job}, recorded at {time}"),
   csvSessionId("Session ID"),
   csvJobId("Job ID"),
   csvJobName("Job name"),
