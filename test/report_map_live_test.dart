@@ -3,6 +3,7 @@ import 'package:clockrove/business/report_map.dart';
 import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:clockrove/maps/map_provider_settings.dart';
 import 'package:clockrove/maps/work_location_map.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,8 +33,27 @@ ReportPoint _point(
   10,
 );
 
+// Load the real catalog before entering the fake frame clock. The production
+// delegate reads assets asynchronously, which need not schedule a frame.
+class _LoadedCatalog extends LocalizationsDelegate<AppLocalizations> {
+  const _LoadedCatalog(this.messages);
+
+  final Map<String, String> messages;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(AppLocalizations(messages));
+
+  @override
+  bool shouldReload(_LoadedCatalog old) => old.messages != messages;
+}
+
 Widget _map({
   Locale? locale,
+  Map<String, String>? messages,
   required List<ReportPoint> points,
   List<ReportPoint> provisionalPoints = const [],
 }) => ProviderScope(
@@ -47,7 +67,7 @@ Widget _map({
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: [
-      if (locale != null) AppLocalizations.delegate,
+      if (messages != null) _LoadedCatalog(messages),
       ...GlobalMaterialLocalizations.delegates,
     ],
     home: ReportMap(
@@ -67,14 +87,19 @@ void main() {
       final catalog = (await tester.runAsync(
         () => AppLocalizations.loadCatalog(entry.key),
       ))!;
-      await tester.pumpWidget(_map(locale: entry.value.$1, points: [point]));
+      await tester.pumpWidget(
+        _map(locale: entry.value.$1, messages: catalog, points: [point]),
+      );
       await tester.pumpAndSettle();
       final label = catalog[AppMessage.reportMapPointAction.name]!
           .replaceAll('{job}', point.name)
           .replaceAll('{time}', point.label);
       final marker = find.byTooltip(label);
       expect(marker, findsOneWidget);
-      expect(tester.getSemantics(marker).tooltip, label);
+      final spoken = tester.semantics
+          .simulatedAccessibilityTraversal()
+          .map((node) => node.tooltip);
+      expect(spoken, contains(label));
     });
   }
 

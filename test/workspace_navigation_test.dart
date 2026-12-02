@@ -271,8 +271,6 @@ void main() {
         () => messenger.setMockMethodCallHandler(languageChannel, null),
       );
 
-      final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       final capture = {'en', 'ar', 'de', 'zh-Hans', 'zh-Hant'}.contains(tag);
       if (capture) await tester.runAsync(loadMapPreviewFonts);
       final frame = GlobalKey();
@@ -354,6 +352,13 @@ void main() {
         expect(spoken, orderedEquals(labels));
       }
 
+      Future<void> tapBack() async {
+        final button = find.byType(BackButton);
+        final strings = MaterialLocalizations.of(tester.element(button));
+        await tester.tap(find.byTooltip(strings.backButtonTooltip));
+        await _pumpNavigation(tester);
+      }
+
       Future<void> checkChooser(AppMessage entry, WorkKind initial) async {
         final entryText = find.text(translation(entry));
         await tester.ensureVisible(entryText);
@@ -394,8 +399,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await save('create-${initial.name}');
-        await tester.pageBack();
-        await _pumpNavigation(tester);
+        await tapBack();
       }
 
       Future<void> openRoutes(
@@ -449,8 +453,7 @@ void main() {
       await save('job');
       if (tag == 'ar') checkTraversal(_jobRoutes);
       await openRoutes(_jobRoutes, expectedJob: _job.id);
-      await tester.pageBack();
-      await _pumpNavigation(tester);
+      await tapBack();
       expect(find.text(_job.name), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
