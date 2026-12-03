@@ -9,6 +9,13 @@ set -euo pipefail
 ulimit -c 0 || true
 source "$GITHUB_WORKSPACE/scripts/ci-adb-install.sh"
 
+# gradle.properties allows an 8 GB heap for local builds, but the hosted runner
+# has less RAM than that. A daemon left alive by an earlier step competes with
+# QEMU and the Flutter engines during the device suites, and the kernel then
+# kills the emulator mid-run. Stop any existing daemon and build without a
+# persistent one so its heap is released before API 24 starts.
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
+
 declare -a clockrove_validation_failures=()
 declare -a clockrove_validation_failure_logs=()
 
@@ -90,7 +97,8 @@ clockrove_require_disk_space() {
   fi
   return 0
 }
-(cd "$GITHUB_WORKSPACE/android" && ./gradlew :app:assembleDebugAndroidTest)
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --no-daemon :app:assembleDebugAndroidTest)
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
 # integration_test rebuilds the shared output APK with its test entrypoint.
 # Keep immutable copies so the next API always installs the real app and the
 # matching native instrumentation, regardless of the preceding benchmark.
