@@ -137,7 +137,7 @@ class QuoteBillingDeviceTest {
             navigationTop ?: window.bottom,
         ) - 60
         if (bottom - top < 300) return
-        val x = (scroll?.left ?: window.left) + 32
+        val x = ((scroll?.left ?: window.left) + 32).toFloat()
         val startY = if (up) bottom - 60 else top + 60
         val endY = if (up) top + (bottom - top) * 2 / 5 else bottom - 60
         val downTime = SystemClock.uptimeMillis()
