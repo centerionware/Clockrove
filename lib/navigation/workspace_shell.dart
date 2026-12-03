@@ -90,9 +90,17 @@ class WorkspaceNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.labelLarge!;
+    final colors = theme.colorScheme;
+    // Same tonal fill, outline and elevation as the top-right workspace menu so
+    // the bottom bar separates from the page in both light and dark mode.
+    final style = theme.textTheme.labelLarge!.copyWith(
+      color: colors.onPrimaryContainer,
+    );
     return Material(
-      color: theme.colorScheme.surfaceContainer,
+      color: colors.primaryContainer,
+      elevation: 3,
+      shadowColor: colors.shadow,
+      shape: Border(top: BorderSide(color: colors.primary)),
       child: SafeArea(
         top: false,
         child: LayoutBuilder(
@@ -138,8 +146,8 @@ class WorkspaceNavigation extends StatelessWidget {
                               Icon(
                                 tab.icon,
                                 color: current == tab
-                                    ? theme.colorScheme.primary
-                                    : null,
+                                    ? colors.primary
+                                    : colors.onPrimaryContainer,
                               ),
                               const SizedBox(width: 8),
                               Text(tab.label.of(context), style: style),

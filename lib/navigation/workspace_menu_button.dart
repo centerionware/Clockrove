@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'workspace_tabs.dart';
 
-/// Lifts the "…" navigation menu off the page so it reads as a control in both
-/// light and dark mode instead of blending into the AppBar background.
+/// Lifts the workspace navigation menu off the page so it reads as a control in
+/// both light and dark mode instead of blending into the AppBar background.
 ButtonStyle navigationMenuButtonStyle(ColorScheme colors) =>
     IconButton.styleFrom(
       backgroundColor: colors.primaryContainer,
@@ -30,7 +30,7 @@ class WorkspaceMenuButton extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(end: 4),
       child: PopupMenuButton<WorkspaceTab>(
         tooltip: AppMessage.navMenu.of(context),
-        icon: const Icon(Icons.more_horiz),
+        icon: const Icon(Icons.menu),
         iconColor: colors.onPrimaryContainer,
         onSelected: scope.select,
         style: navigationMenuButtonStyle(colors),

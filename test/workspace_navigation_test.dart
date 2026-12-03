@@ -208,7 +208,7 @@ void main() {
           expect(board.jobName, name);
           final menu = find.byTooltip(AppMessage.navMenu.english);
           expect(
-            find.descendant(of: menu, matching: find.byIcon(Icons.more_horiz)),
+            find.descendant(of: menu, matching: find.byIcon(Icons.menu)),
             findsOneWidget,
           );
           await tester.tap(menu);
