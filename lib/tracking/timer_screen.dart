@@ -114,20 +114,27 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
   Widget? _jobAction(TimerSnapshot state, JobSummary job, bool disabled) {
     final running = state.running;
     final current = running?.jobId == job.id;
-    return TextButton(
-      onPressed: disabled
-          ? null
-          : current
-          ? () => _stop(state)
-          : running == null
-          ? () => _start(state, job)
-          : () => _switch(state, job),
-      child: Text(
-        current
-            ? AppMessage.clockOut.of(context)
+    return ConstrainedBox(
+      // Long labels at large text sizes must not squeeze the job name away.
+      constraints: const BoxConstraints(maxWidth: 160),
+      child: TextButton(
+        onPressed: disabled
+            ? null
+            : current
+            ? () => _stop(state)
             : running == null
-            ? AppMessage.clockIn.of(context)
-            : AppMessage.switchJob.of(context),
+            ? () => _start(state, job)
+            : () => _switch(state, job),
+        child: Text(
+          current
+              ? AppMessage.clockOut.of(context)
+              : running == null
+              ? AppMessage.clockIn.of(context)
+              : AppMessage.switchJob.of(context),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.end,
+        ),
       ),
     );
   }
