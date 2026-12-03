@@ -11,6 +11,7 @@ import 'job_screen.dart';
 import 'quote_detail_screen.dart';
 import 'quote_editor.dart';
 import 'settings_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 enum WorkKind { job, quote }
 
@@ -117,6 +118,7 @@ class _WorkCreationScreenState extends ConsumerState<WorkCreationScreen> {
             (_kind == WorkKind.job ? AppMessage.newJob : AppMessage.quoteDraft)
                 .of(context),
           ),
+          actions: const [WorkspaceMenuButton()],
         ),
         body: SafeArea(
           child: Column(

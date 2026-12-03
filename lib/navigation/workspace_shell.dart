@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../business/archive_screen.dart';
 import '../business/business_financial_report_screen.dart';
@@ -21,33 +22,20 @@ Widget _screen(WorkspaceTab tab) => switch (tab) {
   WorkspaceTab.more => const _MoreScreen(),
 };
 
-class WorkspaceShell extends StatefulWidget {
+class WorkspaceShell extends ConsumerWidget {
   const WorkspaceShell({super.key});
 
   @override
-  State<WorkspaceShell> createState() => _WorkspaceShellState();
-}
-
-class _WorkspaceShellState extends State<WorkspaceShell> {
-  var current = WorkspaceTab.time;
-  final visited = {WorkspaceTab.time};
-
-  void select(WorkspaceTab value) {
-    setState(() {
-      current = value;
-      visited.add(value);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: current == WorkspaceTab.time,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) select(WorkspaceTab.time);
-    },
-    child: WorkspaceNavigationScope(
-      current: current,
-      select: select,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tabs = ref.watch(workspaceTabProvider);
+    final current = tabs.current;
+    void select(WorkspaceTab tab) =>
+        ref.read(workspaceTabProvider.notifier).select(tab);
+    return PopScope(
+      canPop: current == WorkspaceTab.time,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) select(WorkspaceTab.time);
+      },
       child: Scaffold(
         body: IndexedStack(
           index: current.index,
@@ -55,7 +43,9 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
             for (final tab in WorkspaceTab.values)
               TickerMode(
                 enabled: tab == current,
-                child: visited.contains(tab) ? _screen(tab) : const SizedBox(),
+                child: tabs.visited.contains(tab)
+                    ? _screen(tab)
+                    : const SizedBox(),
               ),
           ],
         ),
@@ -64,8 +54,8 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
           select: select,
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class WorkspaceNavigation extends StatelessWidget {

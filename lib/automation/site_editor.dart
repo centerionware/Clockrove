@@ -11,6 +11,7 @@ import '../maps/address_search.dart';
 import '../maps/zillow_link.dart';
 import 'automation_api.dart';
 import 'site_map_picker.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class SiteEditResult {
   const SiteEditResult(this.site, {this.remove = false, this.currentPosition});
@@ -286,6 +287,7 @@ class _SiteEditorState extends ConsumerState<SiteEditor> {
             ? AppMessage.siteNewTitle.of(context)
             : AppMessage.siteEditTitle.of(context),
       ),
+      actions: const [WorkspaceMenuButton()],
     ),
     body: Center(
       child: ConstrainedBox(

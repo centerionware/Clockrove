@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import '../widgets/labeled_choice_button.dart';
 import '../automation/automation_screen.dart';
 import 'business_api.dart';
@@ -31,6 +32,7 @@ class JobSettingsScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(jobPreferencesProvider(jobId)),
           ),
+          const WorkspaceMenuButton(),
         ],
       ),
       body: job.when(

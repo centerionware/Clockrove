@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'quote_api.dart';
 import 'report_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class QuoteDocumentScreen extends ConsumerStatefulWidget {
   const QuoteDocumentScreen({
@@ -122,6 +123,7 @@ class _QuoteDocumentScreenState extends ConsumerState<QuoteDocumentScreen> {
                 }),
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: SafeArea(

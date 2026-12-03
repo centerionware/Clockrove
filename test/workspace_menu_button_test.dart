@@ -3,6 +3,7 @@ import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:clockrove/navigation/workspace_menu_button.dart';
 import 'package:clockrove/navigation/workspace_tabs.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -52,6 +53,45 @@ void main() {
       expect(selected, [WorkspaceTab.reports]);
     });
   }
+
+  testWidgets('pushed screens offer the tab menu', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: rootNavigatorKey,
+          navigatorObservers: [workspaceRouteObserver],
+          theme: ClockroveTheme.light(),
+          builder: (context, child) =>
+              WorkspaceNavigation(child: child ?? const SizedBox.shrink()),
+          home: const Scaffold(body: Text('Shell')),
+        ),
+      ),
+    );
+    rootNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Job'),
+            actions: const [WorkspaceMenuButton()],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkspaceMenuButton), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppMessage.navMenu.english));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(WorkspaceTab.reports.label.english));
+    await tester.pumpAndSettle();
+    final current = container.read(workspaceTabProvider).current;
+    expect(current, WorkspaceTab.reports);
+    expect(rootNavigatorKey.currentState!.canPop(), isFalse);
+    expect(find.text('Shell'), findsOneWidget);
+  });
 
   testWidgets('menu stays out of the page without the shell', (tester) async {
     await tester.pumpWidget(

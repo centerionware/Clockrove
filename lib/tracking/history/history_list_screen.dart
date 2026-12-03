@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../business/business_api.dart';
 import '../../business/business_command.dart';
 import '../../business/report_screen.dart';
+import '../../navigation/workspace_menu_button.dart';
 import '../history_api.dart';
 import '../timer_providers.dart';
 import 'history_audit_screen.dart';
@@ -205,6 +206,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
               ),
             ),
           ),
+          const WorkspaceMenuButton(),
         ],
       ),
       body: ListView(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
 import 'invoice_detail_screen.dart';
 import 'payment_api.dart';
@@ -47,6 +48,7 @@ class _InvoiceHistoryState extends ConsumerState<InvoiceHistory> {
           onPressed: _refresh,
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: FutureBuilder<List<PreparedInvoice>>(

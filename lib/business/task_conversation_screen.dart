@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
 import 'business_command.dart';
+import '../navigation/workspace_menu_button.dart';
 
 enum _PhotoReviewResult { attached, retake, cancelled }
 
@@ -324,7 +325,10 @@ class _TaskConversationScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.taskConversationTitle.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.taskConversationTitle.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: FutureBuilder<TaskConversation>(
       future: _data,
       builder: (context, snapshot) {
@@ -656,6 +660,7 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
                       .formatDecimal(count),
                 }),
         ),
+        actions: const [WorkspaceMenuButton()],
       ),
       body: PageView.builder(
         controller: _controller,

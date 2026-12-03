@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../navigation/discard_draft.dart';
+import '../navigation/workspace_menu_button.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(AppMessage.settings.of(context)),
-      actions: const [HelpButton()],
+      actions: const [HelpButton(), WorkspaceMenuButton()],
     ),
     body: ListView(
       children: [
@@ -70,7 +71,10 @@ class _SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(group.label.of(context))),
+    appBar: AppBar(
+      title: Text(group.label.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: switch (group) {
       _SettingsGroup.language => ListView(
         padding: const EdgeInsets.all(16),

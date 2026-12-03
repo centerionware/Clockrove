@@ -7,6 +7,7 @@ import 'business_command.dart';
 import 'invoice_screen.dart';
 import 'legacy_covered_time_dialog.dart';
 import 'legacy_invoice_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class LegacyInvoiceScreen extends ConsumerWidget {
   const LegacyInvoiceScreen({super.key, required this.invoiceId});
@@ -18,11 +19,17 @@ class LegacyInvoiceScreen extends ConsumerWidget {
       skipLoadingOnReload: true,
       skipError: true,
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.reviewBilledWork.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.reviewBilledWork.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.reviewBilledWork.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.reviewBilledWork.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: FilledButton(
             onPressed: () =>
@@ -167,6 +174,7 @@ class _LegacyReviewFormState extends ConsumerState<_LegacyReviewForm> {
               onPressed: _pending ? null : _refresh,
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: SafeArea(

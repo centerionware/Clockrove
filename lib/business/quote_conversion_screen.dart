@@ -7,6 +7,7 @@ import 'business_api.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
 import 'quote_scope_form_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 
 /// Operates on one frozen revision. The native scope command commits the
 /// acceptance, job and tasks together after the user reviews the exact mapping.
@@ -50,7 +51,10 @@ class _QuoteConversionScreenState extends ConsumerState<QuoteConversionScreen> {
           return _content(context, data);
         }
         return Scaffold(
-          appBar: AppBar(title: Text(AppMessage.quoteCreateJob.of(context))),
+          appBar: AppBar(
+            title: Text(AppMessage.quoteCreateJob.of(context)),
+            actions: const [WorkspaceMenuButton()],
+          ),
           body: Center(
             child: snapshot.hasError
                 ? TextButton(
@@ -97,7 +101,10 @@ class _QuoteConversionScreenState extends ConsumerState<QuoteConversionScreen> {
       return JobScreen(jobId: jobs.single.id, jobName: jobs.single.name);
     }
     return Scaffold(
-      appBar: AppBar(title: Text(issued.draft.title)),
+      appBar: AppBar(
+        title: Text(issued.draft.title),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

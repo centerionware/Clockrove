@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/language_preference.dart';
 import 'app_theme.dart';
 import 'navigation/workspace_shell.dart';
+import 'navigation/workspace_tabs.dart';
 import 'business/job_screen.dart';
 import 'widgets/widget_configuration_screen.dart';
 
@@ -64,6 +65,8 @@ class ClockroveApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+    navigatorKey: rootNavigatorKey,
+    navigatorObservers: [workspaceRouteObserver],
     initialRoute: WidgetsBinding.instance.platformDispatcher.defaultRouteName,
     locale: appLanguages[ref.watch(languagePreferenceProvider).value]?.$1,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -73,8 +76,9 @@ class ClockroveApp extends ConsumerWidget {
       ...GlobalMaterialLocalizations.delegates,
     ],
     debugShowCheckedModeBanner: false,
-    builder: (context, child) =>
-        SystemBarSafeArea(child: child ?? const SizedBox.shrink()),
+    builder: (context, child) => SystemBarSafeArea(
+      child: WorkspaceNavigation(child: child ?? const SizedBox.shrink()),
+    ),
     onGenerateTitle: AppMessage.appName.of,
     theme: ClockroveTheme.light(),
     darkTheme: ClockroveTheme.dark(),

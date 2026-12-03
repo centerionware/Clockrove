@@ -548,7 +548,10 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.restoreBackup.of(context)),
-          actions: [HelpButton(topic: HelpTopic.backups, enabled: !_busy)],
+          actions: [
+            HelpButton(topic: HelpTopic.backups, enabled: !_busy),
+            const WorkspaceMenuButton(),
+          ],
         ),
         body: CustomScrollView(
           slivers: [

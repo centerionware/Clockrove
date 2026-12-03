@@ -10,6 +10,7 @@ import '../maps/map_provider_settings.dart';
 import '../maps/tile_backoff_client.dart';
 import '../maps/work_location_map.dart';
 import 'report_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 bool _isMapPoint(ReportPoint point) =>
     point.latitude.isFinite &&
@@ -205,6 +206,7 @@ class _ReportMapState extends ConsumerState<ReportMap> {
       return Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.reportLocationHistory.of(context)),
+          actions: const [WorkspaceMenuButton()],
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
@@ -213,6 +215,7 @@ class _ReportMapState extends ConsumerState<ReportMap> {
       return Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.reportLocationHistory.of(context)),
+          actions: const [WorkspaceMenuButton()],
         ),
         body: Center(
           child: TextButton(
@@ -236,7 +239,10 @@ class _ReportMapState extends ConsumerState<ReportMap> {
     Color pointColor(ReportPoint point) =>
         provisionalIds.contains(point.id) ? provisionalInk : ink;
     return Scaffold(
-      appBar: AppBar(title: Text(AppMessage.reportLocationHistory.of(context))),
+      appBar: AppBar(
+        title: Text(AppMessage.reportLocationHistory.of(context)),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: SafeArea(
         child: Column(
           children: [

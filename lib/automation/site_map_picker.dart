@@ -10,6 +10,7 @@ import '../maps/address_search.dart';
 import '../maps/map_provider_settings.dart';
 import '../maps/tile_backoff_client.dart';
 import '../maps/work_location_map.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class SiteMapPicker extends ConsumerStatefulWidget {
   const SiteMapPicker({
@@ -220,13 +221,19 @@ class _SiteMapPickerState extends ConsumerState<SiteMapPicker> {
     final settingsState = ref.watch(mapProviderSettingsProvider);
     if (settingsState.isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.chooseSiteCentre.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.chooseSiteCentre.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (settingsState.hasError) {
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.chooseSiteCentre.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.chooseSiteCentre.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: TextButton(
             onPressed: () => ref.invalidate(mapProviderSettingsProvider),
@@ -239,7 +246,10 @@ class _SiteMapPickerState extends ConsumerState<SiteMapPicker> {
     final tiles = _tilesFor(mapSettings);
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(AppMessage.chooseSiteCentre.of(context))),
+      appBar: AppBar(
+        title: Text(AppMessage.chooseSiteCentre.of(context)),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Column(

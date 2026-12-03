@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../history_api.dart';
 import 'history_revisions_screen.dart';
+import '../../navigation/workspace_menu_button.dart';
 
 class HistoryAuditScreen extends ConsumerStatefulWidget {
   const HistoryAuditScreen({super.key, required this.jobId});
@@ -70,6 +71,7 @@ class _HistoryAuditScreenState extends ConsumerState<HistoryAuditScreen> {
           onPressed: _busy ? null : () => _load(),
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: ListView(

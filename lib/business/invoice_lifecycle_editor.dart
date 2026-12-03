@@ -10,6 +10,7 @@ import 'payment_api.dart';
 import 'report_api.dart';
 import 'settings_validation_messages.dart';
 import 'tax_rate.dart';
+import '../navigation/workspace_menu_button.dart';
 
 String _invoiceLifecycleFormatError(BuildContext context, FormatException e) =>
     switch (e.message) {
@@ -46,12 +47,14 @@ class InvoiceLifecycleEditor extends ConsumerWidget {
       loading: () => Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.invoiceCorrectionTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
         ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.invoiceCorrectionTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
         ),
         body: Center(
           child: TextButton(
@@ -370,6 +373,7 @@ class _LifecycleEditorState extends ConsumerState<_LifecycleEditor> {
                     ),
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: Form(

@@ -378,7 +378,10 @@ final class _BackupExportScreenState extends State<BackupExportScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppMessage.createEncryptedBackup.of(context)),
-        actions: [HelpButton(topic: HelpTopic.backups, enabled: !_busy)],
+        actions: [
+          HelpButton(topic: HelpTopic.backups, enabled: !_busy),
+          const WorkspaceMenuButton(),
+        ],
       ),
       body: ListView(
         key: const ValueKey('backup-export-list'),

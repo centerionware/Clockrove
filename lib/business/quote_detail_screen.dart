@@ -17,6 +17,7 @@ import 'quote_editor.dart';
 import 'quote_scope_screen.dart';
 import 'quote_invoice_screen.dart';
 import 'quote_related_invoices_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class QuoteDetailScreen extends ConsumerWidget {
   const QuoteDetailScreen({super.key, required this.quoteId});
@@ -28,11 +29,17 @@ class QuoteDetailScreen extends ConsumerWidget {
       skipLoadingOnReload: true,
       skipError: true,
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.quoteDetailTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.quoteDetailTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.quoteDetailTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.quoteDetailTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: TextButton(
             onPressed: () => ref.invalidate(quoteProvider(quoteId)),
@@ -548,6 +555,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
               onPressed: _pending ? null : _refresh,
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: ListView(

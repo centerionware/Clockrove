@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../automation/automation_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
+import '../navigation/workspace_menu_button.dart';
 import '../tracking/history_screen.dart';
 import 'board/board_view.dart';
 import 'business_api.dart';
@@ -24,7 +25,10 @@ class JobScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(boardProvider(jobId)).value?.name ?? jobName;
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: SafeArea(
         child: JobDestinations(
           jobId: jobId,

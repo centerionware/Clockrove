@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'map_provider_settings.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class MapProviderSettingsScreen extends ConsumerWidget {
   const MapProviderSettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.mapProvider.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.mapProvider.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: ref
         .watch(mapProviderSettingsProvider)
         .when(
