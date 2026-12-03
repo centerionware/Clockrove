@@ -106,14 +106,17 @@ class BackupPickerDeviceTest {
         val password = waitFor("editable backup password") {
             findNode { it.isVisibleToUser && it.isEnabled && it.isEditable && it.isPassword }
         }
-        // Flutter maps ACTION_FOCUS to the text field's focus request, which
-        // also opens the input connection. Some API 24 builds ignore that
-        // action until the field has received a real touch, so fall back to a
-        // coordinate tap when neither focus nor the IME appears.
-        val focused = password.isFocused ||
-            (password.performAction(AccessibilityNodeInfo.ACTION_FOCUS) &&
-                waitForPasswordInput(2_000))
-        if (!focused) tapPickerNode(password)
+        // The picker's IME can still be closing while the restore screen is
+        // visible, so a keyboard check before this point is not proof that the
+        // password field has focus. Use the text field's semantic click, then
+        // a finger touch, and wait for the field or the IME that the field
+        // opened.
+        if (!password.isFocused) {
+            if (!performAccessibilityClick(password) ||
+                !waitForPasswordFocus(2_000)) {
+                touchNode(password)
+            }
+        }
         waitFor("focused backup password") {
             findNode { it.isEditable && it.isPassword && (it.isFocused || keyboardVisible()) }
         }
@@ -127,10 +130,10 @@ class BackupPickerDeviceTest {
         if (keyboardVisible()) pressBack()
     }
 
-    private fun waitForPasswordInput(milliseconds: Long): Boolean {
+    private fun waitForPasswordFocus(milliseconds: Long): Boolean {
         val deadline = SystemClock.uptimeMillis() + milliseconds
         while (SystemClock.uptimeMillis() < deadline) {
-            if (findNode { it.isEditable && it.isPassword && (it.isFocused || keyboardVisible()) } != null) {
+            if (findNode { it.isEditable && it.isPassword && it.isFocused } != null) {
                 return true
             }
             SystemClock.sleep(100)
@@ -421,7 +424,31 @@ class BackupPickerDeviceTest {
     private fun failWithScreenshot(message: String): Nothing {
         val activePackage = automation.rootInActiveWindow?.packageName
         try {
-            val capture = File(instrumentation.targetContext.getExternalFilesDir(null), "backup-picker-failure.png")
+            val files = requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+            val dump = StringBuilder()
+            fun describe(node: AccessibilityNodeInfo, depth: Int) {
+                if (dump.length > 200_000 || depth > 40) return
+                dump.append(" ".repeat(depth))
+                    .append(node.className).append(" id=").append(node.viewIdResourceName)
+                    .append(" text=").append(node.text)
+                    .append(" hint=")
+                    .append(if (Build.VERSION.SDK_INT >= 26) node.hintText else null)
+                    .append(" desc=").append(node.contentDescription)
+                    .append(" bounds=").append(Rect().also(node::getBoundsInScreen))
+                    .append(" editable=").append(node.isEditable)
+                    .append(" password=").append(node.isPassword)
+                    .append(" focused=").append(node.isFocused)
+                    .append(" clickable=").append(node.isClickable)
+                    .append(" enabled=").append(node.isEnabled)
+                    .append(" visible=").append(node.isVisibleToUser)
+                    .append('\n')
+                for (index in 0 until node.childCount) {
+                    node.getChild(index)?.let { describe(it, depth + 1) }
+                }
+            }
+            automation.rootInActiveWindow?.let { describe(it, 0) }
+            File(files, "backup-picker-accessibility.txt").writeText(dump.toString())
+            val capture = File(files, "backup-picker-failure.png")
             automation.takeScreenshot()?.let { bitmap ->
                 try {
                     capture.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
