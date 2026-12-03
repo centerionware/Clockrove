@@ -36,7 +36,7 @@ Play closed testing (`alpha`) through a separate protected workflow.
 
 CI JDK: Eclipse Temurin **17.0.17+10** (exact setup-java-compatible pin). Android debug and signed bundle builds are verified in Actions.
 Do not interpret analysis success as Android build or device validation. Generated
-Gradle inputs select AGP 9.3.1 with built-in Kotlin and Gradle 9.5.0; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
+Gradle inputs select AGP 9.3.2 with built-in Kotlin and Gradle 9.5.0; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
 **28.2.13676358** are pinned. API 24 follows the selected Flutter minimum;
 recheck the target API against Play requirements before release.
 The permanent upload key is stored in repository secrets. Tagged production
