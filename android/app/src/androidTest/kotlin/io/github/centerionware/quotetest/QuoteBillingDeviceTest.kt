@@ -227,10 +227,11 @@ class QuoteBillingDeviceTest {
         // be focused yet omit ACTION_SET_TEXT until the input connection opens.
         until("Keyboard did not open for $label") { keyboardVisible() }
         // The IME can occlude the field's semantics bounds (including its
-        // counter) after focus. If the focused node is not exposed, return to
-        // the form top before searching downward; a forward-only reveal can
-        // otherwise scroll away from a field that moved above the viewport.
-        if (find(label, true) == null) scrollToStart()
+        // counter) after focus, and the focused node can flicker out of the
+        // accessibility tree. Always return to the form top before searching
+        // downward; a forward-only reveal can otherwise scroll away from a
+        // field that moved above the viewport.
+        scrollToStart()
         reveal(label, true)
         var editable: AccessibilityNodeInfo? = null
         until("Focused field did not expose text entry for $label") {
