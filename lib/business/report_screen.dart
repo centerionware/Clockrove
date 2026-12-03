@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
 import 'business_calendar_date.dart';
 import 'actual_cost_screen.dart';
@@ -297,6 +298,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
             },
             icon: const Icon(Icons.refresh),
           ),
+          const WorkspaceMenuButton(),
         ],
       ),
       body: selection == null

@@ -127,9 +127,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(AppMessage.idle.english), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(AppMessage.clockIn.english), 200);
+    final clockIn = find.widgetWithText(
+      FilledButton,
+      AppMessage.clockIn.english,
+    );
+    await tester.scrollUntilVisible(clockIn, 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockIn.english));
+    await tester.tap(clockIn);
     await tester.pumpAndSettle();
     expect(find.text(AppMessage.clockOut.english), findsOneWidget);
     await tester.scrollUntilVisible(

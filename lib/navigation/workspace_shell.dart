@@ -10,26 +10,16 @@ import '../help/help_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../tracking/timer_screen.dart';
 import 'destination_row.dart';
+import 'workspace_menu_button.dart';
+import 'workspace_tabs.dart';
 
-enum WorkspaceTab {
-  time(Icons.schedule, AppMessage.navTime),
-  jobs(Icons.work_outline, AppMessage.jobs),
-  quotes(Icons.description_outlined, AppMessage.quotes),
-  reports(Icons.bar_chart, AppMessage.reports),
-  more(Icons.apps, AppMessage.navMore);
-
-  const WorkspaceTab(this.icon, this.label);
-  final IconData icon;
-  final AppMessage label;
-
-  Widget screen() => switch (this) {
-    WorkspaceTab.time => const TimerScreen(),
-    WorkspaceTab.jobs => const TimerScreen(jobsOnly: true),
-    WorkspaceTab.quotes => const QuotesScreen(),
-    WorkspaceTab.reports => const ReportScreen(),
-    WorkspaceTab.more => const _MoreScreen(),
-  };
-}
+Widget _screen(WorkspaceTab tab) => switch (tab) {
+  WorkspaceTab.time => const TimerScreen(),
+  WorkspaceTab.jobs => const TimerScreen(jobsOnly: true),
+  WorkspaceTab.quotes => const QuotesScreen(),
+  WorkspaceTab.reports => const ReportScreen(),
+  WorkspaceTab.more => const _MoreScreen(),
+};
 
 class WorkspaceShell extends StatefulWidget {
   const WorkspaceShell({super.key});
@@ -55,20 +45,24 @@ class _WorkspaceShellState extends State<WorkspaceShell> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) select(WorkspaceTab.time);
     },
-    child: Scaffold(
-      body: IndexedStack(
-        index: current.index,
-        children: [
-          for (final tab in WorkspaceTab.values)
-            TickerMode(
-              enabled: tab == current,
-              child: visited.contains(tab) ? tab.screen() : const SizedBox(),
-            ),
-        ],
-      ),
-      bottomNavigationBar: WorkspaceNavigation(
-        current: current,
-        select: select,
+    child: WorkspaceNavigationScope(
+      current: current,
+      select: select,
+      child: Scaffold(
+        body: IndexedStack(
+          index: current.index,
+          children: [
+            for (final tab in WorkspaceTab.values)
+              TickerMode(
+                enabled: tab == current,
+                child: visited.contains(tab) ? _screen(tab) : const SizedBox(),
+              ),
+          ],
+        ),
+        bottomNavigationBar: WorkspaceNavigation(
+          current: current,
+          select: select,
+        ),
       ),
     ),
   );
@@ -179,7 +173,10 @@ class _MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.navMore.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.navMore.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: ListView(
       children: [
         for (final (icon, label, screen) in const [

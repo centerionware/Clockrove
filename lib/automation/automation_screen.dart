@@ -649,22 +649,6 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
   }
 }
 
-class JobSiteSubtitle extends ConsumerWidget {
-  const JobSiteSubtitle({super.key, required this.jobId});
-  final String jobId;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(automationSnapshotProvider(jobId)).asData?.value;
-    return Text(
-      state?.reviews.isNotEmpty == true
-          ? AppMessage.automationReviewTitle.of(context)
-          : state?.departed != null
-          ? AppMessage.automationDeparturePending.of(context)
-          : AppMessage.worksitesAutomation.of(context),
-    );
-  }
-}
-
 class AutomationNotice extends ConsumerWidget {
   const AutomationNotice({
     super.key,

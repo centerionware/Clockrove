@@ -9,6 +9,7 @@ import 'timer_providers.dart';
 import 'tracking_api.dart';
 import '../automation/automation_screen.dart';
 import '../business/job_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'tracking_controls.dart';
 import 'elapsed_display.dart';
 
@@ -96,6 +97,32 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
           .read(timerActionsProvider.notifier)
           .submit(state, TimerAction.switchJob, jobId: target.id);
     }
+  }
+
+  Future<void> _start(TimerSnapshot state, JobSummary job) async {
+    await ref
+        .read(timerActionsProvider.notifier)
+        .submit(state, TimerAction.start, jobId: job.id);
+  }
+
+  Widget? _jobAction(TimerSnapshot state, JobSummary job, bool disabled) {
+    if (widget.jobsOnly) return null;
+    final running = state.running;
+    final current = running?.jobId == job.id;
+    return TextButton(
+      onPressed: disabled || current
+          ? null
+          : running == null
+          ? () => _start(state, job)
+          : () => _switch(state, job),
+      child: Text(
+        current
+            ? AppMessage.running.of(context)
+            : running == null
+            ? AppMessage.clockIn.of(context)
+            : AppMessage.switchJob.of(context),
+      ),
+    );
   }
 
   Widget _sessionCard(TimerSnapshot state, bool disabled) {
@@ -247,7 +274,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
             },
             icon: const Icon(Icons.refresh_rounded),
           ),
-          const SizedBox(width: 8),
+          const WorkspaceMenuButton(),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
@@ -344,46 +372,17 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
                                 color: colors.primary,
                               ),
                               title: Text(job.name),
-                              subtitle: JobSiteSubtitle(jobId: job.id),
-                              selected:
-                                  !widget.jobsOnly &&
-                                  (job.id == _selectedJob ||
-                                      (_selectedJob == null &&
-                                          job.id ==
-                                              (state.running?.jobId ??
-                                                  state.jobs.first.id))),
                               onTap: disabled
                                   ? null
-                                  : () {
-                                      if (widget.jobsOnly) {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => JobScreen(
-                                              jobId: job.id,
-                                              jobName: job.name,
-                                            ),
-                                          ),
-                                        );
-                                      } else if (state.running != null &&
-                                          state.running!.jobId != job.id) {
-                                        _switch(state, job);
-                                      } else {
-                                        setState(() => _selectedJob = job.id);
-                                      }
-                                    },
-                              trailing:
-                                  !widget.jobsOnly &&
-                                      state.running != null &&
-                                      state.running!.jobId != job.id
-                                  ? TextButton(
-                                      onPressed: disabled
-                                          ? null
-                                          : () => _switch(state, job),
-                                      child: Text(
-                                        AppMessage.switchJob.of(context),
+                                  : () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => JobScreen(
+                                          jobId: job.id,
+                                          jobName: job.name,
+                                        ),
                                       ),
-                                    )
-                                  : null,
+                                    ),
+                              trailing: _jobAction(state, job, disabled),
                             ),
                             const Divider(indent: 16, endIndent: 16),
                           ],
