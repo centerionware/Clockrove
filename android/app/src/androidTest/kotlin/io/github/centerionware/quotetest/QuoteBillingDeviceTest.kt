@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -137,22 +136,12 @@ class QuoteBillingDeviceTest {
             navigationTop ?: window.bottom,
         ) - 60
         if (bottom - top < 300) return
-        val x = ((scroll?.left ?: window.left) + 32).toFloat()
+        val x = (scroll?.left ?: window.left) + 32
         val startY = if (up) bottom - 60 else top + 60
         val endY = if (up) top + (bottom - top) * 2 / 5 else bottom - 60
-        val downTime = SystemClock.uptimeMillis()
-        fun inject(action: Int, eventTime: Long, y: Float) {
-            val event = MotionEvent.obtain(downTime, eventTime, action, x, y, 0)
-            try { automation.injectInputEvent(event, true) } finally { event.recycle() }
-        }
-        inject(MotionEvent.ACTION_DOWN, downTime, startY.toFloat())
-        for (step in 1..8) {
-            val eventTime = SystemClock.uptimeMillis() + 16
-            val y = startY + (endY - startY) * step / 8
-            inject(MotionEvent.ACTION_MOVE, eventTime, y.toFloat())
-            SystemClock.sleep(16)
-        }
-        inject(MotionEvent.ACTION_UP, SystemClock.uptimeMillis(), endY.toFloat())
+        val command = automation.executeShellCommand("input swipe $x $startY $x $endY 350")
+        ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
+        automation.waitForIdle(100, 1000)
     }
     /** Largest visible vertical form; used for a drag that starts in its gutter. */
     private fun contentScrollBounds(root: AccessibilityNodeInfo): android.graphics.Rect? {
