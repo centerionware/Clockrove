@@ -20,6 +20,7 @@ import 'package:clockrove/l10n/language_preference.dart';
 import 'package:clockrove/main.dart';
 import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/navigation/workspace_shell.dart';
+import 'package:clockrove/navigation/workspace_tabs.dart';
 import 'package:clockrove/tracking/history_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/tracking_api.dart';

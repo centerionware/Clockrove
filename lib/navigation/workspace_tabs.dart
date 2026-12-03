@@ -78,8 +78,8 @@ class WorkspaceNavigationScope extends InheritedWidget {
 }
 
 /// Provides the tab switcher above the navigator so every screen can use it.
-class WorkspaceNavigation extends ConsumerWidget {
-  const WorkspaceNavigation({super.key, required this.child});
+class WorkspaceNavigationHost extends ConsumerWidget {
+  const WorkspaceNavigationHost({super.key, required this.child});
 
   final Widget child;
 

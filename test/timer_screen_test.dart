@@ -340,7 +340,7 @@ void main() {
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: dark ? ClockroveTheme.dark() : ClockroveTheme.light(),
-              home: WorkspaceNavigation(child: const TimerScreen()),
+              home: WorkspaceNavigationHost(child: const TimerScreen()),
             ),
           ),
         ),
