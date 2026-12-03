@@ -106,17 +106,40 @@ class BackupPickerDeviceTest {
         val password = waitFor("editable backup password") {
             findNode { it.isVisibleToUser && it.isEnabled && it.isEditable && it.isPassword }
         }
-        tapPickerNode(password)
+        // Flutter maps ACTION_FOCUS to the text field's focus request, which
+        // also opens the input connection. Some API 24 builds ignore that
+        // action until the field has received a real touch, so fall back to a
+        // coordinate tap when neither focus nor the IME appears.
+        val focused = password.isFocused ||
+            (password.performAction(AccessibilityNodeInfo.ACTION_FOCUS) &&
+                waitForPasswordInput(2_000))
+        if (!focused) tapPickerNode(password)
         waitFor("focused backup password") {
-            findNode { it.isEditable && it.isPassword && it.isFocused }
+            findNode { it.isEditable && it.isPassword && (it.isFocused || keyboardVisible()) }
         }
-        runShellInput("text ClockroveCIFixtureOnly")
+        // API 24 Flutter acknowledges ACTION_SET_TEXT without updating the
+        // password controller. Type through the focused input connection and
+        // verify that the editor actually received the text.
+        instrumentation.sendStringSync("ClockroveCIFixtureOnly")
         waitFor("entered backup password") {
             findNode { it.isEditable && it.isPassword && !it.text.isNullOrEmpty() }
         }
-        if (automation.windows.any {
-                it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
-            }) pressBack()
+        if (keyboardVisible()) pressBack()
+    }
+
+    private fun waitForPasswordInput(milliseconds: Long): Boolean {
+        val deadline = SystemClock.uptimeMillis() + milliseconds
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (findNode { it.isEditable && it.isPassword && (it.isFocused || keyboardVisible()) } != null) {
+                return true
+            }
+            SystemClock.sleep(100)
+        }
+        return false
+    }
+
+    private fun keyboardVisible() = automation.windows.any {
+        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
     }
 
     @After fun removePublishedFixture() {
