@@ -64,9 +64,8 @@ void main() {
           navigatorKey: rootNavigatorKey,
           navigatorObservers: [workspaceRouteObserver],
           theme: ClockroveTheme.light(),
-          builder: (context, child) => WorkspaceNavigationHost(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) =>
+              WorkspaceNavigationHost(child: child ?? const SizedBox.shrink()),
           home: const Scaffold(body: Text('Shell')),
         ),
       ),

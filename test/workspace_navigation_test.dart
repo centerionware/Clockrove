@@ -363,6 +363,7 @@ void main() {
       Future<void> checkChooser(AppMessage entry, WorkKind initial) async {
         final entryText = find.text(translation(entry));
         await tester.ensureVisible(entryText);
+        await _pumpNavigation(tester);
         await tester.tap(entryText);
         await _pumpNavigation(tester);
         Finder choice(WorkKind kind) => find.byKey(ValueKey(kind));
