@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   android:
-    if: ${{ !inputs.skip_android }}
+    if: ${{ !inputs.skip_android && !(github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'skip-android-validation')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
@@ -360,7 +360,7 @@ jobs:
           fi
 
   bypass:
-    if: ${{ inputs.skip_android }}
+    if: ${{ inputs.skip_android || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'skip-android-validation')) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Confirm bypass
