@@ -93,6 +93,24 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
     }
 
     @Test
+    fun schema16BackfillsSingletonSettingsWithoutRevisionHeads() {
+        val records = schema16Rows().filterNot { record ->
+            val values = record["values"] as? Map<*, *> ?: return@filterNot false
+            (record["table"] as? String) in setOf("entity_heads", "entity_revisions") &&
+                values["kind"] == "invoice_accounting_settings"
+        }
+        val started = stage(16, records)
+        val review = importStore.finish(database, started.importId)
+        assertTrue(conflictDebug(readAllConflicts(started.importId, review)), review.applyReady)
+        importStore.apply(database, started.importId, review.previewToken, review.localStateVersion)
+        assertEquals(1L, number("SELECT COUNT(*) FROM invoice_accounting_settings WHERE id=1"))
+        assertEquals(1L, number(
+            "SELECT COUNT(*) FROM entity_heads h JOIN entity_revisions r ON r.id=h.revision_id " +
+                "WHERE h.kind='invoice_accounting_settings' AND h.entity_id='1' AND r.origin='MIGRATION'",
+        ))
+    }
+
+    @Test
     fun futureAndUnsupportedAncientSchemasAreRejectedBeforeStaging() {
         for (version in listOf(15, 18)) {
             assertFailure("SCHEMA_UNSUPPORTED") {

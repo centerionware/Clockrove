@@ -42,7 +42,7 @@ internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Han
         }
     }
 
-    fun backfill(kind: String, id: String, jobId: String, payload: Map<String, Any?>, changed: Long, deleted: Boolean) {
+    fun backfill(kind: String, id: String, jobId: String?, payload: Map<String, Any?>, changed: Long, deleted: Boolean) {
         if (stagedEntityHead(handle, kind, id) != null) return
         val orphanedRevision = staging.rawQuery(
             "SELECT 1 FROM schema_16_task_revisions WHERE kind=? AND entity_id=?",
@@ -112,6 +112,23 @@ internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Han
                 val id = rows.getString(0)
                 val taskId = rows.getString(1)
                 backfill("task_comment", id, taskId, mapOf("id" to id, "task_id" to taskId), rows.getLong(2), true)
+            }
+        }
+        // Schema 16 inserted the singleton settings defaults with plain SQL, before
+        // their tables were wired to the revision store. Give each surviving row the
+        // root revision the current importer requires.
+        for (kind in listOf(
+            "invoice_accounting_settings", "billing_tax_settings",
+            "invoice_billing_defaults", "location_recording_settings",
+        )) {
+            val table = BackupImportStore.revisionDataTables.getValue(kind)
+            val columns = BackupImportStore.revisionDataColumns.getValue(kind)
+            forEachImportedValues(handle, table) { row ->
+                val id = (row["id"] as? Number)?.toLong()?.toString()
+                    ?: revisionString(row["id"])
+                if (stagedEntityHead(handle, kind, id) == null) {
+                    backfill(kind, id, null, columns.associateWith { row[it] }, 0L, false)
+                }
             }
         }
         staging.execSQL("DROP TABLE schema_16_deleted_comments")
