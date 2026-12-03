@@ -359,6 +359,13 @@ jobs:
             exit 1
           fi
 
+  bypass:
+    if: ${{ inputs.skip_android }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Confirm bypass
+        run: echo "Android validation bypassed for this patch."
+
   android-compatibility:
     needs: android
     # Disabled: this matrix duplicated each Android API on a separate runner.
