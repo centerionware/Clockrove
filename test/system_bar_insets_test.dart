@@ -1,5 +1,5 @@
 import 'package:clockrove/main.dart' show SystemBarSafeArea;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _bar = 48.0;

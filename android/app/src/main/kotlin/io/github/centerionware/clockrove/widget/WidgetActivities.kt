@@ -50,7 +50,7 @@ class WidgetConfigurationActivity : MainActivity() {
                             val rawVersion = args["version"]; require(rawVersion is Int || rawVersion is Long)
                             val version = (rawVersion as Number).toLong(); require(version >= 0)
                             val job = args["jobId"]; require(job == null || job is String)
-                            val outcome = repository.saveWidgetConfiguration(id, version, widgetId, job as String?, available = owned)
+                            val outcome = repository.saveWidgetConfiguration(id, version, widgetId, job, available = owned)
                             TimerWidget.refreshAll(this)
                             result.success(mapOf("version" to outcome.version, "conflict" to outcome.conflict))
                         }
@@ -95,13 +95,8 @@ class WidgetStartActivity : Activity() {
             } catch (_: Exception) { choose = true }
             runOnUiThread {
                 if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
-                else if (startLocation && (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                        checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)) {
-                    try {
-                        io.github.centerionware.clockrove.location.WorkLocationService.markStartRequested()
-                        val service = Intent(this, io.github.centerionware.clockrove.location.WorkLocationService::class.java)
-                        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-                    } catch (_: RuntimeException) { io.github.centerionware.clockrove.location.WorkLocationService.markStartRestricted() }
+                else if (startLocation) {
+                    io.github.centerionware.clockrove.location.WorkLocationService.startForManualTimer(this)
                 }
                 finish()
             }

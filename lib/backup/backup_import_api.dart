@@ -3,6 +3,12 @@ import 'package:flutter/services.dart';
 
 const int currentBackupImportSchemaVersion =
     BackupArchiveCodec.latestSchemaVersion;
+// Schema 16 is the first schema exported as a user-selectable backup file.
+const int oldestBackupImportSchemaVersion = 16;
+
+bool supportsBackupImportSchema(int version) =>
+    version >= oldestBackupImportSchemaVersion &&
+    version <= currentBackupImportSchemaVersion;
 
 const int maxBackupImportRequestBytes = 256 * 1024;
 const int maxBackupImportPageRecords = 512;
@@ -35,7 +41,7 @@ final class BackupImportApi {
   }) async {
     if (archiveFormatVersion < 1 ||
         archiveFormatVersion > BackupArchiveCodec.currentFormatVersion ||
-        schemaVersion != currentBackupImportSchemaVersion ||
+        !supportsBackupImportSchema(schemaVersion) ||
         !_validDigest(archiveDigest) ||
         recordCount < 0 ||
         recordCount > maxBackupImportRows ||

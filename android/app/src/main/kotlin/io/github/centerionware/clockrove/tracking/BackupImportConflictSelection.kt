@@ -546,12 +546,11 @@ internal fun BackupImportStore.aggregateKeysForRow(
                         if (rows.isNull(3)) null else rows.getString(3),
                     )
                 }
-                @Suppress("UNCHECKED_CAST")
-                val payload = (revision[3] as? String)?.let { raw ->
-                    try { jsonValue(JSONObject(raw)) as? Map<String, Any?> } catch (_: Exception) { null }
+                val payload = revision[3]?.let { raw ->
+                    try { decodedObjectValues(JSONObject(raw)) } catch (_: Exception) { null }
                 }.orEmpty()
                 result.addAll(revisionAggregateKeys(
-                    revision[0] as String, revision[1] as String, revision[2] as String?, payload,
+                    revision[0] as String, revision[1] as String, revision[2], payload,
                 ))
                 if (revision[0] == "quote_scope_revision") {
                     val parts = (revision[1] as String).split(':')
@@ -583,7 +582,7 @@ internal fun BackupImportStore.aggregateKeysForRow(
             }
             "entity_revisions" -> {
                 val payload = (values["payload"] as? String)?.let { raw ->
-                    try { jsonValue(JSONObject(raw)) as? Map<String, Any?> } catch (_: Exception) { null }
+                    try { decodedObjectValues(JSONObject(raw)) } catch (_: Exception) { null }
                 }.orEmpty()
                 result.addAll(revisionAggregateKeys(
                     values["kind"]?.toString() ?: return emptySet(),

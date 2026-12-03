@@ -1,0 +1,7 @@
+creationJob: "Công việc"
+creationQuote: "Báo giá"
+creationName: "Tên"
+creationHelp: "Ghi nhận công việc hoặc lập báo giá cho khách hàng."
+quoteAcceptAndCreateJob: "Chấp nhận và tạo công việc"
+quoteAcceptAndLinkJob: "Chấp nhận và liên kết với công việc"
+quoteAcceptedContinue: "Đã chấp nhận báo giá. Hãy tiếp tục thiết lập công việc."

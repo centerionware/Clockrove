@@ -27,6 +27,7 @@ class ControlledApi extends TimerApi {
     required int version,
     required String jobId,
     required String name,
+    String? customerId,
   }) async {
     jobCalls.add(JobCreateIntent(id, version, jobId, name));
     if (loseFirstResponse && jobCalls.length == 1) {

@@ -6,9 +6,11 @@ import 'package:clockrove/app_theme.dart';
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_command.dart';
 import 'package:clockrove/business/job_screen.dart';
+import 'package:clockrove/business/task_conversation_screen.dart';
+import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +62,19 @@ class _BoardApi extends BusinessApi {
   );
   @override
   Future<JobBoard> board(String jobId) async => data;
+  @override
+  Future<TaskConversation> taskConversation(
+    String jobId,
+    String taskId,
+  ) async => TaskConversation(
+    version: 1,
+    jobId: jobId,
+    taskId: taskId,
+    archived: false,
+    taskAttachments: const [],
+    comments: const [],
+    events: const [],
+  );
 }
 
 class _SavingApi extends _BoardApi {
@@ -125,7 +140,7 @@ Future<void> _show(
           home: MediaQuery(
             data: MediaQueryData.fromView(tester.view)
                 .copyWith(textScaler: TextScaler.linear(scale)),
-            child: const JobScreen(
+            child: const JobBoardScreen(
               jobId: 'job',
               jobName: 'Riverside renovation',
             ),
@@ -154,7 +169,7 @@ void main() {
             valueListenable: size,
             builder: (context, value, _) => MediaQuery(
               data: MediaQuery.of(context).copyWith(size: value),
-              child: const JobScreen(jobId: 'job', jobName: 'Synthetic'),
+              child: const JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
             ),
           ),
         ),
@@ -170,6 +185,64 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('board shows a labeled conversation destination at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          businessApiProvider.overrideWithValue(_BoardApi()),
+          timerApiProvider.overrideWithValue(_Timer()),
+        ],
+        child: const MaterialApp(
+          home: JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final conversation = find.descendant(
+      of: find.widgetWithText(Card, 'Install kitchen tiles'),
+      matching: find.widgetWithText(
+        DestinationRow,
+        englishCopy(AppMessage.taskConversationTitle),
+      ),
+    );
+    final column = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      conversation.hitTestable(),
+      140,
+      scrollable: column,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: conversation,
+        matching: find.byIcon(Icons.forum_outlined),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(conversation.hitTestable());
+    await tester.pumpAndSettle();
+    final route = tester.widget<TaskConversationScreen>(
+      find.byType(TaskConversationScreen),
+    );
+    expect(route.jobId, 'job');
+    expect(route.taskId, 'tiles');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('task move uses the latest board without a confirmation dialog', (
     tester,
   ) async {
@@ -184,7 +257,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: ClockroveTheme.light(),
-          home: const JobScreen(jobId: 'job', jobName: 'Synthetic'),
+          home: const JobBoardScreen(jobId: 'job', jobName: 'Synthetic'),
         ),
       ),
     );

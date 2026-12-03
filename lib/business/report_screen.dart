@@ -1,14 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'actual_cost_screen.dart';
 import 'business_financial_report_screen.dart';
 import 'invoice_review_screen.dart';
 import 'invoice_history_screen.dart';
 import 'report_api.dart';
 import 'report_map.dart';
+import 'report_localization.dart';
 import '../tracking/history/history_time_format.dart';
 
 String reportDate(DateTime date) =>
@@ -38,9 +40,12 @@ String reportDate(DateTime date) =>
 
 String reportDuration(BuildContext context, String millis) {
   final parts = reportDurationParts(millis);
+  final arguments = parts.arguments.map(
+    (key, value) => MapEntry(key, localizedDecimalValue(context, value)),
+  );
   return parts.hasSeconds
-      ? AppMessage.durationHoursMinutesSeconds.format(context, parts.arguments)
-      : AppMessage.durationHoursMinutes.format(context, parts.arguments);
+      ? AppMessage.durationHoursMinutesSeconds.format(context, arguments)
+      : AppMessage.durationHoursMinutes.format(context, arguments);
 }
 
 class ReportScreen extends ConsumerStatefulWidget {
@@ -191,13 +196,65 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
     }
   }
 
-  Future<void> _csv(WorkReport report, bool gps) async {
+  Future<void> _chooseExport(
+    WorkReport report,
+    ReportSelection selection,
+  ) async {
+    final names = _context!.jobs
+        .where((job) => selection.jobs.contains(job.id))
+        .map((job) => job.name);
+    final gps = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              AppMessage.exportTimesheet.of(sheet),
+              style: Theme.of(sheet).textTheme.titleLarge,
+            ),
+            Text(
+              AppMessage.dateRangeLabel.format(sheet, {
+                'first': MaterialLocalizations.of(sheet)
+                    .formatCompactDate(DateTime.parse(selection.firstDate)),
+                'last': MaterialLocalizations.of(sheet)
+                    .formatCompactDate(DateTime.parse(selection.lastDate)),
+              }),
+            ),
+            Text(names.join(' · ')),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(AppMessage.reportExportCsv.of(sheet)),
+              onTap: () => Navigator.pop(sheet, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.location_on_outlined),
+              title: Text(AppMessage.reportExportGpsCsv.of(sheet)),
+              enabled: report.points.isNotEmpty,
+              onTap: report.points.isEmpty
+                  ? null
+                  : () => Navigator.pop(sheet, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (gps != null && mounted) await _csv(report, selection, gps);
+  }
+
+  Future<void> _csv(
+    WorkReport report,
+    ReportSelection selection,
+    bool gps,
+  ) async {
     if (_exporting || _invoicePending) return;
     setState(() => _exporting = true);
     try {
       final saved = await ref
           .read(reportApiProvider)
-          .saveCsv(_selection!, report.version, gps);
+          .saveCsv(selection, report.version, gps);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -327,36 +384,6 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                           }),
                         ),
                       ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const ActualCostScreen(),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.account_balance_wallet_outlined,
-                          ),
-                          label: Text(AppMessage.reportDirectCosts.of(context)),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => BusinessFinancialReportScreen(
-                                initialJobIds: selection.jobs,
-                              ),
-                            ),
-                          ),
-                          icon: const Icon(Icons.assessment_outlined),
-                          label: Text(AppMessage.taxFinances.of(context)),
-                        ),
-                      ),
                       for (final total in report.totals)
                         Card(
                           child: Padding(
@@ -376,7 +403,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                       ? AppMessage.reportAmountUnavailable.of(
                                           context,
                                         )
-                                      : '${total.currency} ${money(total.amount, total.digits)}',
+                                      : localizedMoney(
+                                          context,
+                                          total.currency,
+                                          total.amount,
+                                          total.digits,
+                                        ),
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineSmall,
@@ -384,9 +416,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                 const SizedBox(height: 8),
                                 Text(switch ((total.mode, total.rate)) {
                                   ('TASK', _) when total.missing > 0 =>
-                                    AppMessage.reportTaskPricesMissing.format(
+                                    reportPlural(
                                       context,
-                                      {'count': '${total.missing}'},
+                                      AppMessage.reportTaskPricesMissing,
+                                      total.missing,
                                     ),
                                   ('TASK', _) =>
                                     AppMessage.reportCompletedBillableTasks.of(
@@ -406,7 +439,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                           total.duration,
                                         ),
                                         'currency': total.currency,
-                                        'rate': money(rate, total.digits),
+                                        'rate': localizedDecimalValue(
+                                          context,
+                                          money(rate, total.digits),
+                                        ),
                                       },
                                     ),
                                 }),
@@ -439,9 +475,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                           OutlinedButton.icon(
                             onPressed: _exporting || _invoicePending
                                 ? null
-                                : () => _csv(report, false),
+                                : () => _chooseExport(report, selection),
                             icon: const Icon(Icons.file_download_outlined),
-                            label: Text(AppMessage.reportExportCsv.of(context)),
+                            label: Text(AppMessage.exportTimesheet.of(context)),
                           ),
                           if (report.totals.length == 1)
                             SizedBox(
@@ -455,19 +491,37 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                 },
                               ),
                             ),
-                          OutlinedButton.icon(
-                            onPressed:
-                                _exporting ||
-                                    _invoicePending ||
-                                    report.points.isEmpty
-                                ? null
-                                : () => _csv(report, true),
-                            icon: const Icon(Icons.location_on_outlined),
-                            label: Text(
-                              AppMessage.reportExportGpsCsv.of(context),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ActualCostScreen(),
                             ),
                           ),
-                        ],
+                          icon: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                          ),
+                          label: Text(AppMessage.reportDirectCosts.of(context)),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => BusinessFinancialReportScreen(
+                                initialJobIds: selection.jobs,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.assessment_outlined),
+                          label: Text(AppMessage.taxFinances.of(context)),
+                        ),
                       ),
                       if (report.totals.length != 1)
                         Padding(
@@ -506,9 +560,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                               ),
                         icon: const Icon(Icons.map_outlined),
                         label: Text(
-                          AppMessage.reportMapSamples.format(context, {
-                            'count': '${report.displayPoints.length}',
-                          }),
+                          reportPlural(
+                            context,
+                            AppMessage.reportMapSamples,
+                            report.displayPoints.length,
+                          ),
                         ),
                       ),
                       if (report.excluded.isNotEmpty)
@@ -554,7 +610,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                       for (final interval in report.intervals)
                         Card(
                           child: ListTile(
-                            title: Text('${interval.date} · ${interval.name}'),
+                            title: Text(
+                              '${businessCalendarDate(context, interval.date)} · ${interval.name}',
+                            ),
                             subtitle: Text(
                               '${interval.startLabel}\n${interval.endLabel}\n${historyOriginLabel(context, interval.origin)}',
                             ),
@@ -601,8 +659,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                     : AppMessage.reportBilledQuantity.format(
                                         context,
                                         {
-                                          'quantity': taskQuantity(
-                                            task.quantityUnits,
+                                          'quantity': localizedDecimalValue(
+                                            context,
+                                            taskQuantity(task.quantityUnits),
                                           ),
                                         },
                                       ),
@@ -613,7 +672,19 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                               child: Text(
                                 task.price == null
                                     ? AppMessage.reportPriceUnset.of(context)
-                                    : '${task.currency} ${money(taskAmount(task.price, task.quantityUnits), report.totals.firstWhere((t) => t.jobId == task.jobId).digits)}',
+                                    : localizedMoney(
+                                        context,
+                                        task.currency,
+                                        taskAmount(
+                                          task.price,
+                                          task.quantityUnits,
+                                        ),
+                                        report.totals
+                                            .firstWhere(
+                                              (t) => t.jobId == task.jobId,
+                                            )
+                                            .digits,
+                                      ),
                                 textAlign: TextAlign.end,
                               ),
                             ),

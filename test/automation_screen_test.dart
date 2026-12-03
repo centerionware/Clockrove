@@ -2,12 +2,14 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:clockrove/app_theme.dart';
+import 'package:clockrove/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:clockrove/automation/automation_api.dart';
 import 'package:clockrove/automation/automation_screen.dart';
 import 'package:clockrove/automation/site_editor.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,17 @@ class _Timer extends TimerApi {
   }
 }
 
+class _LoadedCatalog extends LocalizationsDelegate<AppLocalizations> {
+  const _LoadedCatalog(this.catalog);
+  final AppLocalizations catalog;
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(catalog);
+  @override
+  bool shouldReload(_LoadedCatalog old) => catalog != old.catalog;
+}
+
 Future<void> _show(
   WidgetTester tester,
   FixtureAutomationApi api, {
@@ -46,7 +59,13 @@ Future<void> _show(
   Widget? home,
   Key? boundary,
   TimerApi? timerApi,
+  Locale locale = const Locale('en'),
 }) async {
+  final catalog = locale.languageCode == 'en'
+      ? null
+      : await tester.runAsync(
+          () => AppLocalizations.loadCatalog(locale.toLanguageTag()),
+        );
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump();
   await tester.pumpWidget(
@@ -58,6 +77,12 @@ Future<void> _show(
           timerApiProvider.overrideWithValue(timerApi ?? _Timer()),
         ],
         child: MaterialApp(
+          locale: locale,
+          supportedLocales: [locale],
+          localizationsDelegates: [
+            if (catalog != null) _LoadedCatalog(AppLocalizations(catalog)),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           debugShowCheckedModeBanner: false,
           theme: dark ? ClockroveTheme.dark() : ClockroveTheme.light(),
           home:
@@ -126,6 +151,109 @@ void main() {
       expect(find.text('Enter a number from -180 to 180.'), findsOneWidget);
       expect(find.text('Enter a number from 1.8 to 10000.'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Android 10 permission copy describes its permission prompt in the app language',
+    (tester) async {
+      final api = FixtureAutomationApi()
+        ..precise = true
+        ..background = false
+        ..backgroundLabel = null
+        ..backgroundNeedsSettings = false;
+      await _show(tester, api, locale: const Locale('es'));
+      await _reveal(tester, 'Permitir ubicación en segundo plano');
+      await tester.tap(find.text('Permitir ubicación en segundo plano'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('aviso de permisos de Android'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('ajustes de Android'), findsNothing);
+      expect(find.textContaining('Allow background location'), findsNothing);
+      await tester.tap(find.text('Ahora no'));
+      await tester.pumpAndSettle();
+      expect(api.backgroundRequests, 0);
+    },
+  );
+  testWidgets(
+    'Android 11 settings copy stays complete when the system option label is absent',
+    (tester) async {
+      final api = FixtureAutomationApi()
+        ..precise = true
+        ..background = false
+        ..backgroundLabel = null
+        ..backgroundNeedsSettings = true;
+      await _show(tester, api, locale: const Locale('es'));
+      await _reveal(tester, 'Permitir ubicación en segundo plano');
+      await tester.tap(find.text('Permitir ubicación en segundo plano'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining(
+            'Abre los ajustes de la app en Android',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('“”'), findsNothing);
+      expect(find.textContaining('Allow background location'), findsNothing);
+      await tester.tap(find.text('Ahora no'));
+      await tester.pumpAndSettle();
+    },
+  );
+  for (final (language, systemLabel, button) in [
+    ('es', 'Allow all the time', 'Permitir ubicación en segundo plano'),
+    ('en', 'Permitir siempre', 'Allow background location'),
+  ]) {
+    testWidgets(
+      'preserves the Android option name with a $language app override',
+      (tester) async {
+        final api = FixtureAutomationApi()
+          ..background = false
+          ..backgroundLabel = systemLabel;
+        await _show(tester, api, locale: Locale(language));
+        await _reveal(tester, button);
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.textContaining(systemLabel),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  }
+  testWidgets(
+    'Android 7 through 9 requests precise location without promising a second background grant',
+    (tester) async {
+      final api = FixtureAutomationApi()
+        ..precise = false
+        ..background = false
+        ..backgroundLabel = null
+        ..backgroundNeedsSettings = false
+        ..backgroundRequiresSeparateGrant = false;
+      await _show(tester, api, locale: const Locale('es'));
+      await _reveal(tester, 'Permitir ubicación precisa');
+      await tester.tap(find.text('Permitir ubicación precisa'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining('Android 7–9'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('segundo plano'), findsWidgets);
+      expect(find.textContaining('ajustes de la app'), findsNothing);
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(api.preciseRequests, 1);
+      expect(api.backgroundRequests, 0);
+      expect(api.background, isTrue);
     },
   );
   testWidgets(

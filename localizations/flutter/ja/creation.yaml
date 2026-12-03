@@ -1,0 +1,7 @@
+creationJob: "仕事"
+creationQuote: "見積もり"
+creationName: "名前"
+creationHelp: "作業を記録するか、顧客向けの見積書を作成します。"
+quoteAcceptAndCreateJob: "承認して仕事を作成"
+quoteAcceptAndLinkJob: "承認して仕事にリンク"
+quoteAcceptedContinue: "見積もりが承認されました。仕事の設定を続けてください。"

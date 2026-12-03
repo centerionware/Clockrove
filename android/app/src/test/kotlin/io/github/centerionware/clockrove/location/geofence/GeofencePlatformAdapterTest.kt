@@ -102,14 +102,14 @@ class GeofencePlatformAdapterTest {
         assertEquals(1, calls.size)
     }
 
-    @Test fun registrationFailureHoldsDepartureAndRetriesOnlyAfterExplicitRequest() {
+    @Test fun registrationFailurePreservesDepartureAndRetriesOnlyAfterExplicitRequest() {
         configure()
         val session = startAndDepart()
         registry.reconcile()
         clock = 5000
         calls.single().second(false)
         assertEquals(GeofenceRegistrationController.Health.UNAVAILABLE, registry.health)
-        assertEquals(TimerRepository.DepartureResult.NEEDS_REVIEW, repository.finalizeDeparture(session, 90000))
+        assertEquals(TimerRepository.DepartureResult.FINALIZED, repository.finalizeDeparture(session, 90000))
         registry.reconcile()
         assertEquals(1, calls.size)
         registry.reconcile(force = true)
@@ -287,8 +287,8 @@ class GeofencePlatformAdapterTest {
         val session = startAndDepart()
         clock = 5000
         handler.receive(repository.sitesToRegister().map { it.registrationKey }.toSet(), GeofenceMembership.Presence.INSIDE, null, 5000)
-        assertEquals(TimerRepository.DepartureResult.NEEDS_REVIEW, repository.finalizeDeparture(session, 90000))
-        assertEquals(session, repository.snapshot().running!!.id)
+        assertEquals(TimerRepository.DepartureResult.FINALIZED, repository.finalizeDeparture(session, 90000))
+        assertNull(repository.snapshot().running)
         assertEquals(1, starts.size)
         allowed = false
         event(GeofenceMembership.Presence.INSIDE, 6000)

@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Das Datenformat dieser Sicherung wird nicht unterstützt."
+restoreStageLimit: "Diese Sicherung ist zu groß, um sie für die Wiederherstellung vorzubereiten."
+restoreInvalidHistory: "Der Änderungsverlauf dieser Sicherung ist widersprüchlich."

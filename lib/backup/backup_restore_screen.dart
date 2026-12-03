@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../help/help_screen.dart';
@@ -183,7 +183,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       }
       if (mounted) {
         setState(() {
-          _error = _safeError(error);
+          _error = backupRestoreErrorMessage(error);
           _errorCode = backupRestoreFailureCode(error);
           _errorDetail = backupRestoreFailureDetail(error);
         });
@@ -274,7 +274,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _error = _safeError(error);
+          _error = backupRestoreErrorMessage(error);
           _errorCode = backupRestoreFailureCode(error);
           _errorDetail = backupRestoreFailureDetail(error);
           _message = null;
@@ -337,7 +337,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _error = _safeError(error);
+          _error = backupRestoreErrorMessage(error);
           _errorCode = backupRestoreFailureCode(error);
           _errorDetail = backupRestoreFailureDetail(error);
         });
@@ -406,7 +406,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _error = _safeError(error);
+          _error = backupRestoreErrorMessage(error);
           _errorCode = backupRestoreFailureCode(error);
           _errorDetail = backupRestoreFailureDetail(error);
         });
@@ -488,7 +488,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             _errorDetail = null;
             _message = AppMessage.restoreReviewAgain;
           } else {
-            _error = _safeError(error);
+            _error = backupRestoreErrorMessage(error);
             _errorCode = backupRestoreFailureCode(error);
             _errorDetail = backupRestoreFailureDetail(error);
             _message = AppMessage.restoreMergeUnconfirmed;
@@ -529,7 +529,7 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() {
-          _error = _safeError(error);
+          _error = backupRestoreErrorMessage(error);
           _errorCode = backupRestoreFailureCode(error);
           _errorDetail = backupRestoreFailureDetail(error);
         });
@@ -989,14 +989,6 @@ String _summaryValueText(BuildContext context, String field, Object? value) {
   }
   return '—';
 }
-
-AppMessage _safeError(Object error) => switch (error) {
-  BackupCryptoV2CancelledException() => AppMessage.restoreCancelled,
-  BackupUnlockException() => AppMessage.restoreUnlockFailed,
-  BackupRestoreImportCleanupException() ||
-  BackupCryptoV2CleanupException() => AppMessage.restoreCleanupFailed,
-  _ => AppMessage.restoreFailed,
-};
 
 bool _requiresFreshPreview(Object error) =>
     error is PlatformException &&

@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "El formato de datos de esta copia de seguridad no es compatible."
+restoreStageLimit: "Esta copia de seguridad es demasiado grande para preparar su restauración."
+restoreInvalidHistory: "El historial de cambios de esta copia de seguridad contiene incoherencias."

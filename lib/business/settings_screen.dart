@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../navigation/discard_draft.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'business_api.dart';
@@ -12,6 +16,7 @@ import 'settings_validation_messages.dart';
 import 'invoice_style_preview_screen.dart';
 import 'invoice_billing_policy.dart';
 import '../help/help_screen.dart';
+import '../navigation/destination_row.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/language_setting.dart';
 import '../maps/map_provider_settings_screen.dart';
@@ -20,32 +25,80 @@ import '../backup/backup_export_screen.dart';
 import '../backup/backup_restore_screen.dart';
 import '../tracking/timer_providers.dart';
 
-class SettingsScreen extends ConsumerWidget {
+export 'customer_screens.dart' show CustomerEditor, CustomersScreen;
+
+enum _SettingsGroup {
+  language(Icons.translate, AppMessage.language),
+  business(Icons.receipt_long, AppMessage.settingsBusiness),
+  location(Icons.location_on_outlined, AppMessage.settingsLocation),
+  backup(Icons.backup_outlined, AppMessage.backupAndRestore);
+
+  const _SettingsGroup(this.icon, this.label);
+  final IconData icon;
+  final AppMessage label;
+}
+
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(AppMessage.settings.of(context)),
       actions: const [HelpButton()],
     ),
-    body: ref
-        .watch(businessSettingsProvider)
-        .when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: FilledButton(
-              onPressed: () => ref.invalidate(businessSettingsProvider),
-              child: Text(AppMessage.retrySettings.of(context)),
+    body: ListView(
+      children: [
+        for (final group in _SettingsGroup.values)
+          DestinationRow(
+            icon: group.icon,
+            label: group.label.of(context),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => _SettingsPage(group: group),
+              ),
             ),
           ),
-          data: (data) => _CompanyForm(initial: data.settings),
-        ),
+      ],
+    ),
+  );
+}
+
+class _SettingsPage extends ConsumerWidget {
+  const _SettingsPage({required this.group});
+  final _SettingsGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    appBar: AppBar(title: Text(group.label.of(context))),
+    body: switch (group) {
+      _SettingsGroup.language => ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [LanguageSetting()],
+      ),
+      _SettingsGroup.backup => const _BackupSettings(),
+      _ =>
+        ref
+            .watch(businessSettingsProvider)
+            .when(
+              skipLoadingOnReload: true,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => Center(
+                child: FilledButton(
+                  onPressed: () => ref.invalidate(businessSettingsProvider),
+                  child: Text(AppMessage.retrySettings.of(context)),
+                ),
+              ),
+              data: (data) =>
+                  _CompanyForm(initial: data.settings, group: group),
+            ),
+    },
   );
 }
 
 class _CompanyForm extends ConsumerStatefulWidget {
-  const _CompanyForm({required this.initial});
+  const _CompanyForm({required this.initial, required this.group});
+  final _SettingsGroup group;
   final CompanySettings initial;
   @override
   ConsumerState<_CompanyForm> createState() => _CompanyFormState();
@@ -53,7 +106,23 @@ class _CompanyForm extends ConsumerStatefulWidget {
 
 class _CompanyFormState extends ConsumerState<_CompanyForm> {
   bool _logoBusy = false;
+  bool _dirty = false, _pending = false, _confirming = false;
+  late final CompanySettings _loaded;
+
+  @override
+  void initState() {
+    super.initState();
+    _loaded = widget.initial;
+  }
+
+  void _edited() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
+
   AppMessage? _subjectError, _bodyError;
+  final _fieldFocus = <TextEditingController, FocusNode>{};
+  String? _rateError;
+
   String? _taxError,
       _receivablesError,
       _minimumHoursErrorText,
@@ -128,6 +197,9 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
 
   @override
   void dispose() {
+    for (final focus in _fieldFocus.values) {
+      focus.dispose();
+    }
     for (final c in [
       _rate,
       _minimumHours,
@@ -161,6 +233,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
     padding: const EdgeInsets.only(bottom: 16),
     child: TextField(
       controller: c,
+      focusNode: _fieldFocus.putIfAbsent(c, FocusNode.new),
       keyboardType: email ? TextInputType.emailAddress : null,
       autocorrect: !email,
       enableSuggestions: !email,
@@ -169,7 +242,10 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
         errorText: error,
         errorMaxLines: 4,
       ),
-      onChanged: onChanged,
+      onChanged: (value) {
+        _edited();
+        onChanged?.call(value);
+      },
       minLines: lines,
       maxLines: lines == 1 ? 1 : lines + 4,
       maxLength: length,
@@ -196,7 +272,17 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
     }
   }
 
+  String? _hourlyRateError() {
+    try {
+      parseMoney(_rate.text, _digits);
+      return null;
+    } on FormatException catch (e) {
+      return localizedBusinessFormatError(context, e);
+    }
+  }
+
   void _validateDraft() {
+    final rate = _hourlyRateError();
     final subject = emailTemplateError(_subject.text, subject: true);
     final body = emailTemplateError(_body.text, subject: false);
     final tax = settingsTaxInputError(context, _tax.text);
@@ -207,6 +293,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
     final minimumHours = settingsHoursInputError(context, _minimumHours.text);
     final minimumTaskFee = _taskFeeError();
     setState(() {
+      _rateError = rate;
       _subjectError = subject;
       _bodyError = body;
       _taxError = tax;
@@ -214,6 +301,23 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
       _minimumHoursErrorText = minimumHours;
       _minimumTaskFeeError = minimumTaskFee;
     });
+    final errors = {
+      _rate: rate,
+      _minimumHours: minimumHours,
+      _minimumTaskFee: minimumTaskFee,
+      _tax: tax,
+      _receivables: receivables,
+      _subject: subject?.of(context),
+      _body: body?.of(context),
+    };
+    for (final entry in errors.entries) {
+      if (entry.value == null) continue;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fieldFocus[entry.key]?.requestFocus();
+      });
+      break;
+    }
+    if (rate != null) throw FormatException(rate);
     if (subject != null || body != null) {
       throw FormatException(AppMessage.invoiceEmailFixTemplates.of(context));
     }
@@ -226,7 +330,8 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   @override
   Widget build(BuildContext context) {
     final current = ref.watch(businessSettingsProvider).value;
-    final logo = ref.watch(logoProvider).value;
+    final locationOnly = widget.group == _SettingsGroup.location;
+    final logo = locationOnly ? null : ref.watch(logoProvider).value;
     final currencies = <String, int>{
       'USD': 2,
       'EUR': 2,
@@ -244,573 +349,508 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
       'KWD': 3,
       widget.initial.currency: widget.initial.digits,
     };
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          AppMessage.backupAndRestore.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        Text(AppMessage.settingsBackupHelp.of(context)),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const ValueKey('settings-export-backup'),
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const BackupExportScreen()),
-          ),
-          icon: const Icon(Icons.backup_outlined),
-          label: Text(AppMessage.exportBackup.of(context)),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('settings-restore-backup'),
-          onPressed: () async {
-            final applied = await Navigator.of(context).push<bool>(
-              MaterialPageRoute<bool>(
-                builder: (_) => const BackupRestoreScreen(),
-              ),
-            );
-            if (applied == true && mounted) {
-              ref.invalidate(timerVersionsProvider);
-              ref.invalidate(timerSnapshotProvider);
-              ref.invalidate(businessSettingsProvider);
-            }
-          },
-          icon: const Icon(Icons.restore),
-          label: Text(AppMessage.restoreBackup.of(context)),
-        ),
-        const SizedBox(height: 24),
-        const LanguageSetting(),
-        const SizedBox(height: 24),
-        Text(
-          AppMessage.billingDefaults.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          initialValue: _currency,
-          decoration: InputDecoration(
-            labelText: AppMessage.currencyForNewJobs.of(context),
-          ),
-          items: [
-            for (final c in currencies.keys)
-              DropdownMenuItem(value: c, child: Text(c)),
-          ],
-          onChanged: (v) {
-            if (v != null && v != _currency) {
-              setState(() {
-                _currency = v;
-                _digits = currencies[v]!;
-                _rate.clear();
-                _minimumTaskFee.clear();
-              });
-            }
-          },
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text(AppMessage.settingsCurrencyChangeHelp.of(context)),
-        ),
-        TextField(
-          controller: _rate,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: AppMessage.defaultHourlyRate.format(context, {
-              'currency': _currency,
-            }),
-            helperText: AppMessage.settingsRateBlankHelp.of(context),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          AppMessage.invoiceBillingRules.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        Text(AppMessage.jobInvoiceRulesHelp.of(context)),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          initialValue: _hourlyBillingMode,
-          decoration: InputDecoration(
-            labelText: AppMessage.hourlyBillingRule.of(context),
-          ),
-          items: [
-            DropdownMenuItem(
-              value: minimumThenExactBilling,
-              child: Text(AppMessage.minimumThenExact.of(context)),
-            ),
-            DropdownMenuItem(
-              value: roundTotalUpBilling,
-              child: Text(AppMessage.roundTotalUp.of(context)),
-            ),
-          ],
-          onChanged: (value) {
-            if (value != null) setState(() => _hourlyBillingMode = value);
-          },
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _minimumHours,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: AppMessage.minimumBillableHours.of(context),
-            errorText: _minimumHoursErrorText,
-          ),
-          onChanged: (_) {
-            if (_minimumHoursErrorText != null) {
-              setState(
-                () => _minimumHoursErrorText = settingsHoursInputError(
-                  context,
-                  _minimumHours.text,
-                ),
-              );
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _minimumTaskFee,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: AppMessage.minimumInvoiceTaskFee.format(context, {
-              'currency': _currency,
-            }),
-            helperText: AppMessage.settingsMinimumTaskFeeHelp.of(context),
-            errorText: _minimumTaskFeeError,
-          ),
-          onChanged: (_) {
-            if (_minimumTaskFeeError != null) {
-              setState(() => _minimumTaskFeeError = _taskFeeError());
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(AppMessage.recordWorkLocations.of(context)),
-          subtitle: Text(AppMessage.locationRecordingDefaultHelp.of(context)),
-          value: _defaultLocationRecording,
-          onChanged: (value) =>
-              setState(() => _defaultLocationRecording = value),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('open-map-provider-settings'),
-            onPressed: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const MapProviderSettingsScreen(),
-              ),
-            ),
-            icon: const Icon(Icons.map_outlined),
-            label: Text(AppMessage.mapProviderSettings.of(context)),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Semantics(
-          identifier: 'default-tax-percent',
-          child: TextField(
-            controller: _tax,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            maxLength: 32,
-            maxLengthEnforcement: MaxLengthEnforcement.none,
-            decoration: InputDecoration(
-              labelText: AppMessage.defaultTax.of(context),
-              helperText: AppMessage.settingsDefaultTaxHelp.of(context),
-              helperMaxLines: 3,
-              errorText: _taxError,
-              errorMaxLines: 3,
-            ),
-            onChanged: (_) {
-              if (_taxError != null) {
-                setState(
-                  () => _taxError = settingsTaxInputError(context, _tax.text),
-                );
-              }
-            },
-          ),
-        ),
-        const SizedBox(height: 32),
-        Text(
-          AppMessage.companyContact.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        _field(_name, AppMessage.companyName.of(context), length: 240),
-        _field(
-          _email,
-          AppMessage.companyEmail.of(context),
-          length: 254,
-          email: true,
-        ),
-        Semantics(
-          identifier: 'accounts-receivable-email',
-          child: _field(
-            _receivables,
-            AppMessage.receivablesEmailOptional.of(context),
-            length: 254,
-            email: true,
-            error: _receivablesError,
-            onChanged: (_) {
-              if (_receivablesError != null) {
-                setState(
-                  () => _receivablesError = settingsReceivablesInputError(
-                    context,
-                    _receivables.text,
-                  ),
-                );
-              }
-            },
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.only(bottom: 16),
-          child: Text(AppMessage.customerReceivablesHelp.of(context)),
-        ),
-        _field(_phone, AppMessage.phone.of(context), length: 120),
-        _field(_address, AppMessage.address.of(context), lines: 2),
-        _field(_website, AppMessage.website.of(context), length: 2000),
-        const SizedBox(height: 16),
-        Text(
-          AppMessage.invoiceStyle.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          initialValue: _style,
-          decoration: InputDecoration(
-            labelText: AppMessage.invoiceStyle.of(context),
-          ),
-          items: [
-            DropdownMenuItem(
-              value: 'MINIMAL',
-              child: Text(AppMessage.invoiceStyleMinimal.of(context)),
-            ),
-            DropdownMenuItem(
-              value: 'CLASSIC',
-              child: Text(AppMessage.invoiceStyleClassic.of(context)),
-            ),
-            DropdownMenuItem(
-              value: 'MODERN',
-              child: Text(AppMessage.invoiceStyleModern.of(context)),
-            ),
-          ],
-          onChanged: (v) {
-            if (v != null) {
-              setState(() => _style = v);
-            }
-          },
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('invoice-style-preview'),
-            onPressed: () => Navigator.push<void>(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => InvoiceStylePreviewScreen(
-                  style: _style,
-                  currency: _currency,
-                  digits: _digits,
-                  logo: logo?.png,
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.visibility_outlined),
-            label: Text(AppMessage.previewInvoice.of(context)),
-          ),
-        ),
-        const SizedBox(height: 20),
-        LogoControls(
-          onBusyChanged: (value) {
-            if (mounted) {
-              setState(() => _logoBusy = value);
-            }
-          },
-        ),
-        const SizedBox(height: 20),
-        _field(_header, AppMessage.invoiceHeaderOptional.of(context), lines: 2),
-        _field(_footer, AppMessage.invoiceFooterOptional.of(context), lines: 2),
-        Text(
-          AppMessage.invoiceEmailDraft.of(context),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        Text(AppMessage.invoiceEmailInstructions.of(context)),
-        const SizedBox(height: 16),
-        _field(
-          _subject,
-          AppMessage.invoiceEmailSubjectLabel.of(context),
-          length: 500,
-          error: _subjectError?.of(context),
-          onChanged: _templateChanged,
-        ),
-        _field(
-          _body,
-          AppMessage.invoiceEmailBodyLabel.of(context),
-          lines: 5,
-          length: 20000,
-          error: _bodyError?.of(context),
-          onChanged: _templateChanged,
-        ),
-        BusinessCommand(
-          label: AppMessage.saveSettings.of(context),
-          enabled: current != null && !_logoBusy,
-          create: () {
-            _validateDraft();
-            final id = newBusinessId();
-            final version = current!.version;
-            final s = CompanySettings(
-              currency: _currency,
-              digits: _digits,
-              defaultHourlyMinor: parseMoney(_rate.text, _digits),
-              defaultTaxUnits: parseTaxPercent(_tax.text),
-              companyName: _name.text.trim(),
-              companyEmail: _email.text.trim(),
-              receivablesEmail: _receivables.text.trim(),
-              companyPhone: _phone.text,
-              companyAddress: _address.text,
-              companyWebsite: _website.text,
-              invoiceHeader: _header.text,
-              invoiceFooter: _footer.text,
-              invoiceStyle: _style,
-              emailSubject: _subject.text == _displayedDefaultSubject
-                  ? AppMessage.invoiceEmailDefaultSubject.english
-                  : _subject.text,
-              emailBody: _body.text == _displayedDefaultBody
-                  ? AppMessage.invoiceEmailDefaultBody.english
-                  : _body.text,
-              defaultLocationRecording: _defaultLocationRecording,
-              hourlyBillingMode: _hourlyBillingMode,
-              minimumBillableHours: canonicalMinimumHours(
-                _minimumHours.text.trim().isEmpty ? '0' : _minimumHours.text,
-              ),
-              minimumTaskFeeMinor:
-                  parseMoney(_minimumTaskFee.text, _digits) ?? '0',
-            );
-            return () =>
-                ref.read(businessSettingsApiProvider).settings(id, version, s);
-          },
-          onCommitted: () {
-            ref.invalidate(businessSettingsProvider);
-            Navigator.pop(context);
-          },
-        ),
-        const SizedBox(height: 24),
-        const AutoBackupSettingsSection(),
-      ],
-    );
-  }
-}
-
-class CustomersScreen extends ConsumerWidget {
-  const CustomersScreen({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.customers.of(context))),
-    floatingActionButton: FloatingActionButton.extended(
-      elevation: 0,
-      focusElevation: 0,
-      hoverElevation: 0,
-      highlightElevation: 0,
-      onPressed: () => Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (_) => const CustomerEditor()),
-      ),
-      icon: const Icon(Icons.person_add_alt),
-      label: Text(AppMessage.customer.of(context)),
-    ),
-    body: ref
-        .watch(businessSettingsProvider)
-        .when(
-          skipLoadingOnReload: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(businessSettingsProvider),
-              child: Text(AppMessage.retryCustomers.of(context)),
-            ),
-          ),
-          data: (data) => data.customers.isEmpty
-              ? Center(child: Text(AppMessage.customersEmptyHelp.of(context)))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+    return PopScope(
+      canPop: !_dirty && !_pending && !_logoBusy,
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped || _pending || _logoBusy || _confirming) return;
+        _confirming = true;
+        final discard = await confirmDiscardDraft(context);
+        _confirming = false;
+        if (discard == true && context.mounted) Navigator.pop(context);
+      },
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeFocus(
+              excluding: _pending,
+              child: AbsorbPointer(
+                absorbing: _pending,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final c in data.customers)
-                      Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            child: Icon(
-                              c.archived
-                                  ? Icons.archive_outlined
-                                  : Icons.person_outline,
-                            ),
-                          ),
-                          title: Text(c.name),
-                          subtitle: Text(
-                            [
-                              if (c.archived)
-                                AppMessage.customerArchived.of(context),
-                              if (c.email.isNotEmpty) c.email,
-                              if (c.phone.isNotEmpty) c.phone,
-                            ].join(' · '),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.push(
+                    if (locationOnly) ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(AppMessage.recordWorkLocations.of(context)),
+                        subtitle: Text(
+                          AppMessage.locationRecordingDefaultHelp.of(context),
+                        ),
+                        value: _defaultLocationRecording,
+                        onChanged: (value) => setState(() {
+                          _dirty = true;
+                          _defaultLocationRecording = value;
+                        }),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('open-map-provider-settings'),
+                          onPressed: () => Navigator.push<void>(
                             context,
                             MaterialPageRoute<void>(
-                              builder: (_) => CustomerEditor(customer: c),
+                              builder: (_) => const MapProviderSettingsScreen(),
                             ),
+                          ),
+                          icon: const Icon(Icons.map_outlined),
+                          label: Text(
+                            AppMessage.mapProviderSettings.of(context),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 20),
+                    ] else ...[
+                      Text(
+                        AppMessage.billingDefaults.of(context),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
+                        initialValue: _currency,
+                        decoration: InputDecoration(
+                          labelText: AppMessage.currencyForNewJobs.of(context),
+                        ),
+                        items: [
+                          for (final c in currencies.keys)
+                            DropdownMenuItem(value: c, child: Text(c)),
+                        ],
+                        onChanged: (v) {
+                          if (v != null && v != _currency) {
+                            setState(() {
+                              _dirty = true;
+                              _currency = v;
+                              _digits = currencies[v]!;
+                              _rate.clear();
+                              _minimumTaskFee.clear();
+                            });
+                          }
+                        },
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          AppMessage.settingsCurrencyChangeHelp.of(context),
+                        ),
+                      ),
+                      TextField(
+                        controller: _rate,
+                        focusNode: _fieldFocus.putIfAbsent(
+                          _rate,
+                          FocusNode.new,
+                        ),
+                        onChanged: (_) {
+                          _edited();
+                          if (_rateError != null) {
+                            setState(() => _rateError = _hourlyRateError());
+                          }
+                        },
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: AppMessage.defaultHourlyRate.format(
+                            context,
+                            {'currency': _currency},
+                          ),
+                          errorText: _rateError,
+                          helperText: AppMessage.settingsRateBlankHelp.of(
+                            context,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        AppMessage.invoiceBillingRules.of(context),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(AppMessage.jobInvoiceRulesHelp.of(context)),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
+                        initialValue: _hourlyBillingMode,
+                        decoration: InputDecoration(
+                          labelText: AppMessage.hourlyBillingRule.of(context),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: minimumThenExactBilling,
+                            child: Text(
+                              AppMessage.minimumThenExact.of(context),
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: roundTotalUpBilling,
+                            child: Text(AppMessage.roundTotalUp.of(context)),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() {
+                              _dirty = true;
+                              _hourlyBillingMode = value;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _minimumHours,
+                        focusNode: _fieldFocus.putIfAbsent(
+                          _minimumHours,
+                          FocusNode.new,
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: AppMessage.minimumBillableHours.of(
+                            context,
+                          ),
+                          errorText: _minimumHoursErrorText,
+                        ),
+                        onChanged: (_) {
+                          _edited();
+                          if (_minimumHoursErrorText != null) {
+                            setState(
+                              () => _minimumHoursErrorText =
+                                  settingsHoursInputError(
+                                    context,
+                                    _minimumHours.text,
+                                  ),
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _minimumTaskFee,
+                        focusNode: _fieldFocus.putIfAbsent(
+                          _minimumTaskFee,
+                          FocusNode.new,
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: AppMessage.minimumInvoiceTaskFee.format(
+                            context,
+                            {'currency': _currency},
+                          ),
+                          helperText: AppMessage.settingsMinimumTaskFeeHelp.of(
+                            context,
+                          ),
+                          errorText: _minimumTaskFeeError,
+                        ),
+                        onChanged: (_) {
+                          _edited();
+                          if (_minimumTaskFeeError != null) {
+                            setState(
+                              () => _minimumTaskFeeError = _taskFeeError(),
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      Semantics(
+                        identifier: 'default-tax-percent',
+                        child: TextField(
+                          controller: _tax,
+                          focusNode: _fieldFocus.putIfAbsent(
+                            _tax,
+                            FocusNode.new,
+                          ),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          maxLength: 32,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          decoration: InputDecoration(
+                            labelText: AppMessage.defaultTax.of(context),
+                            helperText: AppMessage.settingsDefaultTaxHelp.of(
+                              context,
+                            ),
+                            helperMaxLines: 3,
+                            errorText: _taxError,
+                            errorMaxLines: 3,
+                          ),
+                          onChanged: (_) {
+                            _edited();
+                            if (_taxError != null) {
+                              setState(
+                                () => _taxError = settingsTaxInputError(
+                                  context,
+                                  _tax.text,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      Text(
+                        AppMessage.companyContact.of(context),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      _field(
+                        _name,
+                        AppMessage.companyName.of(context),
+                        length: 240,
+                      ),
+                      _field(
+                        _email,
+                        AppMessage.companyEmail.of(context),
+                        length: 254,
+                        email: true,
+                      ),
+                      Semantics(
+                        identifier: 'accounts-receivable-email',
+                        child: _field(
+                          _receivables,
+                          AppMessage.receivablesEmailOptional.of(context),
+                          length: 254,
+                          email: true,
+                          error: _receivablesError,
+                          onChanged: (_) {
+                            if (_receivablesError != null) {
+                              setState(
+                                () => _receivablesError =
+                                    settingsReceivablesInputError(
+                                      context,
+                                      _receivables.text,
+                                    ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          AppMessage.customerReceivablesHelp.of(context),
+                        ),
+                      ),
+                      _field(_phone, AppMessage.phone.of(context), length: 120),
+                      _field(
+                        _address,
+                        AppMessage.address.of(context),
+                        lines: 2,
+                      ),
+                      _field(
+                        _website,
+                        AppMessage.website.of(context),
+                        length: 2000,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        AppMessage.invoiceStyle.of(context),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        itemHeight: null,
+                        initialValue: _style,
+                        decoration: InputDecoration(
+                          labelText: AppMessage.invoiceStyle.of(context),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'MINIMAL',
+                            child: Text(
+                              AppMessage.invoiceStyleMinimal.of(context),
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'CLASSIC',
+                            child: Text(
+                              AppMessage.invoiceStyleClassic.of(context),
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'MODERN',
+                            child: Text(
+                              AppMessage.invoiceStyleModern.of(context),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() {
+                              _dirty = true;
+                              _style = v;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('invoice-style-preview'),
+                          onPressed: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => InvoiceStylePreviewScreen(
+                                style: _style,
+                                currency: _currency,
+                                digits: _digits,
+                                logo: logo?.png,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: Text(AppMessage.previewInvoice.of(context)),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      LogoControls(
+                        onBusyChanged: (value) {
+                          if (mounted) {
+                            setState(() => _logoBusy = value);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      _field(
+                        _header,
+                        AppMessage.invoiceHeaderOptional.of(context),
+                        lines: 2,
+                      ),
+                      _field(
+                        _footer,
+                        AppMessage.invoiceFooterOptional.of(context),
+                        lines: 2,
+                      ),
+                      Text(
+                        AppMessage.invoiceEmailDraft.of(context),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(AppMessage.invoiceEmailInstructions.of(context)),
+                      const SizedBox(height: 16),
+                      _field(
+                        _subject,
+                        AppMessage.invoiceEmailSubjectLabel.of(context),
+                        length: 500,
+                        error: _subjectError?.of(context),
+                        onChanged: _templateChanged,
+                      ),
+                      _field(
+                        _body,
+                        AppMessage.invoiceEmailBodyLabel.of(context),
+                        lines: 5,
+                        length: 20000,
+                        error: _bodyError?.of(context),
+                        onChanged: _templateChanged,
+                      ),
+                    ],
                   ],
                 ),
-        ),
-  );
-}
-
-class CustomerEditor extends ConsumerStatefulWidget {
-  const CustomerEditor({super.key, this.customer});
-  final Customer? customer;
-  @override
-  ConsumerState<CustomerEditor> createState() => _CustomerEditorState();
-}
-
-class _CustomerEditorState extends ConsumerState<CustomerEditor> {
-  late final _id = widget.customer?.id ?? newBusinessId();
-  late final _name = TextEditingController(text: widget.customer?.name ?? '');
-  late final _email = TextEditingController(text: widget.customer?.email ?? '');
-  late final _phone = TextEditingController(text: widget.customer?.phone ?? '');
-  late final _address = TextEditingController(
-    text: widget.customer?.address ?? '',
-  );
-  late final _notes = TextEditingController(text: widget.customer?.notes ?? '');
-  late bool _archived = widget.customer?.archived ?? false;
-  @override
-  void dispose() {
-    for (final c in [_name, _email, _phone, _address, _notes]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final data = ref.watch(businessSettingsProvider).value;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.customer == null
-              ? AppMessage.customerNew.of(context)
-              : AppMessage.customerDetails.of(context),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-          child: BusinessCommand(
-            key: ValueKey('save-customer/$_id'),
-            label: AppMessage.save.of(context),
-            enabled: data != null,
-            create: () {
-              if (_name.text.trim().isEmpty) {
-                throw FormatException(
-                  AppMessage.validationCustomerName.of(context),
-                );
-              }
-              final id = newBusinessId();
-              final version = data!.version;
-              final c = Customer(
-                id: _id,
-                name: _name.text.trim(),
-                email: _email.text.trim(),
-                phone: _phone.text,
-                address: _address.text,
-                notes: _notes.text,
-                archived: _archived,
-              );
-              return () => ref
-                  .read(businessSettingsApiProvider)
-                  .customer(id, version, c);
-            },
-            onCommitted: () {
-              ref.invalidate(businessSettingsProvider);
-              Navigator.pop(context);
-            },
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          for (final (controller, label, lines, length) in [
-            (_name, AppMessage.customerName.of(context), 1, 240),
-            (_email, AppMessage.customerEmailLabel.of(context), 1, 254),
-            (_phone, AppMessage.phone.of(context), 1, 120),
-            (_address, AppMessage.billingAddress.of(context), 3, 4000),
-            (_notes, AppMessage.customerNotes.of(context), 3, 20000),
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextField(
-                controller: controller,
-                decoration: InputDecoration(labelText: label),
-                minLines: lines,
-                maxLines: lines + 2,
-                maxLength: length,
               ),
             ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(AppMessage.archiveCustomer.of(context)),
-            subtitle: Text(AppMessage.archiveCustomerHelp.of(context)),
-            value: _archived,
-            onChanged: (v) => setState(() => _archived = v),
-          ),
-          const SizedBox(height: 24),
-          if (widget.customer != null) ...[
-            const SizedBox(height: 32),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              icon: const Icon(Icons.delete_outline),
-              label: Text(AppMessage.deleteUnusedCustomer.of(context)),
-              onPressed: () => showDialog<void>(
-                context: context,
-                barrierDismissible: false,
-                builder: (dialog) => AlertDialog(
-                  title: Text(AppMessage.confirmDeleteCustomer.of(dialog)),
-                  content: Text(AppMessage.deleteCustomerHelp.of(dialog)),
-                  actions: [
-                    BusinessCommand(
-                      label: AppMessage.deleteCustomer.of(dialog),
-                      enabled: data != null,
-                      create: () {
-                        final id = newBusinessId();
-                        final version = data!.version;
-                        return () => ref
-                            .read(businessSettingsApiProvider)
-                            .removeCustomer(id, version, _id);
-                      },
-                      onCommitted: () {
-                        ref.invalidate(businessSettingsProvider);
-                        Navigator.pop(dialog);
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ],
-                ),
-              ),
+            BusinessCommand(
+              onPendingChanged: (pending) => setState(() => _pending = pending),
+              label: AppMessage.saveSettings.of(context),
+              enabled: current != null && !_logoBusy,
+              create: () {
+                if (!mapEquals(_loaded.encode(), current!.settings.encode())) {
+                  throw FormatException(
+                    AppMessage.commandStaleState.of(context),
+                  );
+                }
+                if (!locationOnly) _validateDraft();
+                final id = newBusinessId();
+                final version = current.version;
+                final s = locationOnly
+                    ? _loaded.withLocationRecording(_defaultLocationRecording)
+                    : CompanySettings(
+                        currency: _currency,
+                        digits: _digits,
+                        defaultHourlyMinor: parseMoney(_rate.text, _digits),
+                        defaultTaxUnits: parseTaxPercent(_tax.text),
+                        companyName: _name.text.trim(),
+                        companyEmail: _email.text.trim(),
+                        receivablesEmail: _receivables.text.trim(),
+                        companyPhone: _phone.text,
+                        companyAddress: _address.text,
+                        companyWebsite: _website.text,
+                        invoiceHeader: _header.text,
+                        invoiceFooter: _footer.text,
+                        invoiceStyle: _style,
+                        emailSubject: _subject.text == _displayedDefaultSubject
+                            ? AppMessage.invoiceEmailDefaultSubject.english
+                            : _subject.text,
+                        emailBody: _body.text == _displayedDefaultBody
+                            ? AppMessage.invoiceEmailDefaultBody.english
+                            : _body.text,
+                        defaultLocationRecording: _defaultLocationRecording,
+                        hourlyBillingMode: _hourlyBillingMode,
+                        minimumBillableHours: canonicalMinimumHours(
+                          _minimumHours.text.trim().isEmpty
+                              ? '0'
+                              : _minimumHours.text,
+                        ),
+                        minimumTaskFeeMinor:
+                            parseMoney(_minimumTaskFee.text, _digits) ?? '0',
+                      );
+                return () => ref
+                    .read(businessSettingsApiProvider)
+                    .settings(id, version, s);
+              },
+              onCommitted: () {
+                ref.invalidate(businessSettingsProvider);
+                Navigator.pop(context);
+              },
             ),
           ],
-        ],
+        ),
       ),
     );
   }
+}
+
+class _BackupSettings extends ConsumerWidget {
+  const _BackupSettings();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text(AppMessage.settingsBackupHelp.of(context)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        key: const ValueKey('settings-export-backup'),
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const BackupExportScreen()),
+        ),
+        icon: const Icon(Icons.backup_outlined),
+        label: Text(AppMessage.exportBackup.of(context)),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        key: const ValueKey('settings-restore-backup'),
+        onPressed: () async {
+          final applied = await Navigator.of(context).push<bool>(
+            MaterialPageRoute<bool>(
+              builder: (_) => const BackupRestoreScreen(),
+            ),
+          );
+          if (applied == true && context.mounted) {
+            ref.invalidate(timerVersionsProvider);
+            ref.invalidate(timerSnapshotProvider);
+            ref.invalidate(businessSettingsProvider);
+          }
+        },
+        icon: const Icon(Icons.restore),
+        label: Text(AppMessage.restoreBackup.of(context)),
+      ),
+      const SizedBox(height: 24),
+      const AutoBackupSettingsSection(),
+    ],
+  );
 }

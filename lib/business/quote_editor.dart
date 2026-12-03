@@ -1,19 +1,33 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'business_command.dart';
+import 'creation_fields.dart';
+import 'customer_screens.dart';
 import 'quote_api.dart';
+import 'quote_task_template_picker.dart';
 import 'report_api.dart';
 import 'settings_api.dart';
 import 'settings_validation_messages.dart';
-import 'settings_screen.dart';
 import 'tax_rate.dart';
 
 class QuoteEditor extends ConsumerStatefulWidget {
-  const QuoteEditor({super.key, this.quoteId});
+  const QuoteEditor({
+    super.key,
+    this.quoteId,
+    this.creationDraft,
+    this.initialJobId,
+    this.onPendingChanged,
+    this.onCreated,
+  });
+  final CreationDraft? creationDraft;
+  final String? initialJobId;
+  final ValueChanged<bool>? onPendingChanged;
+  final VoidCallback? onCreated;
   final String? quoteId;
   @override
   ConsumerState<QuoteEditor> createState() => _QuoteEditorState();
@@ -48,10 +62,16 @@ class _QuoteEditorState extends ConsumerState<QuoteEditor> {
     future: _data,
     builder: (context, snapshot) {
       if (snapshot.hasData) {
-        return _QuoteForm(quoteId: _id, initial: snapshot.data!);
+        return _QuoteForm(
+          quoteId: _id,
+          initial: snapshot.data!,
+          editor: widget,
+        );
       }
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.quoteDraft.of(context))),
+        appBar: widget.creationDraft == null
+            ? AppBar(title: Text(AppMessage.quoteDraft.of(context)))
+            : null,
         body: Center(
           child: snapshot.hasError
               ? TextButton(
@@ -92,6 +112,7 @@ class _LineFields {
       );
   final String id;
   String kind;
+  bool? detailsExpanded;
   final TextEditingController title, detail, quantity, price;
   void dispose() {
     title.dispose();
@@ -112,7 +133,12 @@ class _LineFields {
 }
 
 class _QuoteForm extends ConsumerStatefulWidget {
-  const _QuoteForm({required this.quoteId, required this.initial});
+  const _QuoteForm({
+    required this.quoteId,
+    required this.initial,
+    required this.editor,
+  });
+  final QuoteEditor editor;
   final String quoteId;
   final _EditorData initial;
   @override
@@ -126,8 +152,22 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   late _EditorData _data;
   late final TextEditingController _title, _tax, _until, _terms, _notes;
   late final List<_LineFields> _lines;
-  String? _customer, _job, _notice;
+  String? _editingCustomer, _job, _notice;
+  String? get _customer => widget.editor.creationDraft == null
+      ? _editingCustomer
+      : widget.editor.creationDraft!.customerId;
+  set _customer(String? value) {
+    if (widget.editor.creationDraft != null) {
+      widget.editor.creationDraft!.customerId = value;
+    } else {
+      _editingCustomer = value;
+    }
+  }
+
   bool _pending = false, _reading = false;
+  bool? _detailsExpanded;
+  bool _submitted = false;
+  int _validationRevision = 0;
   Map<String, int> get _currencies => {
     'USD': 2,
     'EUR': 2,
@@ -150,147 +190,14 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   };
   bool get _enabled => !_pending && !_reading;
 
-  Future<TaskTemplate?> _chooseTaskTemplate() async {
-    final search = TextEditingController();
-    var results = ref.read(businessApiProvider).templates('');
-    final selected = await showModalBottomSheet<TaskTemplate>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, updateSheet) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * .78,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                16 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    AppMessage.quoteChooseTaskTemplate.of(context),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(AppMessage.quoteTemplateSeparateCopy.of(context)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: search,
-                    decoration: InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      labelText: AppMessage.quoteSearchSavedTasks.of(context),
-                    ),
-                    onChanged: (value) => updateSheet(() {
-                      results = ref.read(businessApiProvider).templates(value);
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: FutureBuilder<List<TaskTemplate>>(
-                      future: results,
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError) {
-                          return Center(
-                            child: TextButton(
-                              onPressed: () => updateSheet(() {
-                                results = ref
-                                    .read(businessApiProvider)
-                                    .templates(search.text);
-                              }),
-                              child: Text(
-                                AppMessage.quoteRetryTaskTemplates.of(context),
-                              ),
-                            ),
-                          );
-                        }
-                        if (!snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        final templates = snapshot.data!;
-                        if (templates.isEmpty) {
-                          return Center(
-                            child: Text(
-                              AppMessage.quoteNoTaskTemplates.of(context),
-                            ),
-                          );
-                        }
-                        return ListView.builder(
-                          itemCount: templates.length,
-                          itemBuilder: (context, index) {
-                            final template = templates[index];
-                            return ListTile(
-                              leading: const Icon(Icons.checklist_outlined),
-                              title: Text(template.title),
-                              subtitle: Text(
-                                [
-                                  template.source ??
-                                      AppMessage.quoteSavedTask.of(context),
-                                  template.chargeType == 'SUPPLIES'
-                                      ? AppMessage.quoteChargeSupplies.of(
-                                          context,
-                                        )
-                                      : template.chargeType == 'LABOR'
-                                      ? AppMessage.quoteChargeLabor.of(context)
-                                      : AppMessage.quoteChargeUnclassified.of(
-                                          context,
-                                        ),
-                                  AppMessage.quoteTemplateQuantity.format(
-                                    context,
-                                    {
-                                      'quantity': taskQuantity(
-                                        template.quantityUnits,
-                                      ),
-                                    },
-                                  ),
-                                  if (template.priceMinor == null)
-                                    AppMessage.quoteTemplatePriceUnset.of(
-                                      context,
-                                    )
-                                  else
-                                    AppMessage.quoteTemplateEach.format(
-                                      context,
-                                      {
-                                        'currency': template.currency,
-                                        'amount': money(
-                                          template.priceMinor,
-                                          _currencies[template.currency] ??
-                                              _digits,
-                                        ),
-                                      },
-                                    ),
-                                ].join(' · '),
-                              ),
-                              onTap: () =>
-                                  Navigator.pop(sheetContext, template),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    child: Text(AppMessage.cancel.of(context)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    search.dispose();
-    return selected;
-  }
-
   Future<void> _addTaskTemplate() async {
     if (!_enabled || _lines.length >= 2000) return;
-    final template = await _chooseTaskTemplate();
+    final template = await chooseQuoteTaskTemplate(
+      context: context,
+      searchTemplates: ref.read(businessApiProvider).templates,
+      currencies: _currencies,
+      digits: _digits,
+    );
     if (!mounted || template == null) return;
     final line = _LineFields.template(template, _digits, _currency);
     setState(() {
@@ -312,7 +219,9 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     final source = _data.quote.draft ?? _data.quote.latest?.draft;
     _currency = source?.currency ?? _data.business.settings.currency;
     _digits = _data.digits;
-    _title = TextEditingController(text: source?.title ?? '');
+    _title =
+        widget.editor.creationDraft?.name ??
+        TextEditingController(text: source?.title ?? '');
     _tax = TextEditingController(
       text: taxPercent(
         source?.taxUnits ?? _data.business.settings.defaultTaxUnits,
@@ -321,16 +230,21 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     _until = TextEditingController(text: source?.validUntil ?? '');
     _terms = TextEditingController(text: source?.terms ?? '');
     _notes = TextEditingController(text: source?.notes ?? '');
-    _customer = source?.customerId;
+    if (widget.editor.creationDraft == null) _customer = source?.customerId;
     _job = source?.jobId;
     _lines = source == null
         ? [_LineFields(null, _digits)]
         : source.lines.map((line) => _LineFields(line, _digits)).toList();
+    final initialJob = widget.editor.initialJobId;
+    if (initialJob != null && source == null) {
+      _linkJob(initialJob, preselected: true);
+    }
   }
 
   @override
   void dispose() {
-    for (final controller in [_title, _tax, _until, _terms, _notes]) {
+    if (widget.editor.creationDraft == null) _title.dispose();
+    for (final controller in [_tax, _until, _terms, _notes]) {
       controller.dispose();
     }
     for (final line in _lines) {
@@ -366,6 +280,27 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
       return AppMessage.quoteInvalidCalendarDate.of(context);
     }
     return null;
+  }
+
+  void _showFieldErrors() {
+    setState(() {
+      _submitted = true;
+      if (_detailsExpanded != true &&
+          (settingsTaxInputError(context, _tax.text) != null ||
+              _date(_until.text) != null ||
+              _bounded(_terms.text, 20000) != null ||
+              _bounded(_notes.text, 20000) != null)) {
+        _detailsExpanded = true;
+        _validationRevision++;
+      }
+      for (final line in _lines) {
+        if (line.detailsExpanded != true &&
+            _bounded(line.detail.text, 12000) != null) {
+          line.detailsExpanded = true;
+          _validationRevision++;
+        }
+      }
+    });
   }
 
   QuoteDraft _capture() {
@@ -477,7 +412,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     });
   }
 
-  Future<void> _linkJob(String? id) async {
+  Future<void> _linkJob(String? id, {bool preselected = false}) async {
     if (id == null) {
       setState(() => _job = null);
       return;
@@ -490,6 +425,29 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
           .precision(job.currency, quoteId: widget.quoteId);
       if (!mounted) {
         return;
+      }
+      if (!preselected &&
+          job.currency != _currency &&
+          _lines.any((line) => line.price.text.isNotEmpty)) {
+        FocusScope.of(context).unfocus();
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(job.name),
+            content: Text(AppMessage.quoteLinkJobPriceGuidance.of(context)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(AppMessage.cancel.of(context)),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(AppMessage.confirmReview.of(context)),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
       }
       setState(() {
         _job = id;
@@ -537,7 +495,10 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
         keyboardType: decimal
             ? const TextInputType.numberWithOptions(decimal: true)
             : null,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, errorMaxLines: 4),
+        autovalidateMode: _submitted
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         onChanged: (_) => setState(() {}),
         validator: validator ?? (value) => _bounded(value, limit),
       ),
@@ -545,7 +506,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   );
   Widget _line(_LineFields line, int index) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -577,6 +538,8 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
           ),
           DropdownButtonFormField<String>(
             initialValue: line.kind,
+            isExpanded: true,
+            itemHeight: null,
             decoration: InputDecoration(
               labelText: AppMessage.lineType.of(context),
             ),
@@ -641,11 +604,22 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
               }
             },
           ),
-          _text(
-            line.detail,
-            AppMessage.quoteLineDetails.of(context),
-            12000,
-            lines: 3,
+          ExpansionTile(
+            key: ValueKey(_validationRevision),
+            tilePadding: EdgeInsets.zero,
+            title: Text(AppMessage.quoteLineDetails.of(context)),
+            enabled: _enabled,
+            initiallyExpanded:
+                line.detailsExpanded ?? line.detail.text.isNotEmpty,
+            onExpansionChanged: (expanded) => line.detailsExpanded = expanded,
+            children: [
+              _text(
+                line.detail,
+                AppMessage.quoteLineDetails.of(context),
+                12000,
+                lines: 3,
+              ),
+            ],
           ),
         ],
       ),
@@ -659,27 +633,42 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
       );
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceSubtotal.of(context),
-                  'amount': '$_currency ${money(value.subtotal, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.subtotal,
+                    _digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceTax.of(context),
-                  'amount': '$_currency ${money(value.tax, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.tax,
+                    _digits,
+                  ),
                 }),
               ),
               const SizedBox(height: 8),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.quoteEstimatedTotalLabel.of(context),
-                  'amount': '$_currency ${money(value.total, _digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    _currency,
+                    value.total,
+                    _digits,
+                  ),
                 }),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
@@ -692,6 +681,119 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     }
   }
 
+  Widget _customerDetails(List<Customer> customers) => Column(
+    children: [
+      CreationCustomerField(
+        customerId: _customer,
+        customers: customers,
+        onChanged: !_enabled
+            ? null
+            : (value) => setState(() => _customer = value),
+      ),
+      DestinationRow(
+        icon: Icons.people_outline,
+        label: AppMessage.manageCustomers.of(context),
+        onTap: _enabled
+            ? () => Navigator.push<void>(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const CustomersScreen(),
+                ),
+              )
+            : null,
+      ),
+    ],
+  );
+
+  Widget _quoteDetails(List<ReportJob> jobs) => ExpansionTile(
+    key: ValueKey(_validationRevision),
+    tilePadding: EdgeInsets.zero,
+    leading: const Icon(Icons.tune),
+    title: Text(AppMessage.quoteDraftDetails.of(context)),
+    enabled: _enabled,
+    initiallyExpanded:
+        _detailsExpanded ??
+        (_job != null ||
+            widget.editor.initialJobId != null ||
+            _until.text.isNotEmpty ||
+            _terms.text.isNotEmpty ||
+            _notes.text.isNotEmpty),
+    onExpansionChanged: (expanded) => _detailsExpanded = expanded,
+    children: [
+      DropdownButtonFormField<String>(
+        key: ValueKey('job/$_job/$_reading'),
+        initialValue: _job,
+        isExpanded: true,
+        itemHeight: null,
+        decoration: InputDecoration(
+          labelText: AppMessage.optionalLinkedJob.of(context),
+        ),
+        items: [
+          DropdownMenuItem<String>(
+            value: null,
+            child: Text(AppMessage.noLinkedJob.of(context)),
+          ),
+          if (_job != null && !jobs.any((job) => job.id == _job))
+            DropdownMenuItem(
+              value: _job,
+              child: Text(AppMessage.quoteDeletedJobUnlink.of(context)),
+            ),
+          for (final job in jobs)
+            DropdownMenuItem(
+              value: job.id,
+              child: Text(
+                '${job.name}${job.archived ? ' · ${AppMessage.archived.of(context)}' : ''}',
+              ),
+            ),
+        ],
+        onChanged: !_enabled ? null : _linkJob,
+      ),
+      Text(AppMessage.quoteLinkJobPriceGuidance.of(context)),
+      const SizedBox(height: 16),
+      DropdownButtonFormField<String>(
+        key: ValueKey('currency/$_currency'),
+        initialValue: _currency,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: AppMessage.quoteCurrency.of(context),
+        ),
+        items: _currencies.keys
+            .map(
+              (currency) =>
+                  DropdownMenuItem(value: currency, child: Text(currency)),
+            )
+            .toList(),
+        onChanged: !_enabled
+            ? null
+            : (value) {
+                if (value != null) {
+                  final digits = _currencies[value]!;
+                  setState(() => _changeCurrency(value, digits));
+                }
+              },
+      ),
+      const SizedBox(height: 16),
+      _text(
+        _until,
+        AppMessage.quoteValidUntilOptional.of(context),
+        10,
+        validator: _date,
+      ),
+      _text(
+        _terms,
+        AppMessage.quotePrintedTermsOptional.of(context),
+        20000,
+        lines: 4,
+      ),
+      _text(
+        _notes,
+        AppMessage.quotePrintedNotesOptional.of(context),
+        20000,
+        lines: 4,
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final customers =
@@ -701,23 +803,25 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
     return PopScope(
       canPop: !_pending,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(AppMessage.quoteDraft.of(context)),
-          actions: [
-            IconButton(
-              tooltip: AppMessage.quoteDetailRefresh.of(context),
-              onPressed: _enabled ? _refresh : null,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
+        appBar: widget.editor.creationDraft != null
+            ? null
+            : AppBar(
+                title: Text(AppMessage.quoteDraft.of(context)),
+                actions: [
+                  IconButton(
+                    tooltip: AppMessage.quoteDetailRefresh.of(context),
+                    onPressed: _enabled ? _refresh : null,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
         body: Form(
           key: _form,
           child: ListView(
             padding: EdgeInsets.fromLTRB(
-              24,
               16,
-              24,
+              16,
+              16,
               24 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
@@ -739,110 +843,14 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 ),
               _text(
                 _title,
-                AppMessage.quoteTitleLabel.of(context),
+                (widget.editor.creationDraft == null
+                        ? AppMessage.quoteTitleLabel
+                        : AppMessage.creationName)
+                    .of(context),
                 240,
                 validator: (value) => _bounded(value, 240, mandatory: true),
               ),
-              DropdownButtonFormField<String>(
-                key: ValueKey('customer/$_customer/$_reading'),
-                initialValue: _customer,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: AppMessage.optionalCustomer.of(context),
-                ),
-                items: [
-                  DropdownMenuItem<String>(
-                    value: null,
-                    child: Text(AppMessage.noCustomer.of(context)),
-                  ),
-                  if (_customer != null &&
-                      !customers.any((customer) => customer.id == _customer))
-                    DropdownMenuItem(
-                      value: _customer,
-                      child: Text(
-                        AppMessage.quoteCustomerUnavailable.of(context),
-                      ),
-                    ),
-                  for (final customer in customers.where(
-                    (customer) =>
-                        !customer.archived || customer.id == _customer,
-                  ))
-                    DropdownMenuItem(
-                      value: customer.id,
-                      child: Text(
-                        customer.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: !_enabled
-                    ? null
-                    : (value) => setState(() => _customer = value),
-              ),
-              TextButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const CustomersScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.people_outline),
-                label: Text(AppMessage.manageCustomers.of(context)),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey('job/$_job/$_reading'),
-                initialValue: _job,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: AppMessage.optionalLinkedJob.of(context),
-                ),
-                items: [
-                  DropdownMenuItem<String>(
-                    value: null,
-                    child: Text(AppMessage.noLinkedJob.of(context)),
-                  ),
-                  if (_job != null && !jobs.any((job) => job.id == _job))
-                    DropdownMenuItem(
-                      value: _job,
-                      child: Text(AppMessage.quoteDeletedJobUnlink.of(context)),
-                    ),
-                  for (final job in jobs)
-                    DropdownMenuItem(
-                      value: job.id,
-                      child: Text(
-                        '${job.name}${job.archived ? ' · ${AppMessage.archived.of(context)}' : ''}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: !_enabled ? null : _linkJob,
-              ),
-              Text(AppMessage.quoteLinkJobPriceGuidance.of(context)),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey('currency/$_currency'),
-                initialValue: _currency,
-                decoration: InputDecoration(
-                  labelText: AppMessage.quoteCurrency.of(context),
-                ),
-                items: _currencies.keys
-                    .map(
-                      (currency) => DropdownMenuItem(
-                        value: currency,
-                        child: Text(currency),
-                      ),
-                    )
-                    .toList(),
-                onChanged: !_enabled
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          final digits = _currencies[value]!;
-                          setState(() => _changeCurrency(value, digits));
-                        }
-                      },
-              ),
+              _customerDetails(customers),
               const SizedBox(height: 16),
               for (var index = 0; index < _lines.length; index++)
                 KeyedSubtree(
@@ -866,6 +874,8 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 label: Text(AppMessage.addLineFromTemplate.of(context)),
               ),
               const SizedBox(height: 20),
+              _totals(),
+              const SizedBox(height: 16),
               _text(
                 _tax,
                 AppMessage.quoteTaxPercentage.of(context),
@@ -874,34 +884,19 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                 validator: (value) =>
                     settingsTaxInputError(context, value ?? ''),
               ),
-              _totals(),
-              const SizedBox(height: 20),
-              _text(
-                _until,
-                AppMessage.quoteValidUntilOptional.of(context),
-                10,
-                validator: _date,
-              ),
-              _text(
-                _terms,
-                AppMessage.quotePrintedTermsOptional.of(context),
-                20000,
-                lines: 4,
-              ),
-              _text(
-                _notes,
-                AppMessage.quotePrintedNotesOptional.of(context),
-                20000,
-                lines: 4,
-              ),
+              _quoteDetails(jobs),
+              const SizedBox(height: 24),
               BusinessCommand(
                 key: ValueKey('save-quote/${widget.quoteId}'),
                 label: AppMessage.quoteSaveDraft.of(context),
                 enabled: _enabled,
-                onPendingChanged: (value) => setState(() => _pending = value),
+                onPendingChanged: (value) {
+                  setState(() => _pending = value);
+                  widget.editor.onPendingChanged?.call(value);
+                },
                 create: () {
-                  final valid = _form.currentState!.validate();
-                  if (!valid) {
+                  _showFieldErrors();
+                  if (!_form.currentState!.validate()) {
                     throw FormatException(
                       AppMessage.quoteReviewHighlightedFields.of(context),
                     );
@@ -913,7 +908,9 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
                       api = ref.read(quoteApiProvider);
                   return () => api.save(id, version, draft);
                 },
-                onCommitted: () => Navigator.pop(context, true),
+                onCommitted:
+                    widget.editor.onCreated ??
+                    () => Navigator.pop(context, true),
               ),
             ],
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -714,11 +714,12 @@ class _TaskAttachmentThumb extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       FutureBuilder<Uint8List?>(
         future: ref.read(businessApiProvider).taskAttachment(attachment.id),
-        builder: (context, snapshot) => InkWell(
-          key: ValueKey('task-attachment-${attachment.id}'),
-          onTap: snapshot.data == null ? null : onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
+        builder: (context, snapshot) {
+          final open = snapshot.hasData ? onTap : null;
+          final label = attachment.commentId == null
+              ? AppMessage.taskPhotoTaskAttachment.of(context)
+              : AppMessage.taskPhotoCommentAttachment.of(context);
+          return Container(
             width: 76,
             height: 76,
             clipBehavior: Clip.antiAlias,
@@ -729,16 +730,21 @@ class _TaskAttachmentThumb extends ConsumerWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (snapshot.hasData)
-                  Semantics(
-                    label: attachment.commentId == null
-                        ? AppMessage.taskPhotoTaskAttachment.of(context)
-                        : AppMessage.taskPhotoCommentAttachment.of(context),
-                    button: true,
-                    child: Image.memory(snapshot.data!, fit: BoxFit.cover),
-                  )
-                else
-                  const Center(child: Icon(Icons.image_outlined)),
+                Semantics(
+                  container: true,
+                  excludeSemantics: true,
+                  button: true,
+                  enabled: open != null,
+                  label: label,
+                  onTap: open,
+                  child: InkWell(
+                    key: ValueKey('task-attachment-${attachment.id}'),
+                    onTap: open,
+                    child: snapshot.hasData
+                        ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                        : const Center(child: Icon(Icons.image_outlined)),
+                  ),
+                ),
                 if (onRemove != null)
                   Positioned(
                     right: 0,
@@ -753,7 +759,7 @@ class _TaskAttachmentThumb extends ConsumerWidget {
                   ),
               ],
             ),
-          ),
-        ),
+          );
+        },
       );
 }

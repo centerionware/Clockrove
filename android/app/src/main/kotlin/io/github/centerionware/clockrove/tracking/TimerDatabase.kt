@@ -39,7 +39,10 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
     override fun onOpen(db: SQLiteDatabase) {
         // Repair stale or damaged revision heads before an export can copy an
         // inconsistent graph into a backup.
-        if (!db.isReadOnly) RevisionDataRepair.repair(db, now())
+        if (!db.isReadOnly) {
+            db.execSQL("DELETE FROM geofence_conflicts WHERE reason IN ('REGISTRATION_UNAVAILABLE','PROVIDER_UNAVAILABLE','RECOVERY_UNCERTAIN','LATE_OR_CONFLICTING_TRANSITION') AND (requires_history_review=0 OR reason='LATE_OR_CONFLICTING_TRANSITION') AND session_id IN (SELECT id FROM sessions WHERE end_ms IS NULL)")
+            RevisionDataRepair.repair(db, now())
+        }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

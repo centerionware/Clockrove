@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'job_screen.dart';
@@ -17,10 +18,12 @@ class QuoteScopeFormScreen extends ConsumerStatefulWidget {
     required this.initial,
     required this.groupKey,
     this.createNewJob = false,
+    this.onConverted,
   });
   final QuoteScopeData initial;
   final String groupKey;
   final bool createNewJob;
+  final void Function(String id, String name)? onConverted;
   @override
   ConsumerState<QuoteScopeFormScreen> createState() => _ScopeFormState();
 }
@@ -51,6 +54,15 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
       _data.bindings.where((binding) => binding.lineId == line).firstOrNull;
   QuoteScopeTask? _task(String? id) =>
       _data.tasks.where((task) => task.id == id).firstOrNull;
+  bool get _acceptOnApply =>
+      widget.onConverted != null &&
+      _data.issued.decision == null &&
+      !_data.historical;
+  AppMessage get _applyLabel => !_acceptOnApply
+      ? AppMessage.quoteScopeApplyReviewedPlan
+      : _targetId == null
+      ? AppMessage.quoteAcceptAndCreateJob
+      : AppMessage.quoteAcceptAndLinkJob;
   bool get _enabled => !_pending && !_reading;
   bool get _jobDiffers {
     final target = _data.target;
@@ -139,14 +151,18 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_nameLocalized) return;
-    _name.text = AppMessage.quoteScopeNewJobTitle.format(context, {
-      'title': _data.issued.draft.title,
-      'group':
-          (_group.kind == 'ITEM'
-                  ? AppMessage.quoteScopeTasksSuffix
-                  : AppMessage.quoteScopeHourlySuffix)
-              .of(context),
-    });
+    _name.text =
+        widget.onConverted != null &&
+            quoteScopeGroups(_data.issued.draft).length == 1
+        ? _data.issued.draft.title
+        : AppMessage.quoteScopeNewJobTitle.format(context, {
+            'title': _data.issued.draft.title,
+            'group':
+                (_group.kind == 'ITEM'
+                        ? AppMessage.quoteScopeTasksSuffix
+                        : AppMessage.quoteScopeHourlySuffix)
+                    .of(context),
+          });
     _nameLocalized = true;
   }
 
@@ -218,7 +234,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
         AppMessage.quoteScopeRefreshBeforeApply.of(context),
       );
     }
-    if (_data.issued.decision != 'ACCEPTED') {
+    if (_data.issued.decision != 'ACCEPTED' && !_acceptOnApply) {
       throw FormatException(
         AppMessage.quoteScopeAcceptanceRequired.of(context),
       );
@@ -313,6 +329,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
       items: items,
       note: _note.text.trim(),
       newJobName: _targetId == null ? _name.text.trim() : null,
+      acceptRevision: _acceptOnApply,
       historicalReviewed: _historical,
       jobDifferencesReviewed: _differences,
     );
@@ -328,7 +345,12 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(AppMessage.quoteScopeApplyReviewTitle.of(context)),
+          title: Text(
+            (_acceptOnApply
+                    ? _applyLabel
+                    : AppMessage.quoteScopeApplyReviewTitle)
+                .of(context),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -359,8 +381,12 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 if (_group.rate != null)
                   Text(
                     AppMessage.quoteScopeAgreedHourlyRate.format(context, {
-                      'rate':
-                          '${_data.issued.draft.currency} ${money(_group.rate, _data.issued.digits)}',
+                      'rate': localizedMoney(
+                        context,
+                        _data.issued.draft.currency,
+                        _group.rate,
+                        _data.issued.digits,
+                      ),
                     }),
                   ),
                 for (final item in draft.items)
@@ -427,12 +453,18 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
               title: Text(line.title),
               subtitle: Text(
                 AppMessage.quoteScopeLineValue.format(context, {
-                  'quantity': taskQuantity(line.quantity),
+                  'quantity': localizedDecimalValue(
+                    context,
+                    taskQuantity(line.quantity),
+                  ),
                   'unit': line.kind == 'HOURS'
                       ? AppMessage.estimatedHours.of(context)
                       : AppMessage.quoteUnitsUnit.of(context),
                   'currency': _data.issued.draft.currency,
-                  'price': money(line.unitPrice, _data.issued.digits),
+                  'price': localizedDecimalValue(
+                    context,
+                    money(line.unitPrice, _data.issued.digits),
+                  ),
                   'suffix': line.kind == 'HOURS'
                       ? AppMessage.quotePerHourSuffix.of(context)
                       : ' ${AppMessage.quoteScopeEachSuffix.of(context)}',
@@ -547,8 +579,14 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                     'currency': _data.target!.currency,
                     'price': task.price == null
                         ? AppMessage.quoteInvoiceRateUnset.of(context)
-                        : money(task.price, _data.target!.digits),
-                    'quantity': taskQuantity(task.quantity),
+                        : localizedDecimalValue(
+                            context,
+                            money(task.price, _data.target!.digits),
+                          ),
+                    'quantity': localizedDecimalValue(
+                      context,
+                      taskQuantity(task.quantity),
+                    ),
                   }),
                 ),
               if (task != null)
@@ -706,11 +744,15 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                   Text(
                     AppMessage.quoteScopeCurrentHourlyRate.format(context, {
                       'currency': target.currency,
-                      'rate': money(target.rate, target.digits),
+                      'rate': localizedDecimalValue(
+                        context,
+                        money(target.rate, target.digits),
+                      ),
                     }),
                   ),
-                OutlinedButton.icon(
-                  onPressed: _pending
+                DestinationRow(
+                  icon: Icons.work_outline,
+                  onTap: _pending
                       ? null
                       : () => Navigator.push<void>(
                           context,
@@ -721,8 +763,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                             ),
                           ),
                         ),
-                  icon: const Icon(Icons.view_kanban_outlined),
-                  label: Text(AppMessage.quoteScopeOpenExistingJob.of(context)),
+                  label: AppMessage.quoteScopeOpenExistingJob.of(context),
                 ),
               ],
               if (_incompatible != null)
@@ -788,7 +829,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 key: ValueKey(
                   'scope/${_data.issued.id}/${_data.issued.revision}/${widget.groupKey}',
                 ),
-                label: AppMessage.quoteScopeApplyReviewedPlan.of(context),
+                label: _applyLabel.of(context),
                 enabled:
                     _enabled &&
                     !_readFailed &&
@@ -812,7 +853,17 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                       api = ref.read(quoteScopeApiProvider);
                   return () => api.apply(id, version, draft);
                 },
-                onCommitted: () => Navigator.pop(context, true),
+                onCommitted: () {
+                  final converted = widget.onConverted;
+                  if (converted == null) {
+                    Navigator.pop(context, true);
+                  } else {
+                    converted(
+                      _reviewed!.jobId,
+                      _reviewed!.newJobName ?? _data.target!.name,
+                    );
+                  }
+                },
               ),
             ],
           ),

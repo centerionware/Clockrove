@@ -19,6 +19,9 @@ class FixtureAutomationApi extends AutomationApi {
   int settingsVisits = 0;
   int monitoringRetries = 0;
   String? monitoringHealth;
+  String? backgroundLabel = 'Allow all the time';
+  bool backgroundNeedsSettings = true;
+  bool backgroundRequiresSeparateGrant = true;
   bool retryUnavailable = false;
   @override
   Future<void> retryMonitoring() async {
@@ -56,7 +59,9 @@ class FixtureAutomationApi extends AutomationApi {
     sites: List.unmodifiable(sites),
     precise: precise,
     background: background,
-    backgroundLabel: 'Allow all the time',
+    backgroundLabel: backgroundLabel,
+    backgroundNeedsSettings: backgroundNeedsSettings,
+    backgroundRequiresSeparateGrant: backgroundRequiresSeparateGrant,
     health: monitoringHealth ?? (settings.enabled ? 'READY' : 'IDLE'),
     armed: true,
     suppressed: false,
@@ -121,6 +126,7 @@ class FixtureAutomationApi extends AutomationApi {
   Future<void> requestPrecise() async {
     preciseRequests++;
     precise = true;
+    if (!backgroundRequiresSeparateGrant) background = true;
   }
 
   @override

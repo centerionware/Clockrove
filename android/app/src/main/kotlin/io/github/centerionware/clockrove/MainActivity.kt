@@ -25,6 +25,9 @@ open class MainActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        if (javaClass == MainActivity::class.java) {
+            io.github.centerionware.clockrove.widget.TimerWidget.refreshAfterOpen(applicationContext)
+        }
         io.github.centerionware.clockrove.location.geofence.GeofenceRuntime.resume(applicationContext)
     }
     override fun onStop() { visible = false; automationApi?.foregroundStopped(); super.onStop() }

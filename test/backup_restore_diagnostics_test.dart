@@ -1,6 +1,8 @@
 import 'package:clockrove/backup/backup_crypto_v2.dart';
 import 'package:clockrove/backup/backup_file_api.dart';
 import 'package:clockrove/backup/backup_restore_importer.dart';
+import 'package:clockrove/backup/backup_restore_error_details.dart';
+import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,27 +48,54 @@ void main() {
     expect(backupRestoreFailureCode(Object()), 'unknown');
   });
 
-  test('native restore details are bounded to one readable line', () {
-    expect(
-      backupRestoreFailureDetail(
-        PlatformException(
-          code: 'INVALID_REVISION_GRAPH',
-          message: 'The backup revision history is invalid\n(data-head:invoice:one).',
-        ),
-      ),
-      'The backup revision history is invalid (data-head:invoice:one).',
-    );
-    expect(
-      backupRestoreFailureDetail(
-        PlatformException(code: 'INVALID_REVISION_GRAPH', message: '   '),
-      ),
-      isNull,
-    );
-    expect(
-      backupRestoreFailureDetail(const BackupRestoreReason('format')),
-      isNull,
-    );
+  test('Spanish restore explanations use stable native reason codes', () async {
+    final catalog = await AppLocalizations.loadCatalog('es');
+    for (final entry in {
+      'SCHEMA_UNSUPPORTED': AppMessage.restoreUnsupportedSchema,
+      'SNAPSHOT_LIMIT_EXCEEDED': AppMessage.restoreStageLimit,
+      'INVALID_REVISION_GRAPH': AppMessage.restoreInvalidHistory,
+      'UNKNOWN_NATIVE_REASON': AppMessage.restoreFailed,
+    }.entries) {
+      final failure = PlatformException(
+        code: entry.key,
+        message: 'Native prose',
+      );
+      final message = backupRestoreErrorMessage(failure);
+      expect(message, entry.value);
+      expect(catalog[message.name], isNotNull);
+      expect(catalog[message.name], isNot(message.english));
+      expect(backupRestoreFailureDetail(failure), isNull);
+    }
   });
+
+  test(
+    'restore details use structured identifiers and ignore native prose',
+    () {
+      expect(
+        backupRestoreFailureDetail(
+          PlatformException(
+            code: 'INVALID_REVISION_GRAPH',
+            message: 'Technical details',
+            details: {'diagnostic': 'data-head:invoice:one'},
+          ),
+        ),
+        'data-head:invoice:one',
+      );
+      expect(
+        backupRestoreFailureDetail(
+          PlatformException(
+            code: 'INVALID_REVISION_GRAPH',
+            message: 'English only',
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        backupRestoreFailureDetail(const BackupRestoreReason('format')),
+        isNull,
+      );
+    },
+  );
 
   test(
     'an unsupported envelope size is reported before any cryptography',

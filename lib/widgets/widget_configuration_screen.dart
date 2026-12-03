@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -168,6 +168,11 @@ class _WidgetConfigurationScreenState
                         setState(() => _saved = true);
                         _finish();
                       },
+                    ),
+                  if (!_saved)
+                    TextButton(
+                      onPressed: _pending ? null : () => SystemNavigator.pop(),
+                      child: Text(AppMessage.cancel.of(context)),
                     ),
                   if (_finishError != null) Text(_finishError!.of(context)),
                 ],

@@ -428,8 +428,7 @@ internal fun BackupImportStore.validateRevisionedDataCoverage(localDb: SQLiteDat
                 while (rows.moveToNext()) {
                     val row = JSONObject(rows.getString(0))
                     @Suppress("UNCHECKED_CAST")
-                    val values = jsonValue(row.getJSONObject("values")) as? Map<String, Any?>
-                        ?: invalidRevisionGraph("data-values:$table")
+                    val values = decodedObjectValues(row.getJSONObject("values"))
                     val entityId = revisionEntityIdForDataRow(table, values)
                         ?: invalidRevisionGraph("data-key:$table")
                     val revisionId = handle.database.rawQuery(
@@ -497,8 +496,7 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
                     val spec = handle.catalog[table]
                         ?: throw RevisionValidatorFailure("TABLE_NOT_ALLOWED", "The backup contains an unsupported table.")
                     val row = JSONObject(rows.getString(2))
-                    val values = jsonValue(row.getJSONObject("values")) as? Map<String, Any?>
-                        ?: invalidArchiveRow()
+                    val values = decodedObjectValues(row.getJSONObject("values"))
                     val blobs = stagedBlobs(handle, ordinal)
                     val columns = columnsByTable.getValue(table)
                     val normalizedValues = validatePortableValueTypes(table, spec, columns, values)

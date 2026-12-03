@@ -1,14 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'quote_api.dart';
 import 'quote_detail_screen.dart';
-import 'quote_editor.dart';
+import 'work_creation_screen.dart';
 
 class QuotesScreen extends ConsumerStatefulWidget {
-  const QuotesScreen({super.key});
+  const QuotesScreen({super.key, this.jobId, this.jobName});
+  final String? jobId, jobName;
   @override
   ConsumerState<QuotesScreen> createState() => _QuotesScreenState();
 }
@@ -36,7 +38,11 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
     try {
       final page = await ref
           .read(quoteApiProvider)
-          .page(before: reset ? null : _next, status: _status);
+          .page(
+            before: reset ? null : _next,
+            status: _status,
+            jobId: widget.jobId,
+          );
       if (!mounted) {
         return;
       }
@@ -71,14 +77,12 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
   }
 
   Future<void> _create() async {
-    final id = newBusinessId();
-    final saved = await Navigator.push<bool>(
+    final result = await openWorkCreation(
       context,
-      MaterialPageRoute<bool>(builder: (_) => QuoteEditor(quoteId: id)),
+      initial: WorkKind.quote,
+      linkedJobId: widget.jobId,
     );
-    if (mounted && saved == true) {
-      await _open(id);
-    }
+    if (mounted && result != null) await _load(reset: true);
   }
 
   @override
@@ -123,7 +127,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: _busy ? null : _create,
+      onPressed: _create,
       icon: const Icon(Icons.add),
       label: Text(AppMessage.quoteCreate.of(context)),
     ),
@@ -139,11 +143,11 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
                 : quoteStatusMessage(_status!).of(context),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          Text(AppMessage.quoteSeparationNotice.of(context)),
+          if (widget.jobName != null) Text(widget.jobName!),
           if (_today.isNotEmpty)
             Text(
               AppMessage.quoteStatusAsOf.format(context, {
-                'date': _today,
+                'date': businessCalendarDate(context, _today),
                 'timezone': _timezone,
               }),
             ),
@@ -167,22 +171,24 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
           for (final quote in _entries)
             Card(
               child: ListTile(
-                title: Text(
-                  quote.number ?? AppMessage.quoteUnissuedDraft.of(context),
-                ),
+                leading: const Icon(Icons.description_outlined),
+                title: Text(quote.title),
                 subtitle: Text(
                   [
-                    quote.title,
+                    quote.number ?? AppMessage.quoteUnissuedDraft.of(context),
                     if (quote.customer.isNotEmpty) quote.customer,
-                    '${quote.currency} ${quote.total}',
+                    localizedMoneyValue(context, quote.currency, quote.total),
                     quoteStatusMessage(quote.status).of(context),
                     if (quote.revision != null)
                       AppMessage.quoteLatestIssuedRevision.format(context, {
-                        'revision': quote.revision.toString(),
+                        'revision': localizedInteger(context, quote.revision!),
                       }),
                     if (quote.validUntil != null)
                       AppMessage.quoteValidUntil.format(context, {
-                        'date': quote.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          quote.validUntil!,
+                        ),
                       }),
                   ].join('\n'),
                 ),

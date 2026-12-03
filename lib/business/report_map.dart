@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -356,7 +356,10 @@ class _ReportMapState extends ConsumerState<ReportMap> {
                               width: 48,
                               height: 48,
                               child: IconButton(
-                                tooltip: '${point.name} · ${point.label}',
+                                tooltip: AppMessage.reportMapPointAction.format(
+                                  context,
+                                  {'job': point.name, 'time': point.label},
+                                ),
                                 onPressed: () => _select(point),
                                 icon: Icon(
                                   point.id == selected?.id

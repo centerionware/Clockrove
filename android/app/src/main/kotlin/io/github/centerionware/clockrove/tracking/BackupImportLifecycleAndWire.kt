@@ -181,17 +181,12 @@ internal fun BackupImportStore.cursorValue(cursor: Cursor, index: Int): Any? = w
         else -> throw LifecycleWireFailure("SCHEMA_UNSUPPORTED", "A portable field has an unsupported value.")
     }
 
+internal fun BackupImportStore.decodedObjectValues(value: JSONObject): Map<String, Any?> =
+    value.keys().asSequence().associateWith { key -> jsonValue(value.get(key)) }
+
 internal fun BackupImportStore.jsonValue(value: Any?): Any? = when {
         value == null || value === JSONObject.NULL -> null
-        value is JSONObject -> {
-            val result = LinkedHashMap<String, Any?>()
-            val keys = value.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                result[key] = jsonValue(value.get(key))
-            }
-            result
-        }
+        value is JSONObject -> decodedObjectValues(value)
         value is JSONArray -> (0 until value.length()).map { jsonValue(value.get(it)) }
         value is String || value is Number || value is Boolean -> value
         else -> throw LifecycleWireFailure("INVALID_ARCHIVE", "A staged import record is invalid.")

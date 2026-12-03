@@ -115,16 +115,15 @@ class DepartureAlarmControllerTest {
         assertEquals(session, repository.snapshot().running!!.id)
     }
 
-    @Test fun recoveryHoldsExpiryWithoutAnAlarmLoopAndManualStopStillWorks() {
-        val session = depart()
+    @Test fun recoveryReschedulesAndFinalizesTheVerifiedDeparture() {
+        depart()
         val old = deliveredIntent()
         now = 90000
         controller.recover()
+        assertTrue(alarms.scheduledAlarms.isNotEmpty())
+        assertEquals(TimerRepository.DepartureResult.FINALIZED, controller.deliver(old))
         assertTrue(alarms.scheduledAlarms.isEmpty())
-        assertEquals(TimerRepository.DepartureResult.NEEDS_REVIEW, controller.deliver(old))
-        assertTrue(alarms.scheduledAlarms.isEmpty())
-        assertEquals(session, repository.snapshot().running!!.id)
-        assertNull(command("manual-stop-after-recovery", TimerRepository.Action.STOP, 100000).conflict)
+        assertNull(repository.snapshot().running)
         controller.reconcile()
         assertNull(repository.pendingDeparture())
     }

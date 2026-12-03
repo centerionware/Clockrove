@@ -11,9 +11,10 @@ import 'package:clockrove/maps/map_provider_settings.dart';
 import 'package:clockrove/maps/work_location_map.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'support/localized_copy.dart';
 import 'support/map_preview.dart';
@@ -281,7 +282,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('USD 123.45'), findsWidgets);
+      expect(
+        find.text(
+          NumberFormat.currency(
+            locale: 'en',
+            symbol: 'USD',
+            decimalDigits: 2,
+          ).format(123.45),
+        ),
+        findsWidgets,
+      );
       await tester.scrollUntilVisible(
         find.text(englishCopy(AppMessage.reportExportPdf)),
         200,
@@ -356,7 +366,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final label = englishCopy(AppMessage.reportMapSamples, {'count': '1'});
+    final label = englishCopy(AppMessage.reportMapSamplesOne, {'count': '1'});
     await tester.scrollUntilVisible(
       find.text(label),
       200,
@@ -388,10 +398,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(englishCopy(AppMessage.reportExportCsv)),
+      find.text(englishCopy(AppMessage.exportTimesheet)),
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.tap(find.text(englishCopy(AppMessage.exportTimesheet)));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(englishCopy(AppMessage.reportExportCsv)));
     await tester.pumpAndSettle();
     expect(api.exported!.jobs, ['job']);

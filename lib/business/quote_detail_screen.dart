@@ -1,12 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'quote_history_tile.dart';
+
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
+import 'job_screen.dart';
+import '../navigation/destination_row.dart';
 import 'business_command.dart';
 import 'quote_api.dart';
 import 'quote_document_screen.dart';
+import 'quote_conversion_screen.dart';
 import 'quote_editor.dart';
 import 'quote_scope_screen.dart';
 import 'quote_invoice_screen.dart';
@@ -182,7 +188,10 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
           data.latest == null
               ? AppMessage.quoteIssueQuestion.of(context)
               : AppMessage.quoteIssueRevisionQuestion.format(context, {
-                  'revision': (data.latest!.revision + 1).toString(),
+                  'revision': localizedInteger(
+                    context,
+                    data.latest!.revision + 1,
+                  ),
                 }),
         ),
         content: SingleChildScrollView(
@@ -237,15 +246,24 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   child: Text(
                     AppMessage.quoteIssueLineSummary.format(context, {
                       'title': line.title,
-                      'quantity': taskQuantity(line.quantity),
+                      'quantity': localizedDecimalValue(
+                        context,
+                        taskQuantity(line.quantity),
+                      ),
                       'unit': line.kind == 'HOURS'
                           ? AppMessage.estimatedHours.of(context)
                           : AppMessage.quoteUnitsUnit.of(context),
                       'currency': draft.currency,
-                      'price': money(line.unitPrice, digits),
-                      'amount': money(
-                        taskAmount(line.unitPrice, line.quantity),
-                        digits,
+                      'price': localizedDecimalValue(
+                        context,
+                        money(line.unitPrice, digits),
+                      ),
+                      'amount': localizedDecimalValue(
+                        context,
+                        money(
+                          taskAmount(line.unitPrice, line.quantity),
+                          digits,
+                        ),
                       ),
                     }),
                   ),
@@ -253,20 +271,34 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceSubtotal.of(context),
-                  'amount':
-                      '${draft.currency} ${money(total.subtotal, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.subtotal,
+                    digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.invoiceTax.of(context),
-                  'amount': '${draft.currency} ${money(total.tax, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.tax,
+                    digits,
+                  ),
                 }),
               ),
               Text(
                 AppMessage.invoiceAmountLine.format(context, {
                   'label': AppMessage.quoteEstimatedTotalLabel.of(context),
-                  'amount': '${draft.currency} ${money(total.total, digits)}',
+                  'amount': localizedMoney(
+                    context,
+                    draft.currency,
+                    total.total,
+                    digits,
+                  ),
                 }),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -274,7 +306,10 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 draft.validUntil == null
                     ? AppMessage.quoteIssueNoExpiry.of(context)
                     : AppMessage.quoteIssueValidUntil.format(context, {
-                        'date': draft.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          draft.validUntil!,
+                        ),
                       }),
               ),
               if (draft.terms.isNotEmpty)
@@ -338,7 +373,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
         title: Text(
           AppMessage.quoteDecisionReviewQuestion.format(context, {
             'decision': quoteStatusMessage(review.decision).of(context),
-            'revision': review.revision.toString(),
+            'revision': localizedInteger(context, review.revision),
           }),
         ),
         content: SingleChildScrollView(
@@ -347,12 +382,21 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('${revision.number} · ${revision.draft.title}'),
-              Text('${revision.draft.currency} ${revision.total}'),
+              Text(
+                localizedMoneyValue(
+                  context,
+                  revision.draft.currency,
+                  revision.total,
+                ),
+              ),
               Text(
                 revision.draft.validUntil == null
                     ? AppMessage.quoteDecisionNoExpiry.of(context)
                     : AppMessage.quoteDecisionValidity.format(context, {
-                        'date': revision.draft.validUntil!,
+                        'date': businessCalendarDate(
+                          context,
+                          revision.draft.validUntil!,
+                        ),
                       }),
               ),
               if (review.note.isNotEmpty)
@@ -393,7 +437,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
       builder: (context) => AlertDialog(
         title: Text(
           AppMessage.quoteRevisionTitle.format(context, {
-            'revision': revision.toString(),
+            'revision': localizedInteger(context, revision),
           }),
         ),
         content: FutureBuilder<QuoteRevision?>(
@@ -418,7 +462,13 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${value.number} · ${value.draft.title}'),
-                  Text('${value.draft.currency} ${value.total}'),
+                  Text(
+                    localizedMoneyValue(
+                      context,
+                      value.draft.currency,
+                      value.total,
+                    ),
+                  ),
                   Text(
                     value.decision == null
                         ? AppMessage.quoteNoDecisionRecorded.of(context)
@@ -475,6 +525,12 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
     final data = widget.data,
         latest = widget.data.latest,
         draft = widget.data.draft;
+    final linkedJobId = draft != null ? draft.jobId : latest?.draft.jobId;
+    final allPlanned =
+        latest != null &&
+        latest.draft.lines.every(
+          (line) => data.linkedJobs.containsKey(line.id),
+        );
     final expired =
         latest != null &&
         latest.decision == null &&
@@ -509,18 +565,41 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                 AppMessage.quoteDetailRefreshFailed.of(context),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
+            if (linkedJobId != null && data.jobName != null)
+              DestinationRow(
+                icon: Icons.work_outline,
+                label: AppMessage.quoteScopeJobLabel.format(context, {
+                  'job': data.jobName!,
+                }),
+                onTap: _pending
+                    ? null
+                    : () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => JobScreen(
+                            jobId: linkedJobId,
+                            jobName: data.jobName!,
+                          ),
+                        ),
+                      ),
+              ),
             if (latest != null) ...[
               Text(
                 latest.draft.title,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               Text(
-                '${AppMessage.quoteRelatedInvoiceRevision.format(context, {'revision': latest.revision.toString()})} · ${quoteStatusMessage(latest.decision ?? (expired ? 'EXPIRED' : 'ISSUED')).of(context)}',
+                AppMessage.quoteRevisionStatus.format(context, {
+                  'revision': localizedInteger(context, latest.revision),
+                  'status': quoteStatusMessage(
+                    latest.decision ?? (expired ? 'EXPIRED' : 'ISSUED'),
+                  ).of(context),
+                }),
               ),
               if (data.today.isNotEmpty)
                 Text(
                   AppMessage.quoteStatusAsOf.format(context, {
-                    'date': data.today,
+                    'date': businessCalendarDate(context, data.today),
                     'timezone': data.timezone,
                   }),
                 ),
@@ -536,16 +615,34 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        '${latest.draft.currency} ${latest.total}',
+                        localizedMoneyValue(
+                          context,
+                          latest.draft.currency,
+                          latest.total,
+                        ),
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      Text(
-                        '${AppMessage.invoiceSubtotal.of(context)} ${latest.subtotal} · ${AppMessage.invoiceTax.of(context)} ${latest.tax}',
-                      ),
+                      for (final (label, value) in [
+                        (AppMessage.invoiceSubtotal, latest.subtotal),
+                        (AppMessage.invoiceTax, latest.tax),
+                      ])
+                        Text(
+                          AppMessage.invoiceAmountLine.format(context, {
+                            'label': label.of(context),
+                            'amount': localizedMoneyValue(
+                              context,
+                              latest.draft.currency,
+                              value,
+                            ),
+                          }),
+                        ),
                       if (latest.draft.validUntil != null)
                         Text(
                           AppMessage.quoteValidUntilCalendar.format(context, {
-                            'date': latest.draft.validUntil!,
+                            'date': businessCalendarDate(
+                              context,
+                              latest.draft.validUntil!,
+                            ),
                           }),
                         ),
                       Text(AppMessage.quoteEstimateNoPayment.of(context)),
@@ -553,33 +650,62 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                   ),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: _pending ? null : () => _document(latest),
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(AppMessage.quoteOpenIssuedQuote.of(context)),
-              ),
-              if (latest.decision == 'ACCEPTED')
-                OutlinedButton.icon(
-                  onPressed: _eligible ? () => _scope(latest) : null,
-                  icon: const Icon(Icons.playlist_add_check),
-                  label: Text(AppMessage.reviewAcceptedScope.of(context)),
+              if (latest.decision != 'ACCEPTED')
+                FilledButton.icon(
+                  onPressed: _pending ? null : () => _document(latest),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(AppMessage.quoteOpenIssuedQuote.of(context)),
                 ),
-              if (latest.decision == 'ACCEPTED')
+              if (latest.decision == null || latest.decision == 'ACCEPTED')
                 FilledButton.tonalIcon(
-                  onPressed: _eligible
-                      ? () => _scope(latest, createNewJob: true)
-                      : null,
-                  icon: const Icon(Icons.add_business_outlined),
-                  label: Text(AppMessage.quoteCreateJob.of(context)),
+                  onPressed: !_eligible
+                      ? null
+                      : () async {
+                          await Navigator.push<void>(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => QuoteConversionScreen(
+                                quoteId: widget.id,
+                                revision: latest.revision,
+                              ),
+                            ),
+                          );
+                          if (mounted) _refresh();
+                        },
+                  icon: const Icon(Icons.work_outline),
+                  label: Text(
+                    (latest.decision == 'ACCEPTED'
+                            ? (allPlanned
+                                  ? (data.linkedJobs.values.toSet().length == 1
+                                        ? AppMessage.quoteScopeOpenExistingJob
+                                        : AppMessage.quoteInvoiceChooseJob)
+                                  : AppMessage.quoteCreateJob)
+                            : latest.draft.jobId == null
+                            ? AppMessage.quoteAcceptAndCreateJob
+                            : AppMessage.quoteAcceptAndLinkJob)
+                        .of(context),
+                  ),
                 ),
-              if (latest.decision == 'ACCEPTED')
-                OutlinedButton.icon(
-                  onPressed: _eligible ? () => _invoiceQuote(latest) : null,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: Text(AppMessage.invoiceActualWork.of(context)),
+              if (latest.decision == 'ACCEPTED') ...[
+                DestinationRow(
+                  icon: Icons.picture_as_pdf_outlined,
+                  label: AppMessage.quoteOpenIssuedQuote.of(context),
+                  onTap: _pending ? null : () => _document(latest),
                 ),
-              OutlinedButton(
-                onPressed: _pending
+                DestinationRow(
+                  icon: Icons.playlist_add_check,
+                  label: AppMessage.reviewAcceptedScope.of(context),
+                  onTap: _eligible ? () => _scope(latest) : null,
+                ),
+                DestinationRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: AppMessage.invoiceActualWork.of(context),
+                  onTap: _eligible ? () => _invoiceQuote(latest) : null,
+                ),
+              ],
+              DestinationRow(
+                icon: Icons.receipt_long,
+                onTap: _pending
                     ? null
                     : () => Navigator.push<void>(
                         context,
@@ -588,7 +714,7 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                               QuoteRelatedInvoicesScreen(quoteId: widget.id),
                         ),
                       ),
-                child: Text(AppMessage.quoteRelatedInvoices.of(context)),
+                label: AppMessage.quoteRelatedInvoices.of(context),
               ),
             ],
             const SizedBox(height: 16),
@@ -823,27 +949,8 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                       if (snapshot.connectionState == ConnectionState.waiting)
                         const LinearProgressIndicator(),
                       for (final entry in entries)
-                        ListTile(
-                          title: Text(
-                            AppMessage.quoteRevisionTitle.format(context, {
-                              'revision': entry.revision.toString(),
-                            }),
-                          ),
-                          subtitle: Text(
-                            AppMessage.quoteHistoryEntry.format(context, {
-                              'decision': entry.decision == null
-                                  ? AppMessage.quoteNoDecisionRecorded.of(
-                                      context,
-                                    )
-                                  : quoteStatusMessage(entry.decision!)
-                                        .of(context),
-                              'timestamp': DateTime.fromMillisecondsSinceEpoch(
-                                entry.created,
-                                isUtc: true,
-                              ).toIso8601String(),
-                            }),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
+                        QuoteHistoryTile(
+                          entry: entry,
                           onTap: _pending
                               ? null
                               : () => _historical(entry.revision),

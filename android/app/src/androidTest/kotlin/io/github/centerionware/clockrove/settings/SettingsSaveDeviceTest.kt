@@ -1,5 +1,6 @@
 package io.github.centerionware.clockrove.settings
 
+import io.github.centerionware.compatibility.checkedForTest
 import android.content.Intent
 import android.graphics.Rect
 import android.os.SystemClock
@@ -159,7 +160,7 @@ class SettingsSaveDeviceTest {
             if (currentChecked != checked) click(label)
             return
         }
-        if (current.isChecked != checked) {
+        if (current.checkedForTest != checked) {
             assertTrue("Could not change $label", current.performAction(AccessibilityNodeInfo.ACTION_CLICK))
         }
         if (waitForSwitchState(label, checked, 5000)) return
@@ -168,12 +169,12 @@ class SettingsSaveDeviceTest {
         // ACTION_CLICK without dispatching the SwitchListTile tap. Exercise the
         // same visible control through a touchscreen event before failing.
         val stillCurrent = waitFor(label, checkable = true)
-        if (stillCurrent.isChecked != checked) {
+        if (stillCurrent.checkedForTest != checked) {
             tapControl(Rect().also(stillCurrent::getBoundsInScreen), label)
         }
         if (!waitForSwitchState(label, checked, 5000)) {
             dumpAccessibility("switch-state")
-            assertEquals("$label did not change after touch input", checked, find(label, checkable = true)?.isChecked)
+            assertEquals("$label did not change after touch input", checked, find(label, checkable = true)?.checkedForTest)
         }
     }
     private fun tapControl(bounds: Rect, label: String) {
@@ -195,10 +196,15 @@ class SettingsSaveDeviceTest {
         val deadline = SystemClock.uptimeMillis() + timeoutMillis
         while (SystemClock.uptimeMillis() < deadline) {
             automation.waitForIdle(100, 1000)
-            if (find(label, checkable = true)?.isChecked == checked) return true
+            if (find(label, checkable = true)?.checkedForTest == checked) return true
             SystemClock.sleep(100)
         }
         return false
+    }
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") != null) click("Navigation")
+        click(label)
     }
     private fun click(label: String) {
         var node: AccessibilityNodeInfo? = waitFor(label)
@@ -398,8 +404,8 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers")
-            click("Settings")
+            openTab("More")
+            click("Settings"); click("Business and invoices")
             waitFor("Billing defaults")
             enterText("Default tax (%)", savedTaxPercent)
             reveal("Save settings")
@@ -409,8 +415,7 @@ class SettingsSaveDeviceTest {
             val committed = repository.businessSnapshot()
             assertTrue("Changed settings were never committed by the actual app", committed.version > before.version)
             assertEquals("The edited tax default was not persisted", savedTaxUnits, committed.settings.defaultTaxUnits)
-            waitFor("App settings and customers")
-            click("App settings and customers"); click("Settings")
+            waitFor("Backup and restore"); click("Business and invoices")
             waitFor("Billing defaults")
             assertEquals("The edited setting did not survive reopening Settings", savedTaxUnits, repository.businessSnapshot().settings.defaultTaxUnits)
             capture("main-settings-save-reopened")
@@ -438,8 +443,8 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers")
-            click("Settings")
+            openTab("More")
+            click("Settings"); click("Business and invoices")
             waitFor("Billing defaults")
             reveal("Preview invoice")
             click("Preview invoice")
@@ -484,7 +489,7 @@ class SettingsSaveDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            click("App settings and customers"); click("Settings")
+            openTab("More"); click("Settings"); click("Maps and location")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",
@@ -498,7 +503,7 @@ class SettingsSaveDeviceTest {
             while (repository.businessSnapshot().settings.defaultLocationRecording && SystemClock.uptimeMillis() < disabledDeadline) SystemClock.sleep(100)
             assertFalse("Global location recording did not save as off", repository.businessSnapshot().settings.defaultLocationRecording)
 
-            waitFor("App settings and customers"); click("App settings and customers"); click("Settings")
+            waitFor("Backup and restore"); click("Maps and location")
             reveal("Record work locations")
             setSwitch(
                 "Record work locations",

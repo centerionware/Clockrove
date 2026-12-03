@@ -265,7 +265,7 @@ class InvoiceCopiesPdfTest {
                 assertArrayEquals(arrayOf("customer@example.test"), email.getStringArrayExtra(android.content.Intent.EXTRA_EMAIL))
                 assertArrayEquals(arrayOf("accounts@example.test"), email.getStringArrayExtra(android.content.Intent.EXTRA_CC))
                 val uri = InvoiceDocuments.uri(app, partial)
-                assertEquals(uri, email.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM))
+                assertEquals(uri, androidx.core.content.IntentCompat.getParcelableExtra(email, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java))
                 app.contentResolver.openInputStream(uri)!!.use { assertArrayEquals(partial.pdf, it.readBytes()) }
                 pay(id, "$token-final", BigInteger.valueOf(7750))
                 val paid = render(id, "receipt-$token-final", "clockrove-receipt-paid-$token",

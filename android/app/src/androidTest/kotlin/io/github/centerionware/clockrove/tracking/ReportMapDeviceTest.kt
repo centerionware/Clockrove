@@ -46,6 +46,21 @@ class ReportMapDeviceTest {
         return automation.rootInActiveWindow?.let(::visit)
     }
 
+    private fun findClickable(label: String): AccessibilityNodeInfo? {
+        fun matches(value: CharSequence?) = value?.toString()?.lineSequence()
+            ?.any { it.trim() == label } == true
+
+        fun visit(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            if (!node.refresh()) return null
+            for (index in 0 until node.childCount) {
+                node.getChild(index)?.let { visit(it)?.let { found -> return found } }
+            }
+            return if (node.isVisibleToUser && node.isClickable &&
+                (matches(node.text) || matches(node.contentDescription))) node else null
+        }
+        return automation.rootInActiveWindow?.let(::visit)
+    }
+
     private fun waitFor(label: String, timeoutMillis: Long = 30000): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + timeoutMillis
         while (SystemClock.uptimeMillis() < deadline) {
@@ -56,8 +71,29 @@ class ReportMapDeviceTest {
         throw AssertionError("Actual Android app never exposed '$label'")
     }
 
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") == null) {
+            click(label)
+            return
+        }
+        click("Navigation")
+        // The overflow destinations open in a modal sheet. The timer screen also
+        // shows a "Jobs" section heading, so wait for a label that only the sheet
+        // contains before selecting the destination.
+        waitFor("Quotes", 5_000)
+        click(label)
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        while (SystemClock.uptimeMillis() < deadline && find("Quotes") != null) {
+            SystemClock.sleep(100)
+        }
+        automation.waitForIdle(250, 5_000)
+    }
     private fun click(label: String) {
-        val target = waitFor(label)
+        // Prefer the actual clickable destination. Modal sheets keep the screen
+        // behind them in the accessibility tree, where a section heading can
+        // share the destination's label without being the control to activate.
+        val target = findClickable(label) ?: waitFor(label)
         var node: AccessibilityNodeInfo? = target
         while (node != null) {
             if ((node.isClickable || node.isCheckable) && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
@@ -274,7 +310,8 @@ class ReportMapDeviceTest {
         try {
             seedGpsHistory()
             app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-            waitFor("App settings and customers")
+            waitFor("Clockrove")
+            openTab("Jobs")
             click("Synthetic GPS map journey")
             waitFor("Work report")
             click("Work report")

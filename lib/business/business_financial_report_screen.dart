@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -441,7 +441,7 @@ class _BusinessFinancialReportScreenState
 
   Widget _summary(BusinessReportSummary value) {
     String amount(String minor) =>
-        '${value.currency} ${money(minor, value.digits)}';
+        localizedMoney(context, value.currency, minor, value.digits);
     Widget row(String label, String minor) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -543,10 +543,14 @@ class _BusinessFinancialReportScreenState
                 ? row.legacyTotalMinor == null
                       ? AppMessage.reportAmountUnavailable.of(context)
                       : AppMessage.businessLegacyTotal.format(context, {
-                          'amount':
-                              '${row.currency} ${money(row.legacyTotalMinor, row.digits)}',
+                          'amount': localizedMoney(
+                            context,
+                            row.currency,
+                            row.legacyTotalMinor,
+                            row.digits,
+                          ),
                         })
-                : '${AppMessage.businessSalesAmount.format(context, {'amount': '${row.currency} ${money(row.salesMinor, row.digits)}'})}\n${AppMessage.businessTaxAmount.format(context, {'amount': row.taxMinor == null ? AppMessage.reportAmountUnavailable.of(context) : money(row.taxMinor, row.digits)})}',
+                : '${AppMessage.businessSalesAmount.format(context, {'amount': localizedMoney(context, row.currency, row.salesMinor, row.digits)})}\n${AppMessage.businessTaxAmount.format(context, {'amount': row.taxMinor == null ? AppMessage.reportAmountUnavailable.of(context) : localizedMoney(context, row.currency, row.taxMinor, row.digits)})}',
             textAlign: TextAlign.end,
           ),
           onTap: () => Navigator.push<void>(
@@ -594,7 +598,12 @@ class _BusinessFinancialReportScreenState
           ),
           trailing: Text(
             AppMessage.businessCashAmount.format(context, {
-              'amount': '${row.currency} ${money(row.cashMinor, row.digits)}',
+              'amount': localizedMoney(
+                context,
+                row.currency,
+                row.cashMinor,
+                row.digits,
+              ),
             }),
             textAlign: TextAlign.end,
           ),
@@ -631,7 +640,7 @@ class _BusinessFinancialReportScreenState
             '${actualCostCategoryLabel(context, row.category)} · ${row.occurredLabel}${row.job.isEmpty ? '' : '\n${row.job}'}${row.reference.isEmpty ? '' : '\n${AppMessage.businessCashReference.format(context, {'reference': row.reference})}'}${row.note.isEmpty ? '' : '\n${row.note}'}',
           ),
           trailing: Text(
-            '${row.currency} ${money(row.amountMinor, row.digits)}',
+            localizedMoney(context, row.currency, row.amountMinor, row.digits),
             textAlign: TextAlign.end,
           ),
         ),

@@ -1,0 +1,7 @@
+creationJob: "Chantier"
+creationQuote: "Devis"
+creationName: "Nom"
+creationHelp: "Enregistrez le travail ou préparez un devis pour un client."
+quoteAcceptAndCreateJob: "Accepter et créer le chantier"
+quoteAcceptAndLinkJob: "Accepter et associer au chantier"
+quoteAcceptedContinue: "Devis accepté. Poursuivez la configuration du chantier."

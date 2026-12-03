@@ -19,5 +19,5 @@
     <ImageButton android:id="@+id/widget_action" android:layout_width="48dp"
         android:layout_height="48dp" android:minWidth="48dp" android:minHeight="48dp"
         android:padding="12dp" android:background="@android:color/transparent"
-        android:scaleType="centerInside" android:importantForAccessibility="yes" />
+        android:contentDescription="@string/widget_open" android:scaleType="centerInside" android:importantForAccessibility="yes" />
 </LinearLayout>

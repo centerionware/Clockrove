@@ -2,9 +2,10 @@ import 'package:clockrove/business/business_financial_report_screen.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 class _Timer extends TimerApi {
   @override
@@ -98,7 +99,16 @@ void main() {
 
     expect(find.text('Business report'), findsOneWidget);
     expect(find.text('Invoiced sales · tax exclusive'), findsOneWidget);
-    expect(find.text('USD 150.00'), findsOneWidget);
+    expect(
+      find.text(
+        NumberFormat.currency(
+          locale: 'en',
+          symbol: 'USD',
+          decimalDigits: 2,
+        ).format(150.00),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('All customers'));
     await tester.pumpAndSettle();

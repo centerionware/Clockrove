@@ -51,9 +51,12 @@ class BackupPickerDeviceTest {
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-        click("App settings and customers")
+        waitFor("main navigation") { findLabel("Navigation") ?: findLabel("More") }
+        if (findLabel("Navigation") != null) click("Navigation")
+        click("More")
         click("Settings")
         waitFor("Settings backup section") { findLabel("Backup and restore") }
+        click("Backup and restore")
         click("Restore backup")
         openPicker()
         pressBack()
@@ -63,17 +66,16 @@ class BackupPickerDeviceTest {
         openPicker()
         if (findDocumentTitle(FIXTURE) == null) openSharedFixtureDirectory()
         openDocumentRow(FIXTURE, "backup document staged") {
-            findLabel("Backup selected", prefix = true)
+            findLabel("Choose a different backup")
         }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
 
-        // The fixture is a plaintext archive: preview detects it without a
-        // password, which also avoids requiring an IME on headless images.
+        // API 24 uses the password-encrypted fixture from the historical app.
+        // API 35 covers the current plaintext archive branch.
+        if (Build.VERSION.SDK_INT == 24) enterHistoricalFixturePassword()
         click("Preview backup", scroll = true)
-        val apply = waitFor("plaintext restore preview") {
-            findLabel("Backup ready to review", prefix = true)
-        }
-        assertTrue(apply.isVisibleToUser)
+        // This action appears only after either preview path has returned a restore handle.
+        waitFor("restore preview") { findLabel("Choose another backup") }
         assertEquals(listOf(existingJob), repository.snapshot().jobs.map { it.id })
         // Independent installs create different revision roots for app settings.
         click("Keep the version on this device", scroll = true)
@@ -98,6 +100,49 @@ class BackupPickerDeviceTest {
         assertEquals(150.0, imported.sites.single().radiusMeters, 0.0)
         assertTrue("Imported automation should start disabled", !imported.settings.enabled)
         assertTrue("Imported site must not be registered", repository.sitesToRegister().isEmpty())
+    }
+
+    private fun enterHistoricalFixturePassword() {
+        val password = waitFor("editable backup password") {
+            findNode { it.isVisibleToUser && it.isEnabled && it.isEditable && it.isPassword }
+        }
+        // The picker's IME can still be closing while the restore screen is
+        // visible, so a keyboard check before this point is not proof that the
+        // password field has focus. Use the text field's semantic click, then
+        // a finger touch, and wait for the field or the IME that the field
+        // opened.
+        if (!password.isFocused) {
+            if (!performAccessibilityClick(password) ||
+                !waitForPasswordFocus(2_000)) {
+                touchNode(password)
+            }
+        }
+        waitFor("focused backup password") {
+            findNode { it.isEditable && it.isPassword && (it.isFocused || keyboardVisible()) }
+        }
+        // API 24 Flutter acknowledges ACTION_SET_TEXT without updating the
+        // password controller. Type through the focused input connection and
+        // verify that the editor actually received the text.
+        instrumentation.sendStringSync("ClockroveCIFixtureOnly")
+        waitFor("entered backup password") {
+            findNode { it.isEditable && it.isPassword && !it.text.isNullOrEmpty() }
+        }
+        if (keyboardVisible()) pressBack()
+    }
+
+    private fun waitForPasswordFocus(milliseconds: Long): Boolean {
+        val deadline = SystemClock.uptimeMillis() + milliseconds
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (findNode { it.isEditable && it.isPassword && it.isFocused } != null) {
+                return true
+            }
+            SystemClock.sleep(100)
+        }
+        return false
+    }
+
+    private fun keyboardVisible() = automation.windows.any {
+        it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
     }
 
     @After fun removePublishedFixture() {
@@ -305,8 +350,10 @@ class BackupPickerDeviceTest {
         root: AccessibilityNodeInfo? = automation.rootInActiveWindow,
     ): AccessibilityNodeInfo? = findNode(root) { node ->
         node.isVisibleToUser && listOf(node.text, node.contentDescription).any { value ->
-            val text = value?.lineSequence()?.firstOrNull()?.trim()
-            text.equals(label, ignoreCase = ignoreCase) || (prefix && text?.startsWith(label) == true)
+            value?.lineSequence()?.any { line ->
+                val text = line.trim()
+                text.equals(label, ignoreCase = ignoreCase) || (prefix && text.startsWith(label, ignoreCase))
+            } == true
         }
     }
 
@@ -377,7 +424,31 @@ class BackupPickerDeviceTest {
     private fun failWithScreenshot(message: String): Nothing {
         val activePackage = automation.rootInActiveWindow?.packageName
         try {
-            val capture = File(instrumentation.targetContext.getExternalFilesDir(null), "backup-picker-failure.png")
+            val files = requireNotNull(instrumentation.targetContext.getExternalFilesDir(null))
+            val dump = StringBuilder()
+            fun describe(node: AccessibilityNodeInfo, depth: Int) {
+                if (dump.length > 200_000 || depth > 40) return
+                dump.append(" ".repeat(depth))
+                    .append(node.className).append(" id=").append(node.viewIdResourceName)
+                    .append(" text=").append(node.text)
+                    .append(" hint=")
+                    .append(if (Build.VERSION.SDK_INT >= 26) node.hintText else null)
+                    .append(" desc=").append(node.contentDescription)
+                    .append(" bounds=").append(Rect().also(node::getBoundsInScreen))
+                    .append(" editable=").append(node.isEditable)
+                    .append(" password=").append(node.isPassword)
+                    .append(" focused=").append(node.isFocused)
+                    .append(" clickable=").append(node.isClickable)
+                    .append(" enabled=").append(node.isEnabled)
+                    .append(" visible=").append(node.isVisibleToUser)
+                    .append('\n')
+                for (index in 0 until node.childCount) {
+                    node.getChild(index)?.let { describe(it, depth + 1) }
+                }
+            }
+            automation.rootInActiveWindow?.let { describe(it, 0) }
+            File(files, "backup-picker-accessibility.txt").writeText(dump.toString())
+            val capture = File(files, "backup-picker-failure.png")
             automation.takeScreenshot()?.let { bitmap ->
                 try {
                     capture.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

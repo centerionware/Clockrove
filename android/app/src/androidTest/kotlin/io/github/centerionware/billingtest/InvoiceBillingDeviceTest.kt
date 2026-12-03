@@ -1,5 +1,6 @@
 package io.github.centerionware.billingtest
 
+import io.github.centerionware.compatibility.checkedForTest
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
@@ -106,8 +107,21 @@ class InvoiceBillingDeviceTest {
     }
     private fun waitForSwitch(label: String, checked: Boolean) {
         until("$label did not become ${if (checked) "enabled" else "disabled"}") {
-            find(label, checkable = true)?.isChecked == checked
+            find(label, checkable = true)?.checkedForTest == checked
         }
+    }
+    private fun openTab(label: String) {
+        waitFor("Clockrove")
+        if (find("Navigation") == null) {
+            click(label)
+            return
+        }
+        click("Navigation")
+        // Activate the row itself while the compact navigation sheet animates.
+        // Screen coordinates can still refer to its previous frame on API 24.
+        val row = waitFor(label)
+        if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) click(label)
+        if (label == "Jobs") waitFor(jobName)
     }
     private fun click(label: String) {
         // A semantic ACTION_CLICK can report success without delivering
@@ -365,7 +379,7 @@ class InvoiceBillingDeviceTest {
                 android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        waitFor("App settings and customers")
+        waitFor("Clockrove")
     }
     private fun sequence() = inspect { db -> db.rawQuery("SELECT next_invoice_number FROM app_settings", null).use { it.moveToFirst(); it.getLong(0) } }
     @Test fun realLegacyReviewQuantityTaxBillingExclusionAndRetainedPdfJourney() {
@@ -403,21 +417,21 @@ class InvoiceBillingDeviceTest {
         assertTrue(repository.legacyInvoiceContext("legacy-invoice").context.legacy)
         assertEquals(10000L, repository.boardSnapshot(job).board.cards.first().quantityUnits)
         try {
-            launch(); click("App settings and customers"); click("Settings"); waitFor("Billing defaults")
+            launch(); openTab("More"); click("Settings"); click("Business and invoices"); waitFor("Billing defaults")
             scrollToStart("Billing defaults")
             enter("Default tax (%)", "7.5"); capture("global-tax-settings")
             reveal("Save settings"); click("Save settings")
             until("Actual main Settings did not save tax") { repository.businessSnapshot().settings.defaultTaxUnits == 75000 }
-            waitFor("App settings and customers"); click("App settings and customers"); click("Invoices"); click("INV-1000")
+            waitFor("Backup and restore"); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); click("Invoices"); click("INV-1000")
             reveal("Review billed work"); click("Review billed work"); waitFor("Review billed work")
             reveal("Previously installed tile"); click("Previously installed tile")
             until("Covered task checkbox did not become checked") {
                 reveal("Previously installed tile")
-                find("Previously installed tile", checkable = true)?.isChecked == true
+                find("Previously installed tile", checkable = true)?.checkedForTest == true
             }
             enter("Why this work belongs to the invoice", "Checked original invoice: only the previously installed tile was billed.")
             reveal("I checked this against the original invoice"); click("I checked this against the original invoice")
-            until("Original-document confirmation was not checked") { find("I checked this against the original invoice")?.isChecked == true }
+            until("Original-document confirmation was not checked") { find("I checked this against the original invoice")?.checkedForTest == true }
             capture("legacy-selection"); click("Save coverage review")
             until("Actual Flutter review never committed") { !repository.legacyInvoiceContext("legacy-invoice").context.legacy }
             waitFor("INV-1000"); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); waitFor("Invoices")
@@ -425,8 +439,8 @@ class InvoiceBillingDeviceTest {
             assertArrayEquals(originalPdf, repository.invoice("legacy-invoice").pdf)
             assertEquals(1001L, sequence())
 
-            closeActivities(); launch(); reveal(jobName); click(jobName)
-            waitFor("Task board"); reveal("Install 1 sq ft tile"); click("Install 1 sq ft tile")
+            closeActivities(); launch(); openTab("Jobs"); reveal(jobName); click(jobName)
+            click("Task board"); reveal("Install 1 sq ft tile"); click("Install 1 sq ft tile")
             waitFor("Edit task")
             enter("Unit price (USD)", "1000000000000000000.00"); enter("Quantity", "26")
             reveal("Supplies"); click("Supplies"); capture("supplies-classification")
@@ -445,7 +459,7 @@ class InvoiceBillingDeviceTest {
                 }
             }
             waitFor("Task board"); capture("quantity-board")
-            click("Work report"); reveal("Export PDF"); click("Export PDF"); waitFor("Review invoice")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); click("Work report"); reveal("Export PDF"); click("Export PDF"); waitFor("Review invoice")
             waitFor("USD 130.00"); waitFor("USD 9.75"); waitFor("USD 139.75")
             capture("unbilled-tax-review")
             reveal("Create invoice"); click("Create invoice"); waitFor("Prepared invoice")
@@ -465,9 +479,9 @@ class InvoiceBillingDeviceTest {
             capture("already-billed")
             assertEquals(1002L, sequence()); assertEquals(2, repository.invoices(job).invoices.size)
 
-            closeActivities(); launch(); reveal(jobName); click(jobName); waitFor("Task board")
+            closeActivities(); launch(); openTab("Jobs"); reveal(jobName); click(jobName); waitFor("Task board")
             click("Job settings"); waitFor("Job settings"); reveal("Use default tax rate")
-            assertTrue("New job should inherit the global tax default", waitFor("Use default tax rate", checkable = true).isChecked)
+            assertTrue("New job should inherit the global tax default", waitFor("Use default tax rate", checkable = true).checkedForTest)
             click("Use default tax rate"); waitForSwitch("Use default tax rate", false)
             // Enabling the override inserts a field above the current viewport.
             // Start from a known position before looking for that newly built field.
@@ -497,7 +511,7 @@ class InvoiceBillingDeviceTest {
             assertEquals(75000, repository.businessSnapshot().settings.defaultTaxUnits)
             waitFor("Task board"); click("Job settings"); waitFor("Job settings")
             scrollToStart(); reveal("Use default tax rate")
-            assertFalse("Saved zero tax override should disable default inheritance", waitFor("Use default tax rate", checkable = true).isChecked)
+            assertFalse("Saved zero tax override should disable default inheritance", waitFor("Use default tax rate", checkable = true).checkedForTest)
             click("Use default tax rate"); waitForSwitch("Use default tax rate", true)
             capture("job-tax-default-inheritance")
             reveal("Save job settings"); click("Save job settings")
@@ -512,7 +526,7 @@ class InvoiceBillingDeviceTest {
             assertNull(repository.deleteJob("financial-delete", repository.snapshot().version, job).conflict)
             assertTrue(repository.invoices().invoices.all { it.jobDeleted })
             assertArrayEquals(originalPdf, repository.invoice("legacy-invoice").pdf)
-            launch(); click("App settings and customers"); click("Invoices")
+            launch(); openTab("More"); click("Invoices")
             waitFor("$jobName · job deleted"); click("INV-1001")
             assertNotNull(
                 "Original PDF action should be visible without scrolling the invoice detail",

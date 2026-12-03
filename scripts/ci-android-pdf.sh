@@ -3,7 +3,18 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true ]] || { echo 'This check runs only in GitHub Actions.' >&2; exit 2; }
 : "${ANDROID_HOME:?}" "${RUNNER_TEMP:?}" "${GITHUB_WORKSPACE:?}"
+# A crashed QEMU dumps its multi-gigabyte guest memory into the workspace.
+# The hosted runner has a small SSD, and a core file can exhaust it before the
+# runner uploads the rest of the step summary. Disable core dumps for this job.
+ulimit -c 0 || true
 source "$GITHUB_WORKSPACE/scripts/ci-adb-install.sh"
+
+# gradle.properties allows an 8 GB heap for local builds, but the hosted runner
+# has less RAM than that. A daemon left alive by an earlier step competes with
+# QEMU and the Flutter engines during the device suites, and the kernel then
+# kills the emulator mid-run. Stop any existing daemon and build without a
+# persistent one so its heap is released before API 24 starts.
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
 
 declare -a clockrove_validation_failures=()
 declare -a clockrove_validation_failure_logs=()
@@ -14,6 +25,7 @@ clockrove_record_validation_failure() {
   local status="$3"
   local log_path="${4:-}"
   local failure="API $api: $label (exit $status)"
+  echo "::error title=Android validation failure::$failure"
   clockrove_validation_failures+=("$failure")
   clockrove_validation_failure_logs+=("$log_path")
 }
@@ -46,44 +58,47 @@ clockrove_require_files() {
     clockrove_record_validation_failure "$api" "$label missing: ${missing[*]}" 1
   fi
 }
-# Ubuntu runner prerequisite linked by the pinned emulator, even with no audio.
-sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends libpulse0
-sdkmanager="$ANDROID_HOME/cmdline-tools/19.0/bin/sdkmanager"
-avdmanager="$ANDROID_HOME/cmdline-tools/19.0/bin/avdmanager"
+source "$GITHUB_WORKSPACE/scripts/ci-android-emulator-tools.sh"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/clockrove-pdf-avds"
 mkdir -p "$ANDROID_AVD_HOME" "$GITHUB_WORKSPACE/build/device-test-results"
-# Emulator 37.1.11 is pinned per Chromium's CI rollback for the 37.2.13 Linux
-# host crash. URL and published SHA-256 are from Google's Android Emulator
-# Archive: https://developer.android.com/studio/emulator_archive (retrieved
-# 2026-11-16).
-curl --fail --location --retry 3 https://redirector.gvt1.com/edgedl/android/repository/emulator-linux_x64-15917651.zip -o "$RUNNER_TEMP/clockrove-emulator.zip"
-echo "95771e0ae431897b2a4bd2d97fa095f29a8b0624a7b216baf529f9306161c266  $RUNNER_TEMP/clockrove-emulator.zip" | sha256sum --check
-unzip -oq "$RUNNER_TEMP/clockrove-emulator.zip" -d "$ANDROID_HOME"
-# Fixed platform-tools and system-image archives use vendor-published
-# checksums recorded from the official repository metadata on 2026-11-11.
-curl --fail --location --retry 3 https://dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip -o "$RUNNER_TEMP/clockrove-platform-tools.zip"
-echo "477254aa5f903c15cf51001717bdf347fb6b53e0  $RUNNER_TEMP/clockrove-platform-tools.zip" | sha1sum --check
-unzip -oq "$RUNNER_TEMP/clockrove-platform-tools.zip" -d "$ANDROID_HOME"
-# Archive extraction does not install the SDK package descriptor used by
-# avdmanager. Declare the exact verified emulator revision without resolving a
-# floating package through sdkmanager.
-cat > "$ANDROID_HOME/emulator/package.xml" <<'XML'
-<?xml version="1.0" encoding="UTF-8"?>
-<ns2:repository xmlns:ns2="http://schemas.android.com/repository/android/common/02" xmlns:ns3="http://schemas.android.com/repository/android/generic/02" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <localPackage path="emulator" obsolete="false">
-    <type-details xsi:type="ns3:genericDetailsType"/>
-    <revision><major>37</major><minor>1</minor><micro>11</micro></revision>
-    <display-name>Android Emulator</display-name>
-  </localPackage>
-</ns2:repository>
-XML
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-"$ANDROID_HOME/emulator/emulator" -version | tee "$RUNNER_TEMP/clockrove-emulator-version.txt"
-grep -F 'Android emulator version 37.1.11' "$RUNNER_TEMP/clockrove-emulator-version.txt"
-test -c /dev/kvm
-sudo chmod a+rw /dev/kvm
-(cd "$GITHUB_WORKSPACE/android" && ./gradlew :app:assembleDebugAndroidTest)
+
+clockrove_log_host_resources() {
+  local label="$1"
+  echo "Host resources: $label"
+  df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" 2>&1 || true
+  free -m 2>&1 || true
+}
+
+# A failed emulator shutdown can leave QEMU running while the next API starts.
+# Both instances then compete for the runner's CPU, memory and disk.
+clockrove_stop_stale_emulators() {
+  local pid
+  for pid in $(pgrep -f 'qemu-system-x86_64.*clockrove-pdf' 2>/dev/null || true); do
+    kill "$pid" 2>/dev/null || true
+  done
+  for pid in $(pgrep -f 'emulator.*clockrove-pdf' 2>/dev/null || true); do
+    kill "$pid" 2>/dev/null || true
+  done
+  sleep 1
+  for pid in $(pgrep -f 'qemu-system-x86_64.*clockrove-pdf' 2>/dev/null || true); do
+    kill -KILL "$pid" 2>/dev/null || true
+  done
+}
+
+# Keep the step from silently filling the hosted runner's small SSD. The
+# system-image archives, extracted images and AVDs for each API are removed
+# after that API's emulator exits.
+clockrove_require_disk_space() {
+  local api="$1" available_kb
+  available_kb=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
+  if [[ "$available_kb" =~ ^[0-9]+$ ]] && (( available_kb < 3145728 )); then
+    clockrove_record_validation_failure "$api" host-disk-headroom 1
+    return 1
+  fi
+  return 0
+}
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --no-daemon :app:assembleDebugAndroidTest)
+(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
 # integration_test rebuilds the shared output APK with its test entrypoint.
 # Keep immutable copies so the next API always installs the real app and the
 # matching native instrumentation, regardless of the preceding benchmark.
@@ -92,6 +107,11 @@ clockrove_validation_test_apk="$RUNNER_TEMP/clockrove-validation-tests.apk"
 cp "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" "$clockrove_validation_apk"
 cp "$GITHUB_WORKSPACE/build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$clockrove_validation_test_apk"
 for clockrove_api in 24 35; do
+  clockrove_stop_stale_emulators
+  clockrove_log_host_resources "before API $clockrove_api"
+  if ! clockrove_require_disk_space "$clockrove_api"; then
+    continue
+  fi
   if [[ "$clockrove_api" == 24 ]]; then
     clockrove_revision=8
     clockrove_archive=x86_64-24_r08.zip
@@ -105,6 +125,9 @@ for clockrove_api in 24 35; do
   echo "$clockrove_checksum  $RUNNER_TEMP/$clockrove_archive" | sha1sum --check
   mkdir -p "$ANDROID_HOME/system-images/android-$clockrove_api/default"
   unzip -oq "$RUNNER_TEMP/$clockrove_archive" -d "$ANDROID_HOME/system-images/android-$clockrove_api/default"
+  # The extracted image is enough for AVD creation; the archive would
+  # otherwise stay in RUNNER_TEMP for the rest of the job.
+  rm -f "$RUNNER_TEMP/$clockrove_archive"
   grep -E "^Pkg.Revision\s*=\s*$clockrove_revision\s*$" "$ANDROID_HOME/system-images/android-$clockrove_api/default/x86_64/source.properties"
   # The SDK legacy-package scanner registers the fixed, manually extracted image.
   echo "Checking installed Android components for API $clockrove_api"
@@ -159,6 +182,12 @@ for clockrove_api in 24 35; do
       sleep 1
     done
     kill -KILL "$clockrove_emulator_pid" 2>/dev/null || true
+    # The API's system image and AVD are not reused by another suite. Free
+    # them now so the second API starts with the runner's disk headroom.
+    rm -rf "$ANDROID_HOME/system-images/android-$clockrove_api" \
+      "$ANDROID_AVD_HOME/clockrove-pdf-$clockrove_api.avd" \
+      "$ANDROID_AVD_HOME/clockrove-pdf-$clockrove_api.ini" || true
+    rm -f "$RUNNER_TEMP/$clockrove_archive" || true
   }
   trap clockrove_cleanup_emulator EXIT
   echo "Waiting for API $clockrove_api emulator device"
@@ -334,9 +363,6 @@ done
 
 if ((${#clockrove_validation_failures[@]})); then
   echo 'Android validation failures:' >&2
-  for clockrove_failure in "${clockrove_validation_failures[@]}"; do
-    echo "::error title=Android validation failure::$clockrove_failure"
-  done
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     {
       echo '## Android validation failures'

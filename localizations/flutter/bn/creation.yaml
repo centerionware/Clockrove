@@ -1,0 +1,7 @@
+creationJob: "কাজ"
+creationQuote: "দরপ্রস্তাব"
+creationName: "নাম"
+creationHelp: "কাজ নথিভুক্ত করুন বা গ্রাহকের জন্য দরপ্রস্তাব তৈরি করুন।"
+quoteAcceptAndCreateJob: "গ্রহণ করে কাজ তৈরি করুন"
+quoteAcceptAndLinkJob: "গ্রহণ করে কাজের সঙ্গে যুক্ত করুন"
+quoteAcceptedContinue: "দরপ্রস্তাব গৃহীত হয়েছে। কাজের সেটআপ চালিয়ে যান।"

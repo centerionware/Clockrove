@@ -1,0 +1,7 @@
+creationJob: "İş"
+creationQuote: "Teklif"
+creationName: "Ad"
+creationHelp: "Çalışmayı kaydedin veya müşteri için teklif hazırlayın."
+quoteAcceptAndCreateJob: "Kabul et ve iş oluştur"
+quoteAcceptAndLinkJob: "Kabul et ve işe bağla"
+quoteAcceptedContinue: "Teklif kabul edildi. İşi ayarlamaya devam edin."

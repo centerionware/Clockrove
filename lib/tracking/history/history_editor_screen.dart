@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../navigation/discard_draft.dart';
 import '../../business/business_api.dart';
 import '../../business/business_command.dart';
 import '../../business/report_screen.dart';
@@ -29,6 +30,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
   List<HistoryTimeChoice> _starts = [], _ends = [];
   HistoryTimeChoice? _selectedStart, _selectedEnd;
   bool _loading = true, _resolving = false, _pending = false, _reviewed = false;
+  bool _dirty = false, _confirming = false;
   String? _error;
   bool get _locked => _loading || _resolving || _pending;
   bool get _editable =>
@@ -93,6 +95,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
       }
       _start.text = bounds[0].localTime;
       _end.text = bounds[1].localTime;
+      _dirty = false;
       await _resolve(preferredStart: start, preferredEnd: end);
     } catch (_) {
       if (mounted) {
@@ -156,6 +159,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
   }
 
   void _changed(String _) => setState(() {
+    _dirty = true;
     _reviewed = false;
     _starts = [];
     _ends = [];
@@ -374,7 +378,14 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
         end != null &&
         end.instant > start.instant;
     return PopScope(
-      canPop: !_pending,
+      canPop: !_pending && !_dirty,
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped || _pending || !_dirty || _confirming) return;
+        _confirming = true;
+        final discard = await confirmDiscardDraft(context);
+        _confirming = false;
+        if (discard && context.mounted) Navigator.pop(context);
+      },
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -451,54 +462,73 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                     ),
                     const SizedBox(height: 16),
                     for (final field in [
-                      (_start, AppMessage.historyStartLocalTime.of(context)),
-                      (_end, AppMessage.historyEndLocalTime.of(context)),
+                      (
+                        controller: _start,
+                        label: AppMessage.historyStartLocalTime.of(context),
+                        identifier: 'history-start-local',
+                      ),
+                      (
+                        controller: _end,
+                        label: AppMessage.historyEndLocalTime.of(context),
+                        identifier: 'history-end-local',
+                      ),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
-                        child: TextFormField(
-                          controller: field.$1,
-                          enabled: !_locked,
-                          onChanged: _changed,
-                          decoration: InputDecoration(
-                            labelText: field.$2,
-                            helperText: AppMessage.legacyLocalTimestampFormat
-                                .of(context),
-                            suffixIcon: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: AppMessage.historyChooseDate.format(
-                                    context,
-                                    {'label': field.$2},
+                        child: Semantics(
+                          identifier: field.identifier,
+                          child: TextFormField(
+                            controller: field.controller,
+                            enabled: !_locked,
+                            onChanged: _changed,
+                            decoration: InputDecoration(
+                              labelText: field.label,
+                              helperText: AppMessage.legacyLocalTimestampFormat
+                                  .of(context),
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: AppMessage.historyChooseDate
+                                        .format(context, {
+                                          'label': field.label,
+                                        }),
+                                    onPressed: _locked
+                                        ? null
+                                        : () => _pick(
+                                            field.controller,
+                                            date: true,
+                                          ),
+                                    icon: const Icon(
+                                      Icons.calendar_today_outlined,
+                                    ),
                                   ),
-                                  onPressed: _locked
-                                      ? null
-                                      : () => _pick(field.$1, date: true),
-                                  icon: const Icon(
-                                    Icons.calendar_today_outlined,
+                                  IconButton(
+                                    tooltip: AppMessage.historyChooseClockTime
+                                        .format(context, {
+                                          'label': field.label,
+                                        }),
+                                    onPressed: _locked
+                                        ? null
+                                        : () => _pick(
+                                            field.controller,
+                                            date: false,
+                                          ),
+                                    icon: const Icon(Icons.access_time),
                                   ),
-                                ),
-                                IconButton(
-                                  tooltip: AppMessage.historyChooseClockTime
-                                      .format(context, {'label': field.$2}),
-                                  onPressed: _locked
-                                      ? null
-                                      : () => _pick(field.$1, date: false),
-                                  icon: const Icon(Icons.access_time),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            validator: (v) =>
+                                v != null &&
+                                    RegExp(
+                                      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$',
+                                    ).hasMatch(v.trim())
+                                ? null
+                                : AppMessage.historyEnterFullTimestamp.of(
+                                    context,
+                                  ),
                           ),
-                          validator: (v) =>
-                              v != null &&
-                                  RegExp(
-                                    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$',
-                                  ).hasMatch(v.trim())
-                              ? null
-                              : AppMessage.historyEnterFullTimestamp.of(
-                                  context,
-                                ),
                         ),
                       ),
                     OutlinedButton(
@@ -515,13 +545,19 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                         AppMessage.legacyStart.of(context),
                         _starts,
                         start,
-                        (v) => setState(() => _selectedStart = v),
+                        (v) => setState(() {
+                          _selectedStart = v;
+                          _dirty = true;
+                        }),
                       ),
                       _choices(
                         AppMessage.legacyEnd.of(context),
                         _ends,
                         end,
-                        (v) => setState(() => _selectedEnd = v),
+                        (v) => setState(() {
+                          _selectedEnd = v;
+                          _dirty = true;
+                        }),
                       ),
                       if (start != null && end != null)
                         Text(

@@ -1,0 +1,39 @@
+// This test runs in the pinned historical source tree, where these encoders
+// are the app's original save path.
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:clockrove/backup/backup_crypto.dart';
+import 'package:clockrove/backup/backup_snapshot_exporter.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+import 'backup_document_fixture_seed.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('export encrypted schema 16 document fixture', (tester) async {
+    await tester.runAsync(() async {
+      await seedBackupDocumentFixture();
+      final backup = await BackupSnapshotExporter().export();
+      expect(backup.schemaVersion, 16);
+      expect(String.fromCharCodes(backup.archiveBytes.take(8)), 'CLKARCH1');
+      expect(ByteData.sublistView(backup.archiveBytes).getUint16(8), 1);
+      final envelope = await BackupCrypto.encrypt(
+        password: 'ClockroveCIFixtureOnly',
+        archive: backup.archiveBytes,
+      );
+      expect(String.fromCharCodes(envelope.take(8)), 'CLKROVE1');
+      final file = File(
+        '${Directory.systemTemp.path}/clockrove-picker-fixture.clockrove',
+      );
+      await file.writeAsBytes(envelope, flush: true);
+      // ignore: avoid_print
+      print(
+        'CLOCKROVE_DOCUMENT_FIXTURE path=${file.path} '
+        'schema=16 format=1 envelope=CLKROVE1',
+      );
+    });
+  });
+}

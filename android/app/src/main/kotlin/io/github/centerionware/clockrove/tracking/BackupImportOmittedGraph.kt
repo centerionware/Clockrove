@@ -267,8 +267,7 @@ internal fun BackupImportStore.omittedBackupGraph(localDb: SQLiteDatabase, handl
         }
         handle.database.rawQuery("SELECT row_json FROM import_rows WHERE table_name='entity_heads'", null).use { rows ->
             while (rows.moveToNext()) {
-                val values = jsonValue(JSONObject(rows.getString(0)).getJSONObject("values")) as? Map<String, Any?>
-                    ?: continue
+                val values = decodedObjectValues(JSONObject(rows.getString(0)).getJSONObject("values"))
                 if (activeJobDeletionChoiceForHead(
                         localDb,
                         handle,

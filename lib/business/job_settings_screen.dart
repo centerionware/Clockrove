@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../widgets/labeled_choice_button.dart';
 import '../automation/automation_screen.dart';
 import 'business_api.dart';
 import 'business_command.dart';
@@ -192,23 +193,23 @@ class _JobFormState extends ConsumerState<_JobForm> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 16),
-        SegmentedButton<String>(
-          segments: [
-            ButtonSegment(
-              value: 'HOURLY',
-              label: Text(AppMessage.quoteScopeHourlyMode.of(context)),
-              icon: Icon(Icons.schedule),
-            ),
-            ButtonSegment(
-              value: 'TASK',
-              label: Text(AppMessage.billingPerTask.of(context)),
-              icon: Icon(Icons.task_alt),
-            ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (mode, message, icon) in [
+              ('HOURLY', AppMessage.quoteScopeHourlyMode, Icons.schedule),
+              ('TASK', AppMessage.billingPerTask, Icons.task_alt),
+            ])
+              LabeledChoiceButton(
+                label: message.of(context),
+                icon: icon,
+                selected: _mode == mode,
+                onPressed: data?.archived == false
+                    ? () => setState(() => _mode = mode)
+                    : null,
+              ),
           ],
-          selected: {_mode},
-          onSelectionChanged: data?.archived == false
-              ? (v) => setState(() => _mode = v.single)
-              : null,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),

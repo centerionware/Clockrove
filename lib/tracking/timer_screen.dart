@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import '../business/work_creation_screen.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -7,17 +9,13 @@ import 'timer_providers.dart';
 import 'tracking_api.dart';
 import '../automation/automation_screen.dart';
 import '../business/job_screen.dart';
-import '../business/settings_screen.dart';
-import '../business/report_screen.dart';
-import '../business/business_financial_report_screen.dart';
-import '../business/archive_screen.dart';
-import '../business/invoice_history_screen.dart';
-import '../business/quote_screens.dart';
 import 'tracking_controls.dart';
 import 'elapsed_display.dart';
 
 class TimerScreen extends ConsumerStatefulWidget {
-  const TimerScreen({super.key});
+  const TimerScreen({super.key, this.jobsOnly = false});
+
+  final bool jobsOnly;
 
   @override
   ConsumerState<TimerScreen> createState() => _TimerScreenState();
@@ -47,48 +45,66 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
     }
   }
 
-  Future<void> _newJob(TimerSnapshot displayed) async {
-    var enteredName = '';
-    final name = await showDialog<String>(
+  String? _selectedJob;
+
+  Future<void> _newJob() async {
+    final result = await openWorkCreation(
+      context,
+      openCreatedJob: widget.jobsOnly,
+    );
+    if (mounted && result?.kind == WorkKind.job) {
+      setState(() => _selectedJob = result!.id);
+    }
+  }
+
+  Future<void> _switch(TimerSnapshot state, JobSummary target) async {
+    final running = state.running;
+    if (running == null || running.jobId == target.id) return;
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppMessage.newJob.of(context)),
-        content: TextField(
-          onChanged: (value) => enteredName = value,
-          autofocus: true,
-          maxLength: 240,
-          decoration: InputDecoration(
-            labelText: AppMessage.jobName.of(context),
-          ),
-          textCapitalization: TextCapitalization.sentences,
-          onSubmitted: (value) {
-            if (value.trim().isNotEmpty) Navigator.pop(context, value.trim());
-          },
+        title: Text(AppMessage.switchJob.of(context)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.stop_outlined),
+              title: Text(AppMessage.clockOut.of(context)),
+              subtitle: Text(running.jobName),
+            ),
+            ListTile(
+              leading: const Icon(Icons.play_arrow_outlined),
+              title: Text(AppMessage.clockIn.of(context)),
+              subtitle: Text(target.name),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, false),
             child: Text(AppMessage.cancel.of(context)),
           ),
-          TextButton(
-            onPressed: () {
-              final value = enteredName.trim();
-              if (value.isNotEmpty) Navigator.pop(context, value);
-            },
-            child: Text(AppMessage.create.of(context)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppMessage.switchJob.of(context)),
           ),
         ],
       ),
     );
-    if (name != null && mounted) {
-      final current = ref.read(timerSnapshotProvider).value ?? displayed;
-      await ref.read(timerActionsProvider.notifier).createJob(current, name);
+    if (mounted && confirmed == true) {
+      await ref
+          .read(timerActionsProvider.notifier)
+          .submit(state, TimerAction.switchJob, jobId: target.id);
     }
   }
 
   Widget _sessionCard(TimerSnapshot state, bool disabled) {
     final colors = Theme.of(context).colorScheme;
     final running = state.running;
+    final selected =
+        state.jobs.where((job) => job.id == _selectedJob).firstOrNull ??
+        state.jobs.where((job) => job.id == running?.jobId).firstOrNull ??
+        state.jobs.firstOrNull;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -119,12 +135,31 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
             ),
             const SizedBox(height: 20),
             if (running == null) ...[
-              Icon(Icons.timelapse_rounded, size: 52, color: colors.primary),
-              const SizedBox(height: 16),
-              Text(
-                AppMessage.chooseJob.of(context),
-                textAlign: TextAlign.center,
-              ),
+              if (selected == null)
+                FilledButton.icon(
+                  onPressed: disabled ? null : _newJob,
+                  icon: const Icon(Icons.add),
+                  label: Text(AppMessage.newJob.of(context)),
+                )
+              else ...[
+                Text(
+                  selected.name,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                FilledButton.icon(
+                  onPressed: disabled
+                      ? null
+                      : () => ref
+                            .read(timerActionsProvider.notifier)
+                            .submit(
+                              state,
+                              TimerAction.start,
+                              jobId: selected.id,
+                            ),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(AppMessage.clockIn.of(context)),
+                ),
+              ],
             ] else ...[
               Text(
                 running.jobName,
@@ -194,67 +229,16 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
               ),
             ),
             const SizedBox(width: 12),
-            Text(AppMessage.appName.of(context)),
+            Flexible(
+              child: Text(
+                (widget.jobsOnly ? AppMessage.jobs : AppMessage.appName).of(
+                  context,
+                ),
+              ),
+            ),
           ],
         ),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: AppMessage.settingsMenu.of(context),
-            icon: Icon(
-              Icons.more_vert,
-              semanticLabel: AppMessage.settingsMenu.of(context),
-            ),
-            onSelected: (value) => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => switch (value) {
-                  'settings' => const SettingsScreen(),
-                  'customers' => const CustomersScreen(),
-                  'reports' => const ReportScreen(),
-                  'business_reports' => const BusinessFinancialReportScreen(),
-                  'invoices' => const InvoiceHistory(),
-                  'quotes' => const QuotesScreen(),
-                  _ => const ArchiveScreen(),
-                },
-              ),
-            ),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'settings',
-                child: Text(AppMessage.settings.of(context)),
-              ),
-              PopupMenuItem(
-                value: 'customers',
-                child: Text(AppMessage.customers.of(context)),
-              ),
-              PopupMenuItem(
-                value: 'reports',
-                child: Text(AppMessage.reports.of(context)),
-              ),
-              PopupMenuItem(
-                value: 'business_reports',
-                child: Row(
-                  children: [
-                    const Icon(Icons.assessment_outlined),
-                    const SizedBox(width: 12),
-                    Text(AppMessage.taxFinances.of(context)),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'invoices',
-                child: Text(AppMessage.invoices.of(context)),
-              ),
-              PopupMenuItem(
-                value: 'quotes',
-                child: Text(AppMessage.quotes.of(context)),
-              ),
-              PopupMenuItem(
-                value: 'archive',
-                child: Text(AppMessage.archivedJobs.of(context)),
-              ),
-            ],
-          ),
           IconButton(
             tooltip: AppMessage.refresh.of(context),
             onPressed: () {
@@ -284,23 +268,25 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
               data: (state) => ListView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                 children: [
-                  Text(
-                    AppMessage.workday.of(context),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    MaterialLocalizations.of(context)
-                        .formatMediumDate(DateTime.now()),
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 24),
-                  _sessionCard(state, disabled),
-                  if (state.running != null)
-                    AutomationNotice(
-                      jobId: state.running!.jobId,
-                      jobName: state.running!.jobName,
+                  if (!widget.jobsOnly) ...[
+                    Text(
+                      AppMessage.workday.of(context),
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      MaterialLocalizations.of(context)
+                          .formatMediumDate(DateTime.now()),
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 24),
+                    _sessionCard(state, disabled),
+                    if (state.running != null)
+                      AutomationNotice(
+                        jobId: state.running!.jobId,
+                        jobName: state.running!.jobName,
+                      ),
+                  ],
                   if (actions.working)
                     const Padding(
                       padding: EdgeInsets.only(top: 12),
@@ -337,84 +323,94 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
                       ),
                     ),
                   const SizedBox(height: 28),
-                  Text(
-                    AppMessage.jobs.of(context),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  if (!widget.jobsOnly)
+                    Text(
+                      AppMessage.jobs.of(context),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   const SizedBox(height: 12),
-                  Card(
-                    child: Column(
-                      children: [
-                        for (final job in state.jobs) ...[
+                  if (widget.jobsOnly || state.jobs.isNotEmpty)
+                    Card(
+                      child: Column(
+                        children: [
+                          for (final job in state.jobs) ...[
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
+                              ),
+                              leading: Icon(
+                                Icons.work_outline_rounded,
+                                color: colors.primary,
+                              ),
+                              title: Text(job.name),
+                              subtitle: JobSiteSubtitle(jobId: job.id),
+                              selected:
+                                  !widget.jobsOnly &&
+                                  (job.id == _selectedJob ||
+                                      (_selectedJob == null &&
+                                          job.id ==
+                                              (state.running?.jobId ??
+                                                  state.jobs.first.id))),
+                              onTap: disabled
+                                  ? null
+                                  : () {
+                                      if (widget.jobsOnly) {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => JobScreen(
+                                              jobId: job.id,
+                                              jobName: job.name,
+                                            ),
+                                          ),
+                                        );
+                                      } else if (state.running != null &&
+                                          state.running!.jobId != job.id) {
+                                        _switch(state, job);
+                                      } else {
+                                        setState(() => _selectedJob = job.id);
+                                      }
+                                    },
+                              trailing:
+                                  !widget.jobsOnly &&
+                                      state.running != null &&
+                                      state.running!.jobId != job.id
+                                  ? TextButton(
+                                      onPressed: disabled
+                                          ? null
+                                          : () => _switch(state, job),
+                                      child: Text(
+                                        AppMessage.switchJob.of(context),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            const Divider(indent: 16, endIndent: 16),
+                          ],
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 6,
                             ),
                             leading: Icon(
-                              Icons.work_outline_rounded,
+                              Icons.add_circle_outline_rounded,
                               color: colors.primary,
                             ),
-                            title: Text(job.name),
-                            subtitle: JobSiteSubtitle(jobId: job.id),
-                            onTap: disabled
-                                ? null
-                                : () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => JobScreen(
-                                        jobId: job.id,
-                                        jobName: job.name,
-                                      ),
-                                    ),
-                                  ),
-                            trailing: TextButton(
-                              onPressed:
-                                  disabled || state.running?.jobId == job.id
-                                  ? null
-                                  : () => ref
-                                        .read(timerActionsProvider.notifier)
-                                        .submit(
-                                          state,
-                                          state.running == null
-                                              ? TimerAction.start
-                                              : TimerAction.switchJob,
-                                          jobId: job.id,
-                                        ),
-                              child: Text(
-                                state.running?.jobId == job.id
-                                    ? AppMessage.running.of(context)
-                                    : state.running == null
-                                    ? AppMessage.clockIn.of(context)
-                                    : AppMessage.switchJob.of(context),
+                            title: Text(
+                              AppMessage.newJob.of(context),
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+                            enabled: !disabled,
+                            onTap: disabled ? null : _newJob,
                           ),
-                          const Divider(indent: 16, endIndent: 16),
                         ],
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          leading: Icon(
-                            Icons.add_circle_outline_rounded,
-                            color: colors.primary,
-                          ),
-                          title: Text(
-                            AppMessage.newJob.of(context),
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          enabled: !disabled,
-                          onTap: disabled ? null : () => _newJob(state),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 20),
-                  const TrackingControls(),
+                  if (!widget.jobsOnly) const TrackingControls(),
                 ],
               ),
             ),

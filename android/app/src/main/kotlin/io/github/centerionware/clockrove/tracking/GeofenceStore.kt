@@ -297,17 +297,6 @@ internal object GeofenceStore {
         val result = GeofenceMembership.apply(before, sites.map { GeofenceMembership.Site(it.registrationKey, it.jobId) },
             keys - barrierKeys - olderFactsKeys, presence, observed)
         val warnings = result.lateOrConflictingSites + barrierKeys
-        if (activeSessionId != null && warnings.isNotEmpty()) {
-            db.rawQuery("SELECT job_id,start_ms FROM sessions WHERE id=? AND end_ms IS NULL", arrayOf(activeSessionId)).use { active ->
-                if (active.moveToFirst()) {
-                    val jobId = active.getString(0)
-                    if (observed > active.getLong(1) && policyByJob[jobId]?.settings?.automaticDeparture == true &&
-                        sites.any { it.jobId == jobId && it.registrationKey in warnings - barrierKeys }) {
-                        conflict(db, activeSessionId, observed, "LATE_OR_CONFLICTING_TRANSITION", true)
-                    }
-                }
-            }
-        }
         result.state.sites.forEach { (key, value) ->
             db.execSQL("UPDATE work_sites SET presence=?,observed_ms=? WHERE registration_key=?",
                 arrayOf<Any?>(value.presence.name, value.observedUtcMillis, key))

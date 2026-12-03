@@ -151,6 +151,13 @@ internal fun TimerRepository.geofenceEventCore(id: String, registrationKeys: Set
 
 internal fun TimerRepository.markGeofenceReviewRows(db: SQLiteDatabase, reason: String, at: Long): Boolean {
         val before = readSnapshot(db)
+        // Monitoring failures and out-of-order delivery do not revoke a verified exit.
+        // Keep the active job's ordered site facts so a later valid exit or reentry works.
+        if (reason in setOf("REGISTRATION_UNAVAILABLE", "PROVIDER_UNAVAILABLE", "RECOVERY_UNCERTAIN")) {
+            val idleJobs = GeofenceStore.sites(db, true).map { it.jobId }.toSet() - setOfNotNull(before.running?.jobId)
+            idleJobs.forEach { GeofenceStore.suspendFacts(db, it, at) }
+            return idleJobs.isNotEmpty()
+        }
         val policies = GeofenceStore.policies(db).associateBy { it.settings.jobId }
         val jobs = GeofenceStore.sites(db, true).map { it.jobId }.toMutableSet()
         val candidate = pendingDeparture()

@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "不支援此備份的資料格式。"
+restoreStageLimit: "此備份過大，無法準備還原。"
+restoreInvalidHistory: "此備份中的變更歷程不一致。"

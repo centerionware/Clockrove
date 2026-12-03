@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -100,11 +99,4 @@ dependencies {
     debugImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
-}
-
-// AGP 9 host-test packaging consumes Flutter's copied assets. Declare the producer
-// explicitly so Gradle does not package stale/missing assets or reject the graph.
-tasks.configureEach {
-    val variant = Regex("^package(.+)UnitTestForUnitTest$").matchEntire(name)?.groupValues?.get(1)
-    if (variant != null) dependsOn("copyFlutterAssets$variant")
 }

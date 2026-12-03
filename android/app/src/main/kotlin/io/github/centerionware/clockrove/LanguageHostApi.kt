@@ -3,6 +3,7 @@ package io.github.centerionware.clockrove
 import android.content.Context
 import android.content.res.Configuration
 import io.github.centerionware.clockrove.widget.TimerWidget
+import io.github.centerionware.clockrove.location.WorkLocationService
 import java.util.Locale
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -26,10 +27,11 @@ internal class LanguageHostApi(context: Context, messenger: BinaryMessenger) {
                     val tag = call.arguments
                     if (tag != null && (tag !is String || !LANGUAGE_TAG.matches(tag))) {
                         result.error("INVALID_LANGUAGE", null, null)
-                    } else if (preferences.edit().putString("language", tag as String?).commit()) {
+                    } else if (preferences.edit().putString("language", tag).commit()) {
                         result.success(null)
                         // Widget refresh is best effort after the preference has committed.
                         runCatching { TimerWidget.refreshAll(app) }
+                        runCatching { WorkLocationService.refreshLanguage(app) }
                     } else {
                         result.error("LANGUAGE_WRITE_FAILED", null, null)
                     }

@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
-/// Password-encryption envelope for future portable Clockrove archives.
+/// Password-encryption envelope for legacy portable Clockrove archives.
 ///
 /// The plaintext must be validated and serialized by the backup repository.
 /// This class authenticates the fixed-size envelope header and never parses
@@ -24,6 +24,8 @@ abstract final class BackupCrypto {
   static const int _parallelism = 1;
   static const int _nonceLength = 12;
   static const int _macLength = 16;
+  static const int maxEnvelopeBytes =
+      _headerLength + maxArchiveBytes + _nonceLength + _macLength;
   static const List<int> _magic = [
     0x43,
     0x4c,
@@ -34,6 +36,14 @@ abstract final class BackupCrypto {
     0x45,
     0x31,
   ]; // CLKROVE1
+
+  static bool hasMagic(List<int> prefix) {
+    if (prefix.length < _magic.length) return false;
+    for (var index = 0; index < _magic.length; index++) {
+      if (prefix[index] != _magic[index]) return false;
+    }
+    return true;
+  }
 
   /// Encrypts serialized archive bytes. Keep [password] in memory only.
   static Future<Uint8List> encrypt({
@@ -111,14 +121,11 @@ abstract final class BackupCrypto {
 
   static void _validateHeader(Uint8List envelope) {
     if (envelope.length < _headerLength + _nonceLength + _macLength ||
-        envelope.length >
-            _headerLength + maxArchiveBytes + _nonceLength + _macLength) {
+        envelope.length > maxEnvelopeBytes) {
       throw const FormatException('This backup file has an invalid size.');
     }
-    for (var i = 0; i < _magic.length; i++) {
-      if (envelope[i] != _magic[i]) {
-        throw const FormatException('This is not a Clockrove backup.');
-      }
+    if (!hasMagic(envelope)) {
+      throw const FormatException('This is not a Clockrove backup.');
     }
     final fields = ByteData.sublistView(envelope, 0, _headerLength);
     if (fields.getUint16(8, Endian.big) != _formatVersion ||

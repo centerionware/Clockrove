@@ -1,8 +1,7 @@
 import 'package:clockrove/help/help_screen.dart';
 import 'package:clockrove/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -30,7 +29,12 @@ void main() {
     expect(versionValue, isNotEmpty);
     await tester.pumpAndSettle();
 
-    final helpList = find.byType(ListView).first;
+    final helpList = find.byType(ListView);
+    final ready = Stopwatch()..start();
+    while (helpList.evaluate().isEmpty && ready.elapsed.inSeconds < 15) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(helpList, findsOneWidget);
     final version = find.text('Clockrove version $versionValue');
     for (
       var attempt = 0;

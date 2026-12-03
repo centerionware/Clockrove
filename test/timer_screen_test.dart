@@ -16,7 +16,7 @@ import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:clockrove/tracking/timer_screen.dart';
 import 'package:clockrove/tracking/tracking_api.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +41,7 @@ class ScreenApi extends TimerApi {
     required int version,
     required String jobId,
     required String name,
+    String? customerId,
   }) async {
     if (version != this.version) {
       return TimerOutcome(this.version, 'STALE_STATE');
@@ -174,6 +175,19 @@ void main() {
     await tester.ensureVisible(second);
     await tester.tap(
       find.descendant(of: second, matching: find.byType(TextButton)),
+    );
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('Synthetic first')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('Synthetic second')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppMessage.switchJob.english),
     );
     await tester.pumpAndSettle();
     expect(api.running!.jobId, api.jobs.last.id);

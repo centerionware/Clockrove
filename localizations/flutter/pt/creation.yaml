@@ -1,0 +1,7 @@
+creationJob: "Trabalho"
+creationQuote: "Orçamento"
+creationName: "Nome"
+creationHelp: "Registre o trabalho ou prepare um orçamento para um cliente."
+quoteAcceptAndCreateJob: "Aceitar e criar trabalho"
+quoteAcceptAndLinkJob: "Aceitar e vincular ao trabalho"
+quoteAcceptedContinue: "Orçamento aceito. Continue configurando o trabalho."

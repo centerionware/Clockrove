@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:clockrove/business/quote_api.dart';
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/quote_editor.dart';
+import 'package:clockrove/business/work_creation_screen.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/business/settings_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +53,8 @@ class _Business extends BusinessSettingsApi {
 }
 
 class _Timer extends TimerApi {
+  @override
+  Future<TimerSnapshot> snapshot() async => const TimerSnapshot(1, [], null);
   @override
   Stream<int> get committedVersions => const Stream.empty();
 }
@@ -141,6 +144,53 @@ Future<void> _reveal(
 }
 
 void main() {
+  testWidgets(
+    'job and quote share a name and customer and retain unsaved lines',
+    (tester) async {
+      final business = _Business()
+        ..customers.add(const Customer(id: 'c1', name: 'Sample customer'));
+      final quotes = _Quotes();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            quoteApiProvider.overrideWithValue(quotes),
+            businessSettingsApiProvider.overrideWithValue(business),
+            reportApiProvider.overrideWithValue(_Jobs()),
+            timerApiProvider.overrideWithValue(_Timer()),
+          ],
+          child: const MaterialApp(
+            home: WorkCreationScreen(initial: WorkKind.job),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(_field('Name'), 'Garden work');
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sample customer').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quote'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(_field('Name')).controller!.text,
+        'Garden work',
+      );
+      expect(find.text('Sample customer'), findsOneWidget);
+      await _reveal(tester, _field('Description'), 350);
+      await tester.enterText(_field('Description'), 'Planting');
+      await tester.tap(find.text('Job').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Sample customer'), findsOneWidget);
+      await tester.tap(find.text('Quote'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(_field('Description')).controller!.text,
+        'Planting',
+      );
+      expect(quotes.calls, isEmpty);
+    },
+  );
+
   testWidgets(
     'quote form creates and selects a customer through shared management',
     (tester) async {
@@ -292,6 +342,41 @@ void main() {
         'Revised quote title',
       );
       expect(tester.widget<TextField>(_field('Quote title')).enabled, isTrue);
+    },
+  );
+  testWidgets(
+    'quote details stay reachable at large text and keep a collapsed draft',
+    (tester) async {
+      final api = _Quotes();
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _show(tester, api);
+
+      final details = find.text(englishCopy(AppMessage.quoteDraftDetails));
+      final terms = _field(englishCopy(AppMessage.quotePrintedTermsOptional));
+      await _reveal(tester, details, 300);
+      expect(terms, findsNothing);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      await _reveal(tester, terms, 300);
+      await tester.enterText(terms, 'Deposit due before work');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await _reveal(tester, details.hitTestable(), -200);
+      await tester.tap(details.hitTestable());
+      await tester.pumpAndSettle();
+      expect(terms, findsNothing);
+
+      final save = find.widgetWithText(FilledButton, 'Save quote draft');
+      await _reveal(tester, save, 300);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.calls.single.draft.terms, 'Deposit due before work');
+      expect(tester.takeException(), isNull);
     },
   );
   testWidgets(

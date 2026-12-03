@@ -50,6 +50,29 @@ class QuoteScopeTest {
         assertEquals("QUOTE_SCOPE_ALREADY_MAPPED", repository.applyQuoteScope("duplicate", version, value.copy(items = listOf(value.items.single().copy(taskId = "different-task")))).conflict)
         assertEquals(1, count("kanban_cards"))
     }
+    @Test fun directConversionRejectsInvalidScopeBeforeAcceptingAndReplaysAsOneCommand() {
+        quote(accepted = false)
+        val invalid = scope().copy(acceptRevision = true, items = listOf(QuoteScopeStore.Item("missing", "task", "Missing item")))
+        assertEquals("QUOTE_LINE_UNAVAILABLE", repository.applyQuoteScope("invalid-direct", version, invalid).conflict)
+        assertNull(repository.quote("quote").latest!!.decision)
+        assertEquals(0, count("jobs"))
+        val draft = scope().copy(acceptRevision = true)
+        val before = version
+        val original = repository.quote("quote").latest!!.payload
+        val result = repository.applyQuoteScope("direct", before, draft)
+        assertNull(result.conflict)
+        assertEquals(result, repository.applyQuoteScope("direct", before, draft))
+        assertEquals("COMMAND_ID_REUSED", repository.applyQuoteScope("direct", before, draft.copy(acceptRevision = false)).conflict)
+        assertEquals("QUOTE_ALREADY_DECIDED", repository.applyQuoteScope("other-direct", version, draft).conflict)
+        val accepted = repository.quote("quote")
+        assertEquals(original, accepted.latest!!.payload)
+        assertEquals("ACCEPTED", accepted.latest!!.decision)
+        assertEquals(mapOf("tile" to "scope-job"), accepted.linkedJobs)
+        assertEquals(listOf("quote"), repository.quotes(status = "ACCEPTED", jobId = "scope-job").page.entries.map { it.id })
+        assertTrue(repository.quotes(jobId = "other-job").page.entries.isEmpty())
+        for (table in listOf("quote_decisions", "jobs", "kanban_cards")) assertEquals(table, 1, count(table))
+        for (table in listOf("sessions", "invoices")) assertEquals(table, 0, count(table))
+    }
     @Test fun wideUtf8PlanningCommandKeepsBoundedReceiptAndExactReplay() {
         val lines = (0 until 2000).map { QuoteStore.Line("line-$it", "Tile $it", "", "ITEM", "10000", "1250") }
         quote(lines = lines)

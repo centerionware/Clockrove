@@ -115,6 +115,9 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                 ).use { rows ->
                     while (rows.moveToNext()) {
                         val ordinal = rows.getLong(0)
+                        // Backfilled revision identities participate in conflict planning
+                        // while archive totals refer to records actually in the file.
+                        val sourceRecord = if (ordinal < handle.recordCount) 1L else 0L
                         val table = rows.getString(1)
                         val keyJson = rows.getString(2)
                         val row = JSONObject(rows.getString(3))
@@ -123,10 +126,10 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                         if (table == "location_deletion_ranges" || table == "job_deletions" ||
                             (table == "task_comment_events" && values["action"] == "DELETED") ||
                             (table == "entity_revisions" && values["deleted"] in setOf(1, 1L, true))) {
-                            deleted++
+                            deleted += sourceRecord
                         }
                         if (table == "job_deletions" && hasLocalJob(db, values["id"]?.toString())) {
-                            changed++
+                            changed += sourceRecord
                             conflictOrdinal = addConflict(
                                 handle, conflictOrdinal, ordinal, table, keyJson, "ACTIVE_JOB_DELETION",
                                 listOf("KEEP_LOCAL"), null,
@@ -142,10 +145,10 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                                 if (BackupImportDeletionResolution.alreadyMergedCommentDeletion(
                                         this, db, handle, commentId,
                                     )) {
-                                    unchanged++
+                                    unchanged += sourceRecord
                                     continue
                                 }
-                                changed++
+                                changed += sourceRecord
                                 val choices = if (BackupImportDeletionResolution.canApplyDeletion(
                                         db, "task_comment", commentId,
                                     )) {
@@ -166,7 +169,7 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                         if (table == "entity_heads" &&
                             activeJobDeletionChoiceForHead(db, handle, values) != null) continue
                         if (table == "jobs" && hasJobDeletionTombstone(db, values["id"]?.toString())) {
-                            changed++
+                            changed += sourceRecord
                             conflictOrdinal = addConflict(
                                 handle, conflictOrdinal, ordinal, table, keyJson, "JOB_DELETION_TOMBSTONE",
                                 listOf("PRESERVE_LOCAL_DELETION"), "PRESERVE_LOCAL_DELETION",
@@ -186,10 +189,10 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                             if (backupHead != null && BackupImportDeletionResolution.alreadyMergedDeletionResolution(
                                     this, db, handle, tombstoneRow.kind, tombstoneId, backupHead,
                                 )) {
-                                unchanged++
+                                unchanged += sourceRecord
                                 continue
                             }
-                            changed++
+                            changed += sourceRecord
                             val canPreserveDeletion = backupHead != null && (
                                 BackupImportDeletionResolution.canPreserveCurrentLocalDeletion(
                                     this, db, handle, tombstoneRow.kind, tombstoneId, backupHead,
@@ -308,13 +311,13 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                                     this, db, handle, values.getValue("kind").toString(),
                                     values.getValue("entity_id").toString(), values.getValue("revision_id").toString(),
                                 )) {
-                                unchanged++
+                                unchanged += sourceRecord
                                 continue
                             }
                             if (same) {
-                                unchanged++
+                                unchanged += sourceRecord
                             } else {
-                                changed++
+                                changed += sourceRecord
                                 if (coordinatedDivergentEntity) {
                                     // The associated entity-head choice controls this row atomically.
                                 } else if (table == "entity_heads" && canAutoAdvanceHead(
@@ -478,7 +481,7 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
                             )
                             continue
                         }
-                        added++
+                        added += sourceRecord
                     }
                 }
                 val dependentConflicts = addDependentReferenceConflicts(db, handle, conflictOrdinal)
@@ -497,7 +500,7 @@ internal fun BackupImportStore.buildPreview(db: SQLiteDatabase, handle: PreviewP
         val unresolvedReferenceCount = countConflictsOfKind(handle, "DEPENDENT_ON_CONFLICT")
         val timeOverlapCount = countConflictsOfKind(handle, "SESSION_OVERLAP")
         return PreviewPlannerPreview(
-            handle.id, token, handle.expected.schemaVersion, localVersion,
+            handle.id, token, handle.stagedSchemaVersion, localVersion,
             handle.recordCount, handle.mediaCount, handle.expected.mediaBytes,
             handle.rawBytes - handle.expected.mediaBytes,
             added, changed, deleted, unchanged, unresolvedReferenceCount, timeOverlapCount,
@@ -905,11 +908,11 @@ internal fun BackupImportStore.addDependentReferenceConflicts(
                             backupSummary = safeSummary(values),
                         )
                         passAdded++
+                        if (rowOrdinal < handle.recordCount) totalAdded++
                     }
                 }
             }
             if (passAdded == 0L) break
-            totalAdded += passAdded
         }
         staged.execSQL("DROP TABLE preview_reference_rows")
         return nextConflictOrdinal to totalAdded
@@ -928,6 +931,7 @@ internal fun BackupImportStore.finishImportCore(db: SQLiteDatabase, importId: St
             "SELECT COUNT(*) FROM import_blobs WHERE received_bytes<>size_bytes")
         if (incompleteBlobs != 0L) throw PreviewPlannerFailure("INCOMPLETE_ARCHIVE", "The backup media are incomplete.")
         RandomAccessFile(handle.mediaFile, "rw").use { it.fd.sync() }
+        migrateStagedBackup(handle)
         if (!handle.revisionGraphValidated) {
             validateRevisionGraph(db, handle)
             handle.revisionGraphValidated = true

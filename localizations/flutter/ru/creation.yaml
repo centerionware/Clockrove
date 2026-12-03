@@ -1,0 +1,7 @@
+creationJob: "Работа"
+creationQuote: "Смета"
+creationName: "Название"
+creationHelp: "Учитывайте работу или составьте смету для клиента."
+quoteAcceptAndCreateJob: "Принять и создать работу"
+quoteAcceptAndLinkJob: "Принять и связать с работой"
+quoteAcceptedContinue: "Смета принята. Продолжите настройку работы."

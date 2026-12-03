@@ -16,7 +16,7 @@ import 'package:clockrove/business/invoice_style_preview_screen.dart';
 import 'package:clockrove/business/invoice_billing_policy.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +135,7 @@ Future<void> _show(
   bool dark = false,
   double scale = 1,
   Key? boundary,
+  String? settingsGroup = 'Business and invoices',
   TimerApi? timer,
   ReportApi? reportApi,
 }) async {
@@ -177,6 +178,10 @@ Future<void> _show(
   await tester.pumpAndSettle();
   await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
+  if (screen is SettingsScreen && settingsGroup != null) {
+    await tester.tap(find.text(settingsGroup));
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _reveal(WidgetTester tester, String label) async {
@@ -196,10 +201,89 @@ Future<void> _reveal(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets(
+    'back confirms an edited settings group and preserves a kept draft',
+    (tester) async {
+      final api = _SettingsApi();
+      await _show(
+        tester,
+        api,
+        const SettingsScreen(),
+        settingsGroup: 'Maps and location',
+      );
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backup and restore'), findsOneWidget);
+      expect(api.savedSettings, isNull);
+    },
+  );
+  testWidgets('location save preserves every business setting', (tester) async {
+    final api = _SettingsApi();
+    await _show(
+      tester,
+      api,
+      const SettingsScreen(),
+      settingsGroup: 'Maps and location',
+    );
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await _reveal(tester, 'Save settings');
+    await tester.tap(find.text('Save settings'));
+    await tester.pumpAndSettle();
+    expect(api.savedSettings!.encode(), {
+      ..._SettingsApi.company.encode(),
+      'defaultLocationRecording': false,
+    });
+    expect(find.text('Backup and restore'), findsOneWidget);
+  });
+
+  testWidgets('billing rule wraps and can be selected at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _show(tester, _SettingsApi(), const SettingsScreen(), scale: 2);
+
+    await _reveal(tester, 'Hourly billing rule');
+    await tester.tap(
+      find
+          .ancestor(
+            of: find.text('Hourly billing rule'),
+            matching: find.byType(InputDecorator),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    final choice = find.text('Round total time to the nearest hour');
+    expect(choice.hitTestable(), findsOneWidget);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Settings opens the encrypted backup export screen', (
     tester,
   ) async {
-    await _show(tester, _SettingsApi(), const SettingsScreen());
+    await _show(
+      tester,
+      _SettingsApi(),
+      const SettingsScreen(),
+      settingsGroup: 'Backup and restore',
+    );
     await _reveal(tester, 'Export encrypted backup');
     await tester.tap(find.byKey(const ValueKey('settings-export-backup')));
     await tester.pumpAndSettle();
@@ -417,11 +501,11 @@ void main() {
       await tester.tap(find.text('Save settings'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Business and invoices'), findsOneWidget);
       expect(api.savedSettings!.defaultHourlyMinor, '12345');
       reply.complete(const TimerOutcome(2, null));
       await tester.pumpAndSettle();
-      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -676,7 +760,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
           final boundary = GlobalKey();
-          await _show(tester, api, screen, dark: dark, boundary: boundary);
+          await _show(
+            tester,
+            api,
+            screen,
+            dark: dark,
+            boundary: boundary,
+            settingsGroup: null,
+          );
           await tester.runAsync(() async {
             final image =
                 await (boundary.currentContext!.findRenderObject()!

@@ -158,8 +158,7 @@ internal fun BackupImportStore.divergentEntityDataForHead(
         ).use { rows ->
             if (!rows.moveToFirst()) return null
             @Suppress("UNCHECKED_CAST")
-            val values = jsonValue(JSONObject(rows.getString(1)).getJSONObject("values")) as? Map<String, Any?>
-                ?: return null
+            val values = decodedObjectValues(JSONObject(rows.getString(1)).getJSONObject("values"))
             Triple(rows.getLong(0), values, stagedBlobs(handle, rows.getLong(0)))
         }
         val local = findLocalRow(localDb, table, spec, staged.second) ?: return null
@@ -198,7 +197,7 @@ internal fun BackupImportStore.stagedEntityHead(handle: RevisionMergeHandle, kin
         ).use { rows ->
             if (!rows.moveToFirst()) return null
             @Suppress("UNCHECKED_CAST")
-            jsonValue(JSONObject(rows.getString(0)).getJSONObject("values")) as? Map<String, Any?>
+            decodedObjectValues(JSONObject(rows.getString(0)).getJSONObject("values"))
         }
 
 internal fun BackupImportStore.revisionEntityIdForDataRow(table: String, values: Map<String, Any?>): String? {
@@ -741,8 +740,7 @@ internal fun BackupImportStore.sameLiveHeadContentAndData(
             arrayOf(table, jsonArray(revisionDataKeyValues(kind, entityId))),
         ).use { rows ->
             if (!rows.moveToFirst()) return false
-            val values = jsonValue(JSONObject(rows.getString(1)).getJSONObject("values")) as? Map<String, Any?>
-                ?: return false
+            val values = decodedObjectValues(JSONObject(rows.getString(1)).getJSONObject("values"))
             Triple(rows.getLong(0), values, stagedBlobs(handle, rows.getLong(0)))
         }
         val localData = findLocalRow(localDb, table, spec, dataRow.second) ?: return false

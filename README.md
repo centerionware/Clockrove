@@ -22,7 +22,7 @@ and [Source-Available License](website/legal/license.html).
 
 ## Toolchain and setup
 
-Pinned Flutter: **3.47.9**, bundled Dart **3.13.7**. Official downloads and checksums:
+Pinned Flutter: **3.50.1**, bundled Dart **3.14.0**. Official downloads and checksums:
 https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 
 Builds and tests run exclusively through GitHub Actions; do not execute build,
@@ -36,7 +36,7 @@ Play closed testing (`alpha`) through a separate protected workflow.
 
 CI JDK: Eclipse Temurin **17.0.17+10** (exact setup-java-compatible pin). Android debug and signed bundle builds are verified in Actions.
 Do not interpret analysis success as Android build or device validation. Generated
-Gradle inputs select AGP 9.1.0, Kotlin 2.4.0 and Gradle 9.3.1; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
+Gradle inputs select AGP 9.3.1 with built-in Kotlin and Gradle 9.5.0; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
 **28.2.13676358** are pinned. API 24 follows the selected Flutter minimum;
 recheck the target API against Play requirements before release.
 The permanent upload key is stored in repository secrets. Tagged production

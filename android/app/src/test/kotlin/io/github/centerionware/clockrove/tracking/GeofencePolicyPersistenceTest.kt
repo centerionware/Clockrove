@@ -205,7 +205,7 @@ class GeofencePolicyPersistenceTest {
         assertNull(repository.snapshot().running)
     }
 
-    @Test fun invalidClockEventsAndProviderFailuresHoldExpiryForExplicitReview() {
+    @Test fun invalidClockEventsRequireReviewButProviderFailuresPreserveVerifiedExit() {
         configure(grace = 1)
         event("outside", OUTSIDE, 1100, "site")
         val first = event("entry", INSIDE, 2000, "site").startedSessionId!!
@@ -220,9 +220,8 @@ class GeofencePolicyPersistenceTest {
         event("fresh-exit", OUTSIDE, 113000, "site")
         clock = 114000
         assertEquals("PROVIDER_UNAVAILABLE", repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE).conflict)
-        assertEquals(TimerRepository.DepartureResult.NEEDS_REVIEW, repository.finalizeDeparture(second, 200000))
-        assertEquals(second, repository.snapshot().running!!.id)
-        assertNull(stop("manual-after-provider-error", 201000).conflict)
+        assertEquals(TimerRepository.DepartureResult.FINALIZED, repository.finalizeDeparture(second, 200000))
+        assertNull(repository.snapshot().running)
     }
 
     @Test fun freshFactsRecoverIdleFaultsAndTimelyReturnsWithoutExtraManualApproval() {
@@ -237,29 +236,29 @@ class GeofencePolicyPersistenceTest {
         event("leave", OUTSIDE, 1600, "site")
         clock = 1700
         repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
-        assertEquals(setOf(job), repository.geofenceReviewJobs())
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
         event("known-timely-return", INSIDE, 1800, "site")
         assertNull(repository.pendingDeparture())
         assertTrue(repository.geofenceReviewJobs().isEmpty())
         assertEquals(session, repository.snapshot().running!!.id)
     }
 
-    @Test fun historicalAmbiguitySurvivesTransientFaultAndManualStopWithoutBlockingNewManualWork() {
+    @Test fun lateExitDoesNotOverrideNewerInsideOrBlockFutureDeparture() {
         configure(grace = 1)
         event("outside", OUTSIDE, 1100, "site")
         event("entry", INSIDE, 2000, "site")
         event("newer-inside", INSIDE, 100000, "site")
-        assertEquals("TRANSITION_NEEDS_REVIEW", event("late-exit", OUTSIDE, 5000, "site", received = 110000).conflict)
+        assertEquals("TRANSITION_IGNORED", event("late-exit", OUTSIDE, 5000, "site", received = 110000).conflict)
         clock = 120000
         repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
         assertNull(stop("manual-end-after-late-exit", 130000).conflict)
-        assertEquals(setOf(job), repository.geofenceReviewJobs())
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
         assertNull(manualStart("new-manual-work", 140000).conflict)
         val current = repository.snapshot().running!!.id
         event("new-work-inside", INSIDE, 150000, "site")
         event("new-work-exit", OUTSIDE, 160000, "site")
         assertEquals(TimerRepository.DepartureResult.FINALIZED, repository.finalizeDeparture(current, 230000))
-        assertEquals(setOf(job), repository.geofenceReviewJobs())
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
         clock = 240000
         assertNull(repository.acceptGeofenceReview("accept-historical-record", repository.snapshot().version, job).conflict)
         assertTrue(repository.geofenceReviewJobs().isEmpty())

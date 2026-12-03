@@ -3,11 +3,12 @@ import 'dart:convert';
 import 'package:clockrove/app_theme.dart';
 
 import 'package:clockrove/business/quote_api.dart';
+import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/quote_invoice_api.dart';
 import 'package:clockrove/business/quote_invoice_screen.dart';
 import 'package:clockrove/business/quote_scope_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -298,7 +299,12 @@ void main() {
         find.text(
           englishCopy(AppMessage.invoiceAmountLine, {
             'label': englishCopy(AppMessage.invoiceTotal),
-            'amount': 'USD 403.13',
+            'amount': localizedMoney(
+              tester.element(find.byType(AlertDialog).last),
+              'USD',
+              '40313',
+              2,
+            ),
           }),
         ),
         findsOneWidget,
@@ -433,7 +439,12 @@ void main() {
         find.text(
           englishCopy(AppMessage.invoiceAmountLine, {
             'label': englishCopy(AppMessage.invoiceTotal),
-            'amount': 'USD 43.00',
+            'amount': localizedMoney(
+              tester.element(find.byType(AlertDialog).last),
+              'USD',
+              '4300',
+              2,
+            ),
           }),
         ),
         findsOneWidget,
@@ -487,7 +498,12 @@ void main() {
           find.text(
             englishCopy(AppMessage.invoiceAmountLine, {
               'label': englishCopy(AppMessage.invoiceTotal),
-              'amount': 'USD 403.13',
+              'amount': localizedMoney(
+                tester.element(find.byType(AlertDialog).last),
+                'USD',
+                '40313',
+                2,
+              ),
             }),
           ),
           180,
