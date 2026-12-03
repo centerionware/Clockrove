@@ -116,7 +116,10 @@ class TaskConversationDeviceTest {
             .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             .map { android.graphics.Rect().also(it::getBoundsInScreen).top }
             .minOrNull()
-        val bottom = minOf(bounds.bottom, imeTop ?: bounds.bottom) - 80
+        // The persistent workspace bar sits outside the route, so a drag that
+        // starts at the window bottom hits the bar instead of the form.
+        val navigationTop = persistentNavigationTop(root)?.takeIf { it > bounds.centerY() }
+        val bottom = minOf(bounds.bottom, imeTop ?: bounds.bottom, navigationTop ?: bounds.bottom) - 80
         val top = bounds.top + 220
         if (bottom - top < 300) return
         // Start in the ListView gutter so text fields do not consume the drag.
@@ -128,6 +131,20 @@ class TaskConversationDeviceTest {
         )
         ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
         automation.waitForIdle(100, 1000)
+    }
+
+    /** Bottom-most "Navigation" node; the top-right workspace menu shares the label. */
+    private fun persistentNavigationTop(node: AccessibilityNodeInfo): Int? {
+        var top = Int.MIN_VALUE
+        if (node.isVisibleToUser && node.contentDescription?.toString() == "Navigation") {
+            top = android.graphics.Rect().also(node::getBoundsInScreen).top
+        }
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { child ->
+                persistentNavigationTop(child)?.let { top = maxOf(top, it) }
+            }
+        }
+        return top.takeIf { it != Int.MIN_VALUE }
     }
 
     private fun swipePhotoViewer(left: Boolean) {

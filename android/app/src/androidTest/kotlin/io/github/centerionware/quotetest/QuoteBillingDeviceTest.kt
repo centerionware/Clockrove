@@ -128,7 +128,10 @@ class QuoteBillingDeviceTest {
             .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             .map { android.graphics.Rect().also(it::getBoundsInScreen).top }
             .minOrNull()
-        val bottom = minOf(bounds.bottom, imeTop ?: bounds.bottom) - 80
+        // The persistent workspace bar sits outside the route, so a drag that
+        // starts at the window bottom hits the bar instead of the form.
+        val navigationTop = persistentNavigationTop(root)?.takeIf { it > bounds.centerY() }
+        val bottom = minOf(bounds.bottom, imeTop ?: bounds.bottom, navigationTop ?: bounds.bottom) - 80
         val top = bounds.top + 220
         if (bottom - top < 300) return
         val x = bounds.centerX().toFloat()
@@ -148,13 +151,29 @@ class QuoteBillingDeviceTest {
         }
         inject(MotionEvent.ACTION_UP, SystemClock.uptimeMillis(), endY.toFloat())
     }
+    /** Bottom-most "Navigation" node; the top-right workspace menu shares the label. */
+    private fun persistentNavigationTop(node: AccessibilityNodeInfo): Int? {
+        var top = Int.MIN_VALUE
+        if (node.isVisibleToUser && node.contentDescription?.toString() == "Navigation") {
+            top = android.graphics.Rect().also(node::getBoundsInScreen).top
+        }
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { child ->
+                persistentNavigationTop(child)?.let { top = maxOf(top, it) }
+            }
+        }
+        return top.takeIf { it != Int.MIN_VALUE }
+    }
     private fun scrollToStart() {
         val deadline = SystemClock.uptimeMillis() + 15000
         var stationaryPolls = 0
         while (SystemClock.uptimeMillis() < deadline && stationaryPolls < 5) {
             fun scroll(node: AccessibilityNodeInfo): Boolean {
                 for (i in 0 until node.childCount) node.getChild(i)?.let { if (scroll(it)) return true }
-                return node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                // An editable field also reports itself scrollable; its backward
+                // action must not be mistaken for the page reaching the top.
+                return node.isScrollable && node.className?.toString() == "android.widget.ScrollView" &&
+                    node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
             }
             if (automation.rootInActiveWindow?.let(::scroll) == true) {
                 stationaryPolls = 0
