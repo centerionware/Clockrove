@@ -105,19 +105,26 @@ class _TimerScreenState extends ConsumerState<TimerScreen>
         .submit(state, TimerAction.start, jobId: job.id);
   }
 
+  Future<void> _stop(TimerSnapshot state) async {
+    await ref
+        .read(timerActionsProvider.notifier)
+        .submit(state, TimerAction.stop);
+  }
+
   Widget? _jobAction(TimerSnapshot state, JobSummary job, bool disabled) {
-    if (widget.jobsOnly) return null;
     final running = state.running;
     final current = running?.jobId == job.id;
     return TextButton(
-      onPressed: disabled || current
+      onPressed: disabled
           ? null
+          : current
+          ? () => _stop(state)
           : running == null
           ? () => _start(state, job)
           : () => _switch(state, job),
       child: Text(
         current
-            ? AppMessage.running.of(context)
+            ? AppMessage.clockOut.of(context)
             : running == null
             ? AppMessage.clockIn.of(context)
             : AppMessage.switchJob.of(context),

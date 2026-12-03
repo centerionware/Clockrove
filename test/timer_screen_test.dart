@@ -136,7 +136,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(clockIn);
     await tester.pumpAndSettle();
-    expect(find.text(AppMessage.clockOut.english), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text(AppMessage.enableLocation.english),
       200,
@@ -155,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tracking.enableCalls, 1);
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
@@ -197,11 +200,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.running!.jobId, api.jobs.last.id);
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockOut.english));
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+    );
     await tester.pumpAndSettle();
     expect(find.text(AppMessage.idle.english), findsOneWidget);
     expect(api.intents, [
@@ -261,11 +266,13 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockOut.english));
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+    );
     await tester.pumpAndSettle();
     expect(api.running, isNull);
     expect(api.intents, [TimerAction.stop]);
