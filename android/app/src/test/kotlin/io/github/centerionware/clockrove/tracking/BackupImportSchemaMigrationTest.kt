@@ -101,7 +101,12 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
         }
         val started = stage(16, records)
         val review = importStore.finish(database, started.importId)
-        assertTrue(conflictDebug(readAllConflicts(started.importId, review)), review.applyReady)
+        val conflict = requireNotNull(findConflict(started.importId, review, "EXISTING_RECORD_DIFFERS"))
+        assertEquals(listOf("KEEP_LOCAL", "MERGE_IDENTICAL_CONTENT"), conflict["allowedChoices"])
+        importStore.resolveConflict(
+            database, started.importId, review.previewToken, review.localStateVersion,
+            conflict["conflictId"] as String, "KEEP_LOCAL",
+        )
         importStore.apply(database, started.importId, review.previewToken, review.localStateVersion)
         assertEquals(1L, number("SELECT COUNT(*) FROM invoice_accounting_settings WHERE id=1"))
         assertEquals(1L, number(

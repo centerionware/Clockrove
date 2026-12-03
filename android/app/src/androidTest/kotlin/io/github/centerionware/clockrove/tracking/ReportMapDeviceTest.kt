@@ -58,8 +58,21 @@ class ReportMapDeviceTest {
 
     private fun openTab(label: String) {
         waitFor("Clockrove")
-        if (find("Navigation") != null) click("Navigation")
+        if (find("Navigation") == null) {
+            click(label)
+            return
+        }
+        click("Navigation")
+        // The overflow destinations open in a modal sheet. The timer screen also
+        // shows a "Jobs" section heading, so wait for a label that only the sheet
+        // contains before selecting the destination.
+        waitFor("Quotes", 5_000)
         click(label)
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        while (SystemClock.uptimeMillis() < deadline && find("Quotes") != null) {
+            SystemClock.sleep(100)
+        }
+        automation.waitForIdle(250, 5_000)
     }
     private fun click(label: String) {
         val target = waitFor(label)
