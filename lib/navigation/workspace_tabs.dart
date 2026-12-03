@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import 'destination_row.dart';
 
 enum WorkspaceTab {
   time(Icons.schedule, AppMessage.navTime),
@@ -77,7 +78,8 @@ class WorkspaceNavigationScope extends InheritedWidget {
       current != oldWidget.current;
 }
 
-/// Provides the tab switcher above the navigator so every screen can use it.
+/// Provides the tab switcher and bottom navigation above the navigator so every
+/// screen shows the same navigation controls.
 class WorkspaceNavigationHost extends ConsumerWidget {
   const WorkspaceNavigationHost({super.key, required this.child});
 
@@ -87,7 +89,22 @@ class WorkspaceNavigationHost extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => WorkspaceNavigationScope(
     current: ref.watch(workspaceTabProvider).current,
     select: (tab) => _select(ref, tab),
-    child: child,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          // The bar below owns the bottom system inset. Route content must not
+          // reserve it again, and side insets still keep content clear of a
+          // display cutout.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: SafeArea(top: false, bottom: false, child: child),
+          ),
+        ),
+        const WorkspaceNavigation(),
+      ],
+    ),
   );
 
   Future<void> _select(WidgetRef ref, WorkspaceTab tab) async {
@@ -99,5 +116,117 @@ class WorkspaceNavigationHost extends ConsumerWidget {
       if (workspaceRouteObserver.depth >= depth) return;
     }
     tabs.select(tab);
+  }
+}
+
+/// The bottom workspace navigation bar. It stays above the navigator so every
+/// screen keeps the same tab controls and compact menu.
+class WorkspaceNavigation extends ConsumerWidget {
+  const WorkspaceNavigation({super.key});
+
+  Future<void> _choose(BuildContext context, WorkspaceTab current) async {
+    // This bar sits above the navigator, so a sheet needs the navigator's own
+    // overlay context to open inside it rather than above the whole app.
+    final sheetContext = rootNavigatorKey.currentState?.overlay?.context;
+    if (sheetContext == null) return;
+    final tab = await showModalBottomSheet<WorkspaceTab>(
+      context: sheetContext,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final tab in WorkspaceTab.values)
+            DestinationRow(
+              icon: tab.icon,
+              label: tab.label.of(context),
+              selected: current == tab,
+              onTap: () => Navigator.pop(context, tab),
+            ),
+        ],
+      ),
+    );
+    if (tab != null && context.mounted) {
+      WorkspaceNavigationScope.maybeOf(context)?.select(tab);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(workspaceTabProvider).current;
+    final scope = WorkspaceNavigationScope.maybeOf(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    // Same tonal fill, outline and elevation as the top-right workspace menu so
+    // the bottom bar separates from the page in both light and dark mode.
+    final style = theme.textTheme.labelLarge!.copyWith(
+      color: colors.onPrimaryContainer,
+    );
+    return Material(
+      color: colors.primaryContainer,
+      elevation: 3,
+      shadowColor: colors.shadow,
+      shape: Border(top: BorderSide(color: colors.primary)),
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            double needed = 0;
+            for (final tab in WorkspaceTab.values) {
+              final painter = TextPainter(
+                text: TextSpan(text: tab.label.of(context), style: style),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                locale: Localizations.localeOf(context),
+              )..layout();
+              needed += 24 + 8 + painter.width.ceil() + 24;
+              painter.dispose();
+            }
+            if (needed > constraints.maxWidth || scope == null) {
+              return DestinationRow(
+                icon: Icons.menu,
+                label: AppMessage.navMenu.of(context),
+                onTap: scope == null ? null : () => _choose(context, current),
+              );
+            }
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (final tab in WorkspaceTab.values)
+                  Semantics(
+                    container: true,
+                    excludeSemantics: true,
+                    button: true,
+                    label: tab.label.of(context),
+                    onTap: () => scope.select(tab),
+                    selected: current == tab,
+                    child: InkWell(
+                      onTap: () => scope.select(tab),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                tab.icon,
+                                color: current == tab
+                                    ? colors.primary
+                                    : colors.onPrimaryContainer,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(tab.label.of(context), style: style),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 }

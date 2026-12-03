@@ -82,10 +82,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(WorkspaceMenuButton), findsOneWidget);
+    expect(find.byType(WorkspaceNavigation), findsOneWidget);
 
     await tester.tap(find.byTooltip(AppMessage.navMenu.english));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(WorkspaceTab.reports.label.english));
+    await tester.tap(
+      find.widgetWithText(
+        PopupMenuItem<WorkspaceTab>,
+        WorkspaceTab.reports.label.english,
+      ),
+    );
     await tester.pumpAndSettle();
     final current = container.read(workspaceTabProvider).current;
     expect(current, WorkspaceTab.reports);
