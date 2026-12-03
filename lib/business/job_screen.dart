@@ -25,10 +25,7 @@ class JobScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(boardProvider(jobId)).value?.name ?? jobName;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(name),
-        actions: const [WorkspaceMenuButton()],
-      ),
+      appBar: AppBar(title: Text(name), actions: const [WorkspaceMenuButton()]),
       body: SafeArea(
         child: JobDestinations(
           jobId: jobId,
