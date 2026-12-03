@@ -13,6 +13,11 @@ on:
         type: boolean
         default: false
 
+      skip_android:
+        description: Skip Android validation for an already validated patch
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -23,6 +28,7 @@ concurrency:
 
 jobs:
   android:
+    if: ${{ !inputs.skip_android }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
