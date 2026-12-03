@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
 import 'business_calendar_date.dart';
 import 'quote_api.dart';
@@ -124,6 +125,7 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
           onPressed: _busy ? null : () => _load(reset: true),
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(

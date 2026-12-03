@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../business/archive_screen.dart';
 import '../business/business_financial_report_screen.dart';
@@ -10,68 +11,51 @@ import '../help/help_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../tracking/timer_screen.dart';
 import 'destination_row.dart';
+import 'workspace_menu_button.dart';
+import 'workspace_tabs.dart';
 
-enum WorkspaceTab {
-  time(Icons.schedule, AppMessage.navTime),
-  jobs(Icons.work_outline, AppMessage.jobs),
-  quotes(Icons.description_outlined, AppMessage.quotes),
-  reports(Icons.bar_chart, AppMessage.reports),
-  more(Icons.apps, AppMessage.navMore);
+Widget _screen(WorkspaceTab tab) => switch (tab) {
+  WorkspaceTab.time => const TimerScreen(),
+  WorkspaceTab.jobs => const TimerScreen(jobsOnly: true),
+  WorkspaceTab.quotes => const QuotesScreen(),
+  WorkspaceTab.reports => const ReportScreen(),
+  WorkspaceTab.more => const _MoreScreen(),
+};
 
-  const WorkspaceTab(this.icon, this.label);
-  final IconData icon;
-  final AppMessage label;
-
-  Widget screen() => switch (this) {
-    WorkspaceTab.time => const TimerScreen(),
-    WorkspaceTab.jobs => const TimerScreen(jobsOnly: true),
-    WorkspaceTab.quotes => const QuotesScreen(),
-    WorkspaceTab.reports => const ReportScreen(),
-    WorkspaceTab.more => const _MoreScreen(),
-  };
-}
-
-class WorkspaceShell extends StatefulWidget {
+class WorkspaceShell extends ConsumerWidget {
   const WorkspaceShell({super.key});
 
   @override
-  State<WorkspaceShell> createState() => _WorkspaceShellState();
-}
-
-class _WorkspaceShellState extends State<WorkspaceShell> {
-  var current = WorkspaceTab.time;
-  final visited = {WorkspaceTab.time};
-
-  void select(WorkspaceTab value) {
-    setState(() {
-      current = value;
-      visited.add(value);
-    });
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tabs = ref.watch(workspaceTabProvider);
+    final current = tabs.current;
+    void select(WorkspaceTab tab) =>
+        ref.read(workspaceTabProvider.notifier).select(tab);
+    return PopScope(
+      canPop: current == WorkspaceTab.time,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) select(WorkspaceTab.time);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: current.index,
+          children: [
+            for (final tab in WorkspaceTab.values)
+              TickerMode(
+                enabled: tab == current,
+                child: tabs.visited.contains(tab)
+                    ? _screen(tab)
+                    : const SizedBox(),
+              ),
+          ],
+        ),
+        bottomNavigationBar: WorkspaceNavigation(
+          current: current,
+          select: select,
+        ),
+      ),
+    );
   }
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: current == WorkspaceTab.time,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) select(WorkspaceTab.time);
-    },
-    child: Scaffold(
-      body: IndexedStack(
-        index: current.index,
-        children: [
-          for (final tab in WorkspaceTab.values)
-            TickerMode(
-              enabled: tab == current,
-              child: visited.contains(tab) ? tab.screen() : const SizedBox(),
-            ),
-        ],
-      ),
-      bottomNavigationBar: WorkspaceNavigation(
-        current: current,
-        select: select,
-      ),
-    ),
-  );
 }
 
 class WorkspaceNavigation extends StatelessWidget {
@@ -179,7 +163,10 @@ class _MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.navMore.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.navMore.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: ListView(
       children: [
         for (final (icon, label, screen) in const [

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../help/help_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'backup_crypto_v2.dart';
 import 'backup_file_api.dart';
 import 'backup_import_api.dart';
@@ -548,7 +549,10 @@ final class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(AppMessage.restoreBackup.of(context)),
-          actions: [HelpButton(topic: HelpTopic.backups, enabled: !_busy)],
+          actions: [
+            HelpButton(topic: HelpTopic.backups, enabled: !_busy),
+            const WorkspaceMenuButton(),
+          ],
         ),
         body: CustomScrollView(
           slivers: [

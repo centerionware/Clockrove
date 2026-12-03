@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../report_localization.dart';
 import '../../navigation/destination_row.dart';
+import '../../navigation/workspace_menu_button.dart';
 import '../business_api.dart';
 import '../business_command.dart';
 import '../job_screen.dart' show JobDestinations;
@@ -23,6 +24,7 @@ class JobBoardScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.more_horiz),
             tooltip: AppMessage.navMenu.of(context),
+            style: navigationMenuButtonStyle(Theme.of(context).colorScheme),
             onPressed: () async {
               final destination = await showModalBottomSheet<Widget>(
                 context: context,

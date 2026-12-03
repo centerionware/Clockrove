@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../business_api.dart';
 import '../business_command.dart';
+import '../../navigation/workspace_menu_button.dart';
 
 class ReusableTaskLibraryScreen extends ConsumerStatefulWidget {
   const ReusableTaskLibraryScreen({
@@ -29,7 +30,10 @@ class _TemplatesState extends ConsumerState<ReusableTaskLibraryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.reusableTasks.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.reusableTasks.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: Column(
       children: [
         Padding(

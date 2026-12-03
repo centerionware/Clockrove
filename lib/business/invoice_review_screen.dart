@@ -8,6 +8,7 @@ import 'invoice_screen.dart';
 import 'report_api.dart';
 import 'tax_rate.dart';
 import 'legacy_invoice_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class InvoiceReviewScreen extends ConsumerStatefulWidget {
   const InvoiceReviewScreen({
@@ -89,6 +90,7 @@ class _InvoiceReviewScreenState extends ConsumerState<InvoiceReviewScreen> {
               onPressed: _pending ? null : _refresh,
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: SafeArea(

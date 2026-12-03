@@ -11,6 +11,7 @@ import 'quote_scope_api.dart';
 import 'quote_api.dart';
 import 'settings_validation_messages.dart';
 import 'tax_rate.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class QuoteScopeFormScreen extends ConsumerStatefulWidget {
   const QuoteScopeFormScreen({
@@ -627,6 +628,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
               onPressed: _enabled ? () => _load(_targetId) : null,
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: Form(

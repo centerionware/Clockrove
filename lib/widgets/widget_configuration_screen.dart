@@ -7,6 +7,7 @@ import '../business/business_command.dart';
 import '../l10n/app_localizations.dart';
 import '../tracking/timer_api.dart';
 import '../tracking/timer_providers.dart';
+import '../navigation/workspace_menu_button.dart';
 
 const widgetChannel = MethodChannel('clockrove/widget/v1');
 final widgetConfigurationProvider = FutureProvider<Map<String, Object?>>((
@@ -48,7 +49,10 @@ class _WidgetConfigurationScreenState
     return PopScope(
       canPop: !_pending,
       child: Scaffold(
-        appBar: AppBar(title: Text(AppMessage.widgetSettings.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.widgetSettings.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: configuration.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(

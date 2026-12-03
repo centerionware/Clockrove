@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import 'report_api.dart';
 import 'invoice_detail_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class InvoiceScreen extends ConsumerStatefulWidget {
   const InvoiceScreen({
@@ -147,6 +148,7 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
                 ),
           icon: const Icon(Icons.payments_outlined),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: SafeArea(

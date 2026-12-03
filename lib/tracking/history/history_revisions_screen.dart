@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../history_api.dart';
 import 'history_time_format.dart';
+import '../../navigation/workspace_menu_button.dart';
 
 class HistoryRevisionsScreen extends ConsumerStatefulWidget {
   const HistoryRevisionsScreen({
@@ -28,6 +29,7 @@ class _HistoryRevisionsScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(AppMessage.historyEntryChangesTitle.of(context)),
+      actions: const [WorkspaceMenuButton()],
     ),
     body: FutureBuilder(
       future: _data,

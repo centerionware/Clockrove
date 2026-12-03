@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import 'map_provider_settings.dart';
 import 'tile_backoff_client.dart';
+import '../navigation/workspace_menu_button.dart';
 
 /// A new provider per screen; tests supply synthetic tiles without public traffic.
 final workMapTilesProvider =
@@ -221,13 +222,19 @@ class _WorkLocationMapState extends ConsumerState<WorkLocationMap> {
     final settingsState = ref.watch(mapProviderSettingsProvider);
     if (settingsState.isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.workLocationMap.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.workLocationMap.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (settingsState.hasError) {
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.workLocationMap.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.workLocationMap.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: TextButton(
             onPressed: () => ref.invalidate(mapProviderSettingsProvider),
@@ -243,7 +250,10 @@ class _WorkLocationMapState extends ConsumerState<WorkLocationMap> {
     final colors = Theme.of(context).colorScheme;
     final measured = widget.measuredUtc.toLocal();
     return Scaffold(
-      appBar: AppBar(title: Text(AppMessage.workLocationMap.of(context))),
+      appBar: AppBar(
+        title: Text(AppMessage.workLocationMap.of(context)),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Column(

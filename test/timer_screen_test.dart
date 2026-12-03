@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:clockrove/maps/map_provider_settings.dart';
 import 'package:clockrove/maps/work_location_map.dart';
+import 'package:clockrove/navigation/workspace_tabs.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import 'support/map_preview.dart';
@@ -127,11 +128,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(AppMessage.idle.english), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(AppMessage.clockIn.english), 200);
+    final clockIn = find.widgetWithText(
+      FilledButton,
+      AppMessage.clockIn.english,
+    );
+    await tester.scrollUntilVisible(clockIn, 200);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockIn.english));
+    await tester.tap(clockIn);
     await tester.pumpAndSettle();
-    expect(find.text(AppMessage.clockOut.english), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text(AppMessage.enableLocation.english),
       200,
@@ -150,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tracking.enableCalls, 1);
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
@@ -192,11 +200,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.running!.jobId, api.jobs.last.id);
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockOut.english));
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+    );
     await tester.pumpAndSettle();
     expect(find.text(AppMessage.idle.english), findsOneWidget);
     expect(api.intents, [
@@ -256,11 +266,13 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text(AppMessage.clockOut.english),
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
       -200,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppMessage.clockOut.english));
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppMessage.clockOut.english),
+    );
     await tester.pumpAndSettle();
     expect(api.running, isNull);
     expect(api.intents, [TimerAction.stop]);
@@ -328,7 +340,7 @@ void main() {
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: dark ? ClockroveTheme.dark() : ClockroveTheme.light(),
-              home: const TimerScreen(),
+              home: WorkspaceNavigationHost(child: const TimerScreen()),
             ),
           ),
         ),

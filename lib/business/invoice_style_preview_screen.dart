@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'report_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class InvoiceStylePreviewScreen extends ConsumerStatefulWidget {
   const InvoiceStylePreviewScreen({
@@ -59,6 +60,7 @@ class _InvoiceStylePreviewScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(AppMessage.invoiceStylePreviewTitle.of(context)),
+      actions: const [WorkspaceMenuButton()],
     ),
     body: SafeArea(
       child: Column(

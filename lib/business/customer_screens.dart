@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'settings_api.dart';
@@ -10,7 +11,10 @@ class CustomersScreen extends ConsumerWidget {
   const CustomersScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.customers.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.customers.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     floatingActionButton: FloatingActionButton.extended(
       elevation: 0,
       focusElevation: 0,
@@ -108,6 +112,7 @@ class _CustomerEditorState extends ConsumerState<CustomerEditor> {
               ? AppMessage.customerNew.of(context)
               : AppMessage.customerDetails.of(context),
         ),
+        actions: const [WorkspaceMenuButton()],
       ),
       bottomNavigationBar: SafeArea(
         top: false,

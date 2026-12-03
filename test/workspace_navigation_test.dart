@@ -20,6 +20,7 @@ import 'package:clockrove/l10n/language_preference.dart';
 import 'package:clockrove/main.dart';
 import 'package:clockrove/navigation/destination_row.dart';
 import 'package:clockrove/navigation/workspace_shell.dart';
+import 'package:clockrove/navigation/workspace_tabs.dart';
 import 'package:clockrove/tracking/history_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/tracking_api.dart';
@@ -362,6 +363,7 @@ void main() {
       Future<void> checkChooser(AppMessage entry, WorkKind initial) async {
         final entryText = find.text(translation(entry));
         await tester.ensureVisible(entryText);
+        await _pumpNavigation(tester);
         await tester.tap(entryText);
         await _pumpNavigation(tester);
         Finder choice(WorkKind kind) => find.byKey(ValueKey(kind));

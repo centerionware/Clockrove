@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'invoice_detail_screen.dart';
 import 'quote_invoice_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class QuoteRelatedInvoicesScreen extends ConsumerStatefulWidget {
   const QuoteRelatedInvoicesScreen({super.key, required this.quoteId});
@@ -75,6 +76,7 @@ class _QuoteRelatedInvoicesState
           onPressed: _reading ? null : _read,
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: ListView(

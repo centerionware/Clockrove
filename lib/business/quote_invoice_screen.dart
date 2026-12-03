@@ -16,6 +16,7 @@ import 'quote_scope_screen.dart';
 import 'report_screen.dart' show reportDate;
 import 'settings_validation_messages.dart';
 import 'tax_rate.dart';
+import '../navigation/workspace_menu_button.dart';
 
 AppMessage quoteInvoiceProblem(String? code) => switch (code) {
   'QUOTE_INVOICE_MAPPING_REQUIRED' => AppMessage.quoteInvoiceMappingRequired,
@@ -81,7 +82,10 @@ class _QuoteInvoiceScreenState extends ConsumerState<QuoteInvoiceScreen> {
         );
       }
       return Scaffold(
-        appBar: AppBar(title: Text(AppMessage.invoiceActualWork.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.invoiceActualWork.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: snapshot.hasError
               ? TextButton(
@@ -465,6 +469,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
               onPressed: _enabled && _job != null ? _load : null,
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: Form(

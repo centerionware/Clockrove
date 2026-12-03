@@ -9,6 +9,7 @@ import 'actual_cost_labels.dart';
 import 'report_api.dart';
 import 'settings_api.dart';
 import 'settings_validation_messages.dart';
+import '../navigation/workspace_menu_button.dart';
 
 String _costDateLabel(ActualCostEntry entry) {
   final local = DateTime.fromMillisecondsSinceEpoch(
@@ -132,6 +133,7 @@ class _ActualCostScreenState extends ConsumerState<ActualCostScreen>
           onPressed: _load,
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
@@ -416,6 +418,7 @@ class _ActualCostEditorState extends ConsumerState<ActualCostEditor> {
               ? AppMessage.actualCostAddTitle.of(context)
               : AppMessage.actualCostEditTitle.of(context),
         ),
+        actions: const [WorkspaceMenuButton()],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

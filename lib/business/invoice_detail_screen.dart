@@ -9,6 +9,7 @@ import 'invoice_lifecycle_editor.dart';
 import 'legacy_invoice_screen.dart';
 import 'payment_api.dart';
 import 'payment_editor.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class InvoiceDetailScreen extends ConsumerWidget {
   const InvoiceDetailScreen({super.key, required this.invoiceId});
@@ -20,11 +21,17 @@ class InvoiceDetailScreen extends ConsumerWidget {
       skipLoadingOnReload: true,
       skipError: true,
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.invoiceDetailTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.invoiceDetailTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.invoiceDetailTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.invoiceDetailTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: TextButton(
             onPressed: () => ref.invalidate(invoicePaymentsProvider(invoiceId)),
@@ -154,6 +161,7 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
                         ref.invalidate(invoicePaymentsProvider(data.invoiceId)),
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: ListView(

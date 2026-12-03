@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../business/settings_api.dart';
 import '../help/help_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../navigation/workspace_menu_button.dart';
 import '../tracking/timer_api.dart';
 import '../tracking/timer_providers.dart';
 import 'automation_api.dart';
@@ -373,6 +374,7 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
             tooltip: AppMessage.automationRefresh.of(context),
             icon: const Icon(Icons.refresh_rounded),
           ),
+          const WorkspaceMenuButton(),
         ],
       ),
       body: Center(
@@ -645,22 +647,6 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
           ),
         ),
       ),
-    );
-  }
-}
-
-class JobSiteSubtitle extends ConsumerWidget {
-  const JobSiteSubtitle({super.key, required this.jobId});
-  final String jobId;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(automationSnapshotProvider(jobId)).asData?.value;
-    return Text(
-      state?.reviews.isNotEmpty == true
-          ? AppMessage.automationReviewTitle.of(context)
-          : state?.departed != null
-          ? AppMessage.automationDeparturePending.of(context)
-          : AppMessage.worksitesAutomation.of(context),
     );
   }
 }

@@ -10,6 +10,7 @@ import '../history_api.dart';
 import '../timer_providers.dart';
 import 'history_revisions_screen.dart';
 import 'history_time_format.dart';
+import '../../navigation/workspace_menu_button.dart';
 
 class HistoryEditor extends ConsumerStatefulWidget {
   const HistoryEditor({super.key, required this.jobId, this.sessionId});
@@ -410,6 +411,7 @@ class _HistoryEditorState extends ConsumerState<HistoryEditor> {
                       ),
                 icon: const Icon(Icons.history),
               ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: _loading

@@ -7,6 +7,7 @@ import '../tracking/history_api.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'payment_api.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class InvoicePaymentEditor extends ConsumerWidget {
   const InvoicePaymentEditor({
@@ -25,11 +26,17 @@ class InvoicePaymentEditor extends ConsumerWidget {
       skipLoadingOnReload: true,
       skipError: true,
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.paymentTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.paymentTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => Scaffold(
-        appBar: AppBar(title: Text(AppMessage.paymentTitle.of(context))),
+        appBar: AppBar(
+          title: Text(AppMessage.paymentTitle.of(context)),
+          actions: const [WorkspaceMenuButton()],
+        ),
         body: Center(
           child: TextButton(
             onPressed: () => ref.invalidate(invoicePaymentsProvider(invoiceId)),
@@ -312,6 +319,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
                         ref.invalidate(invoicePaymentsProvider(data.invoiceId)),
               icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
           ],
         ),
         body: ListView(

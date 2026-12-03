@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
+import '../navigation/workspace_menu_button.dart';
 
 enum HelpTopic {
   timekeeping(AppMessage.helpTimekeeping, AppMessage.helpTimekeepingBody),
@@ -85,7 +86,10 @@ class _HelpScreenState extends State<HelpScreen> {
           topic.body(context).toLowerCase().contains(_query),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(AppMessage.help.of(context))),
+      appBar: AppBar(
+        title: Text(AppMessage.help.of(context)),
+        actions: const [WorkspaceMenuButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -137,7 +141,10 @@ class HelpTopicScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppMessage.help.of(context))),
+    appBar: AppBar(
+      title: Text(AppMessage.help.of(context)),
+      actions: const [WorkspaceMenuButton()],
+    ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [

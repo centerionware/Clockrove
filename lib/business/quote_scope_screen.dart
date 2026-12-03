@@ -7,6 +7,7 @@ import 'business_api.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
 import 'quote_scope_form_screen.dart';
+import '../navigation/workspace_menu_button.dart';
 
 class QuoteScopeScreen extends ConsumerStatefulWidget {
   const QuoteScopeScreen({
@@ -45,6 +46,7 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
           onPressed: _refresh,
           icon: const Icon(Icons.refresh),
         ),
+        const WorkspaceMenuButton(),
       ],
     ),
     body: FutureBuilder<QuoteScopeData>(
