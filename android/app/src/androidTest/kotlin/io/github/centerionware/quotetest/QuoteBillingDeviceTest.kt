@@ -212,9 +212,14 @@ class QuoteBillingDeviceTest {
         // be focused yet omit ACTION_SET_TEXT until the input connection opens.
         until("Keyboard did not open for $label") { keyboardVisible() }
         // The IME can occlude the field's semantics bounds (including its
-        // counter) after focus. Reveal from the form top if the focused node
-        // moved out of the resized viewport.
-        reveal(label, true)
+        // counter) after focus. If the focused node lost its input connection,
+        // click the visible field again; scrolling here can unfocus it.
+        if (find(label, true) == null) reveal(label, true)
+        val focused = waitFor(label, true)
+        if (focused.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }) {
+            assertTrue("Could not refocus $label", focused.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            until("Keyboard did not reopen for $label") { keyboardVisible() }
+        }
         var editable: AccessibilityNodeInfo? = null
         until("Focused field did not expose text entry for $label") {
             editable = find(label, true)?.takeIf { node ->
