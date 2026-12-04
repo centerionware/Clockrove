@@ -315,13 +315,15 @@ internal object GeofenceStore {
                 result.state.sites[it.registrationKey]?.presence == GeofenceMembership.Presence.OUTSIDE
             }) {
                 db.execSQL("UPDATE automation_policies SET armed=1,suppressed=0 WHERE job_id=?", arrayOf(job))
-            } else if (value == GeofenceMembership.Presence.INSIDE) {
-                // A confirmed entry is itself the qualified arrival. Requiring an earlier exit
-                // observation meant a disarmed job (after a monitoring fault or a review reset)
-                // waited for a departure Android never reports, so the arrival was discarded.
-                // Suppression still wins: a manual stop inside keeps needing a real exit first.
-                db.execSQL("UPDATE automation_policies SET armed=1 WHERE job_id=? AND suppressed=0", arrayOf(job))
             }
+        }
+        // A confirmed entry is the qualified arrival: it arms the job and clears a suppression
+        // left by a stop whose exit Android never delivered, so a disarmed or suppressed site
+        // cannot swallow the next arrival or block the handoff from another job. Facts at or
+        // before the manual stop or the configuration barrier were already excluded above, and
+        // a still-inside observation never counts as an entry.
+        result.enteredJobs.forEach { job ->
+            db.execSQL("UPDATE automation_policies SET armed=1,suppressed=0 WHERE job_id=?", arrayOf(job))
         }
         val enriched = result.copy(lateOrConflictingSites = warnings)
         return Observation(enriched, select(db, enriched, activeSessionId), result.state != before || warnings.isNotEmpty())

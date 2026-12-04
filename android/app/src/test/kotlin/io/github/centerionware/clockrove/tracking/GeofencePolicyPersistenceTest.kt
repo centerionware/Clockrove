@@ -348,6 +348,37 @@ class GeofencePolicyPersistenceTest {
         }
     }
 
+    @Test fun arrivalAtAFaultDisarmedSiteStillHandsOffDuringTheRunningJobsGrace() {
+        val other = repository.createJob("Synthetic other")
+        configure(grace = 30)
+        configure(other, listOf("other-site"))
+        event("both-out", OUTSIDE, 1100, "site", "other-site")
+        val otherSession = event("other-entry", INSIDE, 2000, "other-site").startedSessionId!!
+        event("other-exit", OUTSIDE, 3000, "other-site")
+        assertEquals(TimerRepository.Departure(otherSession, 3000, 3000 + 30 * 60_000L), repository.pendingDeparture())
+
+        // A monitoring fault disarms the idle arriving job. The handoff must not
+        // depend on that job still being armed from an older observation.
+        clock = 3500
+        repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
+        assertFalse(repository.automationPolicies().first { it.settings.jobId == job }.armed)
+
+        val handoff = event("arrival-at-first", INSIDE, 3600, "site")
+
+        val running = repository.snapshot().running!!
+        assertEquals(job, running.jobId)
+        assertEquals(3600L, running.startUtcMillis)
+        assertEquals(running.id, handoff.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        SQLiteDatabase.openOrCreateDatabase(
+            RuntimeEnvironment.getApplication().getDatabasePath("clockrove.db"), null,
+        ).use { db ->
+            db.rawQuery("SELECT end_ms FROM sessions WHERE id=?", arrayOf(otherSession)).use {
+                assertTrue(it.moveToFirst()); assertEquals(3000L, it.getLong(0))
+            }
+        }
+    }
+
     @Test fun ambiguousArrivalsDuringGraceKeepThePendingDepartureUnswitched() {
         val second = repository.createJob("Synthetic second")
         val third = repository.createJob("Synthetic third")
