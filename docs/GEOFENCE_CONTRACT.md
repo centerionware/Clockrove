@@ -34,21 +34,33 @@ Manual/newer facts win over obsolete callbacks. Contradictions affecting recorde
 work require review; a pre-manual callback cannot create an idle approval loop.
 
 Configuring the area the worker already stands in starts work without waiting for a
-redundant entry callback, because the worker has not moved. Known outside state arms
-a subsequent qualified entry; re-enabling a job while away also re-arms it so the next
-arrival starts without an extra exit. Automation never fabricates membership: with no
-observation and no current fix, a save only records configuration. Manual stop/switch suppresses the previous job while inside or
-uncertain; an already-known outside job still requires a later fresh entry. Explicit
+redundant entry callback, because the worker has not moved. A confirmed entry is
+itself the qualified arrival: it arms the job and starts work, so a job that lost
+arming through a monitoring fault, a review reset or a configuration save cannot
+discard the next real arrival while it waits for a departure Android never reported.
+Known outside state also arms a later entry; re-enabling a job while away re-arms it
+so the next arrival starts without an extra exit. Automation never fabricates
+membership: with no observation and no current fix, a save only records
+configuration. Manual stop/switch suppresses the job only while its last known
+presence is inside; a stop recorded with unknown presence does not suppress,
+because Android reports no exit for a worker it never placed inside. A still-inside
+observation is not an entry and does not clear that suppression. A confirmed entry
+clears a suppression left by a stop whose exit was never delivered, and revisions
+are bounded by the configuration and manual barriers below; a late or pre-barrier
+fact changes nothing. An inside fact is stale once a session at another job started
+after that sighting, because the worker demonstrably was elsewhere, so the next
+entry for it counts as an arrival. Explicit
 manual start is always allowed subject to normal time/overlap checks. Auto-entry
 never replaces a session that has not recorded a departure. When a uniquely
 eligible job entry arrives while the active session has a pending automatic
 departure, the same serialized transaction finalizes the active session at its
 recorded exit and starts the arriving job at its observed entry. The old job's
 grace permits only its own timely re-entry; it does not transfer to the new
-session or assign the travel gap. Multiple eligible arrivals, review holds,
-unarmed or suppressed jobs, and observations before the recorded exit leave the
-active session and its pending departure unchanged. Multiple idle eligible jobs
-yield choices for a notification/deep link, not a background activity launch.
+session or assign the travel gap. Multiple eligible arrivals, review holds, and
+observations before the recorded exit (or at/before the configuration and manual
+barriers) leave the active session and its pending departure unchanged. Multiple
+idle eligible jobs yield choices for a notification/deep link, not a background
+activity launch.
 
 The final known exit among a job's enabled sites sets its detected departure.
 Overlapping/unknown sites do not fabricate departure. Timely re-entry cancels a
@@ -61,7 +73,7 @@ session at its recorded exit and starts the arriving job at its observed entry;
 the gap between those boundaries remains unassigned. A timely re-entry received
 after that finalization creates review state instead of
 silently reopening or manufacturing work. Explicit acceptGeofenceReview preserves
-recorded history, rotates registrations and waits for new qualified exit/entry;
+recorded history, rotates registrations and waits for a new qualified entry;
 future correction UI must let the user review those existing boundaries first.
 
 Platform geofence receiver/registration, background permission UI and review
@@ -95,8 +107,9 @@ Invalid event clocks and finite registration/permission/provider/recovery proble
 codes use the same review hold. Upcoming native adapters must report these faults
 through geofenceProblem rather than interpreting missing callbacks as departure.
 
-Idle faults reset/disarm current membership and recover through fresh outside and
-entry observations, without demanding history review when no work was affected.
+Idle faults reset current membership and recover through a fresh entry or outside
+observation; a confirmed entry alone re-arms the job, without demanding history
+review when no work was affected.
 A new timely return cancels grace and clears uncertainty for that active session.
 Manual stop/switch resolves uncertainty for the session being explicitly closed,
 while alerts for older finalized work remain available for correction. Expiry is
@@ -140,7 +153,9 @@ expiry guarantee is presented to the user.
 `AndroidGeofencePlatform` removes this app's previous PendingIntent inventory
 before adding at most 100 desired sites. Registration IDs are the repository's
 configuration-generation UUIDs. Initial ENTER/EXIT observations establish facts;
-they do not bypass outside-then-entry arming. The callback token is explicit and
+a confirmed entry that clears the configuration and manual barriers arms the job and
+starts work, while a baseline observation captured at registration changes nothing.
+The callback token is explicit and
 mutable as required by Play Services, and the receiver is private. Precise and,
 on API 29+, background location are checked separately from manual sampling.
 The manifest declares background access; a purpose-specific activation/settings
