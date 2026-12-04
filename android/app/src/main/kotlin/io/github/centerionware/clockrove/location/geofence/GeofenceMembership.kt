@@ -19,6 +19,10 @@ internal object GeofenceMembership {
     )
     data class StartSelection(val startJobId: String? = null, val choices: Set<String> = emptySet())
 
+    /**
+     * [staleInsideJobs] voids an inside fact that work at another job has already disproved, so
+     * an exit callback Android never delivered cannot hide the next arrival indefinitely.
+     */
     fun apply(
         state: State,
         configuredSites: List<Site>,
@@ -26,6 +30,7 @@ internal object GeofenceMembership {
         presence: Presence,
         observedUtcMillis: Long,
         archivedJobs: Set<String> = emptySet(),
+        staleInsideJobs: Set<String> = emptySet(),
     ): Result {
         require(presence != Presence.UNKNOWN) { "Missing GPS is not a transition" }
         require(configuredSites.all { it.id.isNotBlank() && it.jobId.isNotBlank() })
@@ -55,8 +60,11 @@ internal object GeofenceMembership {
             val current = jobPresence(sites, records)
             if (current == Presence.INSIDE) inside.add(job)
             if (current != Presence.UNKNOWN) {
-                if (current == Presence.INSIDE && previous[job] != Presence.INSIDE) entered.add(job)
-                if (current == Presence.OUTSIDE && previous[job] == Presence.INSIDE) departed.add(job)
+                val prior = if (job in staleInsideJobs && current == Presence.INSIDE) {
+                    Presence.OUTSIDE
+                } else previous[job]
+                if (current == Presence.INSIDE && prior != Presence.INSIDE) entered.add(job)
+                if (current == Presence.OUTSIDE && prior == Presence.INSIDE) departed.add(job)
                 definitive[job] = current
             }
             // Unknown does not erase an earlier inside observation or prove exit.

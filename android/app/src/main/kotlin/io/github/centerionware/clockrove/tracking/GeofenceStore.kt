@@ -302,8 +302,21 @@ internal object GeofenceStore {
         val barrierKeys = sites.filter { site -> site.registrationKey in keys && policyByJob[site.jobId]?.let {
             it.manualBarrierUtcMillis != null && observed <= it.manualBarrierUtcMillis
         } == true }.map { it.registrationKey }.toSet()
+        // A stop while the app still believed the worker was inside can outlive a missed exit:
+        // Android never sends the exit, so the next real entry arrives as a continuation and the
+        // site waits for a departure that will not come. A session at another job after the
+        // stored inside sighting proves that sighting is stale, so the entry stands as an arrival.
+        val staleInsideJobs = if (presence == GeofenceMembership.Presence.INSIDE) {
+            val latestStarts = db.rawQuery("SELECT job_id,MAX(start_utc_ms) FROM sessions GROUP BY job_id", null)
+                .use { rows -> buildMap { while (rows.moveToNext()) put(rows.getString(0), rows.getLong(1)) } }
+            sites.filter { site ->
+                val prior = records[site.registrationKey]
+                site.registrationKey in keys && prior != null && prior.presence == GeofenceMembership.Presence.INSIDE &&
+                    prior.observedUtcMillis < (latestStarts.filterKeys { it != site.jobId }.values.maxOrNull() ?: Long.MIN_VALUE)
+            }.map { it.jobId }.toSet()
+        } else emptySet()
         val result = GeofenceMembership.apply(before, sites.map { GeofenceMembership.Site(it.registrationKey, it.jobId) },
-            keys - barrierKeys - olderFactsKeys, presence, observed)
+            keys - barrierKeys - olderFactsKeys, presence, observed, staleInsideJobs = staleInsideJobs)
         val warnings = result.lateOrConflictingSites + barrierKeys
         result.state.sites.forEach { (key, value) ->
             db.execSQL("UPDATE work_sites SET presence=?,observed_ms=? WHERE registration_key=?",

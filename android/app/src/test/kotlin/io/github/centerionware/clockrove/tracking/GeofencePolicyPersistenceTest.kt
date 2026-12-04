@@ -379,6 +379,29 @@ class GeofencePolicyPersistenceTest {
         }
     }
 
+    @Test fun arrivalAfterAMissedExitHandsOffOnceWorkElsewhereProvesTheInsideFactStale() {
+        val other = repository.createJob("Synthetic other")
+        configure(grace = 30)
+        configure(other, listOf("other-site"))
+        event("both-out", OUTSIDE, 1100, "site", "other-site")
+        // The earlier visit to the first site ended with a manual stop inside and no exit fact.
+        assertNotNull(event("first-entry", INSIDE, 1200, "site").startedSessionId)
+        assertNull(stop("stop-at-first", 1300).conflict)
+        // Clocking in at the other job afterwards disproves "still inside the first site".
+        val otherSession = event("other-entry", INSIDE, 2000, "other-site").startedSessionId!!
+        event("other-exit", OUTSIDE, 3000, "other-site")
+        assertEquals(TimerRepository.Departure(otherSession, 3000, 3000 + 30 * 60_000L), repository.pendingDeparture())
+
+        val handoff = event("return-to-first", INSIDE, 3600, "site")
+
+        val running = repository.snapshot().running!!
+        assertEquals(job, running.jobId)
+        assertEquals(3600L, running.startUtcMillis)
+        assertEquals(running.id, handoff.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        assertFalse(repository.automationPolicies().first { it.settings.jobId == job }.suppressed)
+    }
+
     @Test fun ambiguousArrivalsDuringGraceKeepThePendingDepartureUnswitched() {
         val second = repository.createJob("Synthetic second")
         val third = repository.createJob("Synthetic third")
