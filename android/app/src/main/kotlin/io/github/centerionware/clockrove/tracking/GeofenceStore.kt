@@ -234,12 +234,20 @@ internal object GeofenceStore {
         return null
     }
 
-    /** Caller runs this in the same transaction that commits the manual stop/switch. */
+    /**
+     * Caller runs this in the same transaction that commits the manual stop/switch.
+     * Only a job the worker is known to be inside is suppressed: with no confirmed presence
+     * there is no departure to wait for, and demanding one left the job unable to start on
+     * the next real arrival because Android never reports an exit for a worker it never
+     * placed inside the area.
+     */
     fun manualStop(db: SQLiteDatabase, jobId: String, at: Long) {
         db.execSQL("DELETE FROM geofence_conflicts WHERE requires_history_review=0 AND session_id IN (SELECT id FROM sessions WHERE job_id=? AND end_ms IS NULL)", arrayOf(jobId))
-        val outside = policies(db).firstOrNull { it.settings.jobId == jobId }?.lastPresence == GeofenceMembership.Presence.OUTSIDE
+        val presence = policies(db).firstOrNull { it.settings.jobId == jobId }?.lastPresence
+        val outside = presence == GeofenceMembership.Presence.OUTSIDE
+        val inside = presence == GeofenceMembership.Presence.INSIDE
         db.execSQL("UPDATE automation_policies SET suppressed=?,armed=?,manual_barrier_ms=CASE WHEN manual_barrier_ms IS NULL OR manual_barrier_ms<? THEN ? ELSE manual_barrier_ms END WHERE job_id=?",
-            arrayOf<Any?>(if (outside) 0 else 1, if (outside) 1 else 0, at, at, jobId))
+            arrayOf<Any?>(if (inside) 1 else 0, if (outside) 1 else 0, at, at, jobId))
     }
 
     /** Explicit acceptance preserves all recorded history and waits for new qualified entry. */
@@ -307,6 +315,12 @@ internal object GeofenceStore {
                 result.state.sites[it.registrationKey]?.presence == GeofenceMembership.Presence.OUTSIDE
             }) {
                 db.execSQL("UPDATE automation_policies SET armed=1,suppressed=0 WHERE job_id=?", arrayOf(job))
+            } else if (value == GeofenceMembership.Presence.INSIDE) {
+                // A confirmed entry is itself the qualified arrival. Requiring an earlier exit
+                // observation meant a disarmed job (after a monitoring fault or a review reset)
+                // waited for a departure Android never reports, so the arrival was discarded.
+                // Suppression still wins: a manual stop inside keeps needing a real exit first.
+                db.execSQL("UPDATE automation_policies SET armed=1 WHERE job_id=? AND suppressed=0", arrayOf(job))
             }
         }
         val enriched = result.copy(lateOrConflictingSites = warnings)

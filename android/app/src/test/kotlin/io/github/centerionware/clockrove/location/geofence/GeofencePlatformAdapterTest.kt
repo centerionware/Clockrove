@@ -255,13 +255,14 @@ class GeofencePlatformAdapterTest {
     @Test fun definiteCallbacksStartOnceAndReplayDoesNotRepeatLocationHandoff() {
         configure()
         event(GeofenceMembership.Presence.INSIDE, 1500)
-        assertTrue(starts.isEmpty())
-        event(GeofenceMembership.Presence.OUTSIDE, 2000)
-        event(GeofenceMembership.Presence.INSIDE, 3000)
         val session = repository.snapshot().running!!.id
-        event(GeofenceMembership.Presence.INSIDE, 3000)
+        event(GeofenceMembership.Presence.INSIDE, 1500)
         assertEquals(listOf(session), starts)
         assertTrue(repository.locationPoints(session).isEmpty())
+        event(GeofenceMembership.Presence.OUTSIDE, 2000)
+        event(GeofenceMembership.Presence.INSIDE, 3000)
+        assertEquals(listOf(session), starts)
+        assertEquals(session, repository.snapshot().running!!.id)
     }
 
     @Test fun overlappingJobsNotifyOnceWithoutStartingOrSwitchingWork() {
