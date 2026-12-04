@@ -4,6 +4,10 @@ Geofence candidate fix and pending acceptance are tracked in [November 13 regres
 Updated 2026-12-02. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
 
+## December 2 UI overhaul localization
+
+PR #127 includes the six localization repairs through `b60f2ac`. The source changes and outstanding acceptance checks are recorded in the [localization audit](docs/fix_localization.md). Final validation and human translation review remain open.
+
 ## December 2 report default range and cold-start re-entry
 
 Code PR [#125](https://github.com/centerionware/Clockrove/pull/125), merged as
