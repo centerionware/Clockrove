@@ -22,7 +22,7 @@ class JobBoardScreen extends ConsumerWidget {
       appBar: AppBar(
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_horiz),
+            icon: const Icon(Icons.menu),
             tooltip: AppMessage.navMenu.of(context),
             style: navigationMenuButtonStyle(Theme.of(context).colorScheme),
             onPressed: () async {

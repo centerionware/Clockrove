@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -104,18 +103,15 @@ class QuoteBillingDeviceTest {
         }
     }
     private fun reveal(label: String, editable: Boolean = false) {
+        var reset = false
         until("Actual app never exposed $label") {
             if (find(label, editable) != null) true else {
-                fun scroll(node: AccessibilityNodeInfo): Boolean {
-                    // Prefer the vertical form over editable text's own scroll
-                    // actions. Route semantics can arrive after navigation.
-                    if (node.isVisibleToUser && node.isScrollable && node.className?.toString() == "android.widget.ScrollView" &&
-                        node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return true
-                    for (i in 0 until node.childCount) node.getChild(i)?.let { if (scroll(it)) return true }
-                    return false
+                if (!reset) {
+                    scrollToStart()
+                    reset = true
+                } else {
+                    swipeContent(up = true)
                 }
-                val scrolled = automation.rootInActiveWindow?.let(::scroll) == true
-                if (!scrolled) swipeContent(up = true)
                 SystemClock.sleep(150)
                 false
             }
@@ -123,54 +119,63 @@ class QuoteBillingDeviceTest {
     }
     private fun swipeContent(up: Boolean) {
         val root = automation.rootInActiveWindow ?: return
-        val bounds = android.graphics.Rect().also(root::getBoundsInScreen)
+        val window = android.graphics.Rect().also(root::getBoundsInScreen)
         val imeTop = automation.windows
             .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             .map { android.graphics.Rect().also(it::getBoundsInScreen).top }
             .minOrNull()
-        val bottom = minOf(bounds.bottom, imeTop ?: bounds.bottom) - 80
-        val top = bounds.top + 220
+        // The persistent workspace bar sits outside the route, so a drag that
+        // starts at the window bottom hits the bar instead of the form. Swipe
+        // in the form's gutter as well so a field cannot consume the drag.
+        val scroll = contentScrollBounds(root)
+        val navigationTop = persistentNavigationTop(root)?.takeIf { it > window.centerY() }
+        val top = (scroll?.top ?: window.top) + 60
+        val bottom = minOf(
+            scroll?.bottom ?: window.bottom,
+            imeTop ?: window.bottom,
+            navigationTop ?: window.bottom,
+        ) - 60
         if (bottom - top < 300) return
-        val x = bounds.centerX().toFloat()
-        val startY = if (up) bottom - 80 else top + 80
-        val endY = if (up) top + (bottom - top) * 2 / 5 else bottom - 160
-        val downTime = SystemClock.uptimeMillis()
-        fun inject(action: Int, eventTime: Long, y: Float) {
-            val event = MotionEvent.obtain(downTime, eventTime, action, x, y, 0)
-            try { automation.injectInputEvent(event, true) } finally { event.recycle() }
+        val x = (scroll?.left ?: window.left) + 32
+        val startY = if (up) bottom - 60 else top + 60
+        val endY = if (up) top + (bottom - top) * 2 / 5 else bottom - 60
+        val command = automation.executeShellCommand("input swipe $x $startY $x $endY 350")
+        ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
+        automation.waitForIdle(100, 1000)
+    }
+    /** Largest visible vertical form; used for a drag that starts in its gutter. */
+    private fun contentScrollBounds(root: AccessibilityNodeInfo): android.graphics.Rect? {
+        var best: android.graphics.Rect? = null
+        fun visit(node: AccessibilityNodeInfo) {
+            if (node.isVisibleToUser && node.className?.toString() == "android.widget.ScrollView") {
+                val candidate = android.graphics.Rect().also(node::getBoundsInScreen)
+                if (candidate.width() > 0 && candidate.height() > 0 &&
+                    (best == null || candidate.width() * candidate.height() > best!!.width() * best!!.height())) {
+                    best = candidate
+                }
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let(::visit)
         }
-        inject(MotionEvent.ACTION_DOWN, downTime, startY.toFloat())
-        for (step in 1..8) {
-            val eventTime = SystemClock.uptimeMillis() + 16
-            val y = startY + (endY - startY) * step / 8
-            inject(MotionEvent.ACTION_MOVE, eventTime, y.toFloat())
-            SystemClock.sleep(16)
+        visit(root)
+        return best
+    }
+    /** Bottom-most "Navigation" node; the top-right workspace menu shares the label. */
+    private fun persistentNavigationTop(node: AccessibilityNodeInfo): Int? {
+        var top = Int.MIN_VALUE
+        if (node.isVisibleToUser && node.contentDescription?.toString() == "Navigation") {
+            top = android.graphics.Rect().also(node::getBoundsInScreen).top
         }
-        inject(MotionEvent.ACTION_UP, SystemClock.uptimeMillis(), endY.toFloat())
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { child ->
+                persistentNavigationTop(child)?.let { top = maxOf(top, it) }
+            }
+        }
+        return top.takeIf { it != Int.MIN_VALUE }
     }
     private fun scrollToStart() {
-        val deadline = SystemClock.uptimeMillis() + 15000
-        var stationaryPolls = 0
-        while (SystemClock.uptimeMillis() < deadline && stationaryPolls < 5) {
-            fun scroll(node: AccessibilityNodeInfo): Boolean {
-                for (i in 0 until node.childCount) node.getChild(i)?.let { if (scroll(it)) return true }
-                return node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-            }
-            if (automation.rootInActiveWindow?.let(::scroll) == true) {
-                stationaryPolls = 0
-            } else {
-                if (stationaryPolls == 0) {
-                    repeat(8) {
-                        swipeContent(up = false)
-                        SystemClock.sleep(120)
-                    }
-                }
-                // Flutter scroll actions can briefly return false while a
-                // previous movement is still settling. Keep polling so one
-                // transient result cannot leave the next action off-screen.
-                stationaryPolls++
-            }
-            SystemClock.sleep(150)
+        repeat(8) {
+            swipeContent(up = false)
+            SystemClock.sleep(120)
         }
     }
     private fun revealDetailStatus(label: String) {
@@ -199,7 +204,6 @@ class QuoteBillingDeviceTest {
     }
     private fun enter(label: String, value: String) {
         hideKeyboard()
-        if (find(label, true) == null) scrollToStart()
         reveal(label, true)
         val field = waitFor(label, true)
         assertTrue("Could not focus $label", field.performAction(AccessibilityNodeInfo.ACTION_CLICK))
@@ -208,9 +212,14 @@ class QuoteBillingDeviceTest {
         // be focused yet omit ACTION_SET_TEXT until the input connection opens.
         until("Keyboard did not open for $label") { keyboardVisible() }
         // The IME can occlude the field's semantics bounds (including its
-        // counter) after focus. Actively reveal it again instead of waiting
-        // passively for a node outside the resized viewport.
-        reveal(label, true)
+        // counter) after focus. If the focused node lost its input connection,
+        // click the visible field again; scrolling here can unfocus it.
+        if (find(label, true) == null) reveal(label, true)
+        val focused = waitFor(label, true)
+        if (focused.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }) {
+            assertTrue("Could not refocus $label", focused.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            until("Keyboard did not reopen for $label") { keyboardVisible() }
+        }
         var editable: AccessibilityNodeInfo? = null
         until("Focused field did not expose text entry for $label") {
             editable = find(label, true)?.takeIf { node ->
