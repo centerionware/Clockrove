@@ -64,27 +64,46 @@ class GeofencePolicyPersistenceTest {
         assertEquals("INVALID_SITE", saveSite(small.copy(id = "too-small", radiusMeters = 1.79)).conflict)
     }
 
-    @Test fun enableInsideRequiresExitThenEntryAndSuppressionSurvivesRecovery() {
+    @Test fun entryStartsOnceAndManualStopSuppressionSurvivesRecovery() {
         configure()
-        assertNull(event("initial-inside", INSIDE, 1100, "site").startedSessionId)
-        assertNull(repository.snapshot().running)
-        event("outside", OUTSIDE, 1200, "site")
-        val started = event("entry", INSIDE, 1300, "site")
+        val started = event("entry", INSIDE, 1100, "site")
         assertNotNull(started.startedSessionId)
         val version = repository.snapshot().version
-        val retry = event("entry", INSIDE, 1300, "site", received = 1400)
+        val retry = event("entry", INSIDE, 1100, "site", received = 1200)
         assertTrue(retry.replayed)
         assertEquals(started, retry.copy(replayed = false))
         assertEquals(version, repository.snapshot().version)
-        assertNull(stop("manual-stop", 1400).conflict)
+        assertNull(stop("manual-stop", 1300).conflict)
         reopen()
         assertTrue(repository.automationPolicies().single().suppressed)
-        assertNull(event("still-inside", INSIDE, 1450, "site").startedSessionId)
-        assertNull(manualStart("explicit-start", 1460).conflict)
-        assertNull(stop("explicit-stop", 1470).conflict)
-        event("qualified-exit", OUTSIDE, 1500, "site")
+        assertNull(event("still-inside", INSIDE, 1350, "site").startedSessionId)
+        assertNull(manualStart("explicit-start", 1360).conflict)
+        assertNull(stop("explicit-stop", 1370).conflict)
+        event("qualified-exit", OUTSIDE, 1400, "site")
         assertFalse(repository.automationPolicies().single().suppressed)
-        assertNotNull(event("qualified-reentry", INSIDE, 1600, "site").startedSessionId)
+        assertNotNull(event("qualified-reentry", INSIDE, 1500, "site").startedSessionId)
+    }
+
+    @Test fun manualStopWithNoKnownPresenceDoesNotBlockTheNextArrival() {
+        configure()
+        // Work timed manually away from the site proves nothing about being inside it,
+        // so the next arrival must not wait for an exit Android never reports.
+        assertNull(manualStart("manual-away", 1100).conflict)
+        assertNull(stop("manual-away-stop", 1200).conflict)
+        assertFalse(repository.automationPolicies().single().suppressed)
+        assertNotNull(event("next-arrival", INSIDE, 1300, "site").startedSessionId)
+    }
+
+    @Test fun arrivalAfterMonitoringFaultStartsWithoutWaitingForAnExit() {
+        configure(grace = 1)
+        event("outside", OUTSIDE, 1100, "site")
+        clock = 1200
+        repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
+        assertFalse(repository.automationPolicies().single().armed)
+        val started = event("arrival-after-fault", INSIDE, 1300, "site")
+        assertNotNull(started.startedSessionId)
+        assertTrue(repository.automationPolicies().single().armed)
+        assertTrue(repository.geofenceReviewJobs().isEmpty())
     }
 
     @Test fun currentFixSavedDuringWorkSeedsPresenceSoExitStartsGrace() {
@@ -181,9 +200,12 @@ class GeofencePolicyPersistenceTest {
         clock = 170000
         assertNull(repository.acceptGeofenceReview("accept-history", repository.snapshot().version, job).conflict)
         assertTrue(repository.geofenceReviewJobs().isEmpty())
-        assertNull(event("inside-after-review", INSIDE, 180000, "b").startedSessionId)
+        val accepted = event("inside-after-review", INSIDE, 180000, "b")
+        assertNotNull(accepted.startedSessionId)
         event("outside-after-review", OUTSIDE, 190000, "a", "b")
-        assertNotNull(event("new-entry-after-review", INSIDE, 200000, "b").startedSessionId)
+        assertEquals(accepted.startedSessionId, repository.pendingDeparture()?.sessionId)
+        assertNull(event("new-entry-after-review", INSIDE, 200000, "b").startedSessionId)
+        assertEquals(accepted.startedSessionId, repository.snapshot().running?.id)
         SQLiteDatabase.openOrCreateDatabase(RuntimeEnvironment.getApplication().getDatabasePath("clockrove.db"), null).use { db ->
             db.rawQuery("SELECT end_ms FROM sessions WHERE id=?", arrayOf(session)).use {
                 assertTrue(it.moveToFirst()); assertEquals(76000L, it.getLong(0))
@@ -230,14 +252,12 @@ class GeofencePolicyPersistenceTest {
         clock = 1200
         repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
         assertTrue(repository.geofenceReviewJobs().isEmpty())
-        assertNull(event("inside-after-idle-fault", INSIDE, 1300, "site").startedSessionId)
-        event("fresh-outside", OUTSIDE, 1400, "site")
-        val session = event("fresh-entry", INSIDE, 1500, "site").startedSessionId!!
-        event("leave", OUTSIDE, 1600, "site")
-        clock = 1700
+        val session = event("inside-after-idle-fault", INSIDE, 1300, "site").startedSessionId!!
+        event("leave", OUTSIDE, 1400, "site")
+        clock = 1500
         repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
         assertTrue(repository.geofenceReviewJobs().isEmpty())
-        event("known-timely-return", INSIDE, 1800, "site")
+        event("known-timely-return", INSIDE, 1600, "site")
         assertNull(repository.pendingDeparture())
         assertTrue(repository.geofenceReviewJobs().isEmpty())
         assertEquals(session, repository.snapshot().running!!.id)
@@ -326,6 +346,60 @@ class GeofencePolicyPersistenceTest {
                 assertTrue(it.moveToFirst()); assertEquals(4500L, it.getLong(0))
             }
         }
+    }
+
+    @Test fun arrivalAtAFaultDisarmedSiteStillHandsOffDuringTheRunningJobsGrace() {
+        val other = repository.createJob("Synthetic other")
+        configure(grace = 30)
+        configure(other, listOf("other-site"))
+        event("both-out", OUTSIDE, 1100, "site", "other-site")
+        val otherSession = event("other-entry", INSIDE, 2000, "other-site").startedSessionId!!
+        event("other-exit", OUTSIDE, 3000, "other-site")
+        assertEquals(TimerRepository.Departure(otherSession, 3000, 3000 + 30 * 60_000L), repository.pendingDeparture())
+
+        // A monitoring fault disarms the idle arriving job. The handoff must not
+        // depend on that job still being armed from an older observation.
+        clock = 3500
+        repository.geofenceProblem(TimerRepository.GeofenceProblem.PROVIDER_UNAVAILABLE)
+        assertFalse(repository.automationPolicies().first { it.settings.jobId == job }.armed)
+
+        val handoff = event("arrival-at-first", INSIDE, 3600, "site")
+
+        val running = repository.snapshot().running!!
+        assertEquals(job, running.jobId)
+        assertEquals(3600L, running.startUtcMillis)
+        assertEquals(running.id, handoff.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        SQLiteDatabase.openOrCreateDatabase(
+            RuntimeEnvironment.getApplication().getDatabasePath("clockrove.db"), null,
+        ).use { db ->
+            db.rawQuery("SELECT end_ms FROM sessions WHERE id=?", arrayOf(otherSession)).use {
+                assertTrue(it.moveToFirst()); assertEquals(3000L, it.getLong(0))
+            }
+        }
+    }
+
+    @Test fun arrivalAfterAMissedExitHandsOffOnceWorkElsewhereProvesTheInsideFactStale() {
+        val other = repository.createJob("Synthetic other")
+        configure(grace = 30)
+        configure(other, listOf("other-site"))
+        event("both-out", OUTSIDE, 1100, "site", "other-site")
+        // The earlier visit to the first site ended with a manual stop inside and no exit fact.
+        assertNotNull(event("first-entry", INSIDE, 1200, "site").startedSessionId)
+        assertNull(stop("stop-at-first", 1300).conflict)
+        // Clocking in at the other job afterwards disproves "still inside the first site".
+        val otherSession = event("other-entry", INSIDE, 2000, "other-site").startedSessionId!!
+        event("other-exit", OUTSIDE, 3000, "other-site")
+        assertEquals(TimerRepository.Departure(otherSession, 3000, 3000 + 30 * 60_000L), repository.pendingDeparture())
+
+        val handoff = event("return-to-first", INSIDE, 3600, "site")
+
+        val running = repository.snapshot().running!!
+        assertEquals(job, running.jobId)
+        assertEquals(3600L, running.startUtcMillis)
+        assertEquals(running.id, handoff.startedSessionId)
+        assertNull(repository.pendingDeparture())
+        assertFalse(repository.automationPolicies().first { it.settings.jobId == job }.suppressed)
     }
 
     @Test fun ambiguousArrivalsDuringGraceKeepThePendingDepartureUnswitched() {
