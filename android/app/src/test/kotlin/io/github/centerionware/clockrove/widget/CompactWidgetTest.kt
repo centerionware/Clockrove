@@ -40,19 +40,6 @@ class CompactWidgetTest {
             assertEquals(if (running) state.running!!.jobName else app.getString(R.string.widget_idle), root.findViewById<TextView>(R.id.widget_job).text)
         }
     }
-    @Test fun idleWidgetWithABoundJobNamesTheClockInTargetInsteadOfAJobTitle() {
-        val app = RuntimeEnvironment.getApplication()
-        val job = TimerRepository.Job("synthetic-other-job", "Synthetic other site")
-        val state = TimerRepository.Snapshot(version = 7, jobs = listOf(job), running = null)
-        val bound = TimerRepository.WidgetSnapshot(state,
-            io.github.centerionware.clockrove.tracking.WidgetConfigurationStore.Configuration(100, job.id, null))
-        val root = TimerWidget.viewsFor(app, state, 100, bound).apply(app, FrameLayout(app))
-        val jobLine = root.findViewById<TextView>(R.id.widget_job)
-        assertEquals(app.getString(R.string.widget_clock_in_job, job.name), jobLine.text.toString())
-        assertNotEquals(job.name, jobLine.text.toString())
-        assertEquals(View.GONE, root.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
-    }
-
     @Test fun pendingDepartureShowsTheGraceEndOnRunningWidgetsOnly() {
         val app = RuntimeEnvironment.getApplication()
         val deadline = System.currentTimeMillis() + 30 * 60_000L

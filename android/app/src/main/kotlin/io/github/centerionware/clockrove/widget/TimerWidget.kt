@@ -154,10 +154,7 @@ open class TimerWidget : AppWidgetProvider() {
             val defaultJob = bound?.defaultJob
             val emptyJob = if (bound?.missingDefault == true) R.string.widget_choose_unavailable
                 else R.string.widget_idle
-            // An idle widget must not read like a running session. A bound job is the
-            // clock-in target, so name the action instead of showing a bare job title.
-            val idleLine = defaultJob?.let { strings.getString(R.string.widget_clock_in_job, it.name) }
-            views.setTextViewText(R.id.widget_job, running?.jobName ?: idleLine ?: strings.getString(emptyJob))
+            views.setTextViewText(R.id.widget_job, running?.jobName ?: defaultJob?.name ?: strings.getString(emptyJob))
             val showElapsed = running != null && context.resources.configuration.fontScale <= 1.3f
             views.setViewVisibility(R.id.widget_elapsed, if (showElapsed) View.VISIBLE else View.GONE)
             if (running != null) {
