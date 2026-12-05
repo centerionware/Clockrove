@@ -307,7 +307,7 @@ internal object GeofenceStore {
         // site waits for a departure that will not come. A session at another job after the
         // stored inside sighting proves that sighting is stale, so the entry stands as an arrival.
         val staleInsideJobs = if (presence == GeofenceMembership.Presence.INSIDE) {
-            val latestStarts = db.rawQuery("SELECT job_id,MAX(start_utc_ms) FROM sessions GROUP BY job_id", null)
+            val latestStarts = db.rawQuery("SELECT job_id,MAX(start_ms) FROM sessions GROUP BY job_id", null)
                 .use { rows -> buildMap { while (rows.moveToNext()) put(rows.getString(0), rows.getLong(1)) } }
             sites.filter { site ->
                 val prior = records[site.registrationKey]
