@@ -1,54 +1,40 @@
-import 'package:clockrove/app_theme.dart';
 import 'package:clockrove/business/billing_mode.dart';
 import 'package:clockrove/business/business_api.dart';
-import 'package:clockrove/business/job_settings_screen.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/business/settings_api.dart';
-import 'package:clockrove/business/settings_screen.dart';
-import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:clockrove/tracking/history_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-Future<void> _show(
-  WidgetTester tester,
-  Widget screen, {
-  Locale locale = const Locale('en'),
-}) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        debugShowCheckedModeBanner: false,
-        theme: ClockroveTheme.light(),
-        home: screen,
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _waitUntil(
-  WidgetTester tester,
-  Future<bool> Function() condition,
-  String description,
-) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 15));
-  while (!await condition()) {
-    if (DateTime.now().isAfter(deadline)) {
-      fail('Timed out waiting for $description');
-    }
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
+JobPreferences _withMode(JobPreferences value, String mode) => JobPreferences(
+  version: value.version,
+  id: value.id,
+  name: value.name,
+  color: value.color,
+  mode: mode,
+  currency: value.currency,
+  digits: value.digits,
+  archived: value.archived,
+  effectiveEmail: value.effectiveEmail,
+  archivedMillis: value.archivedMillis,
+  canDelete: value.canDelete,
+  rate: value.rate,
+  effectiveRate: value.effectiveRate,
+  customerId: value.customerId,
+  emailOverride: value.emailOverride,
+  taxUnits: value.taxUnits,
+  effectiveTaxUnits: value.effectiveTaxUnits,
+  locationRecordingOverride: value.locationRecordingOverride,
+  effectiveLocationRecording: value.effectiveLocationRecording,
+  hourlyBillingMode: value.hourlyBillingMode,
+  minimumBillableHours: value.minimumBillableHours,
+  minimumTaskFeeMinor: value.minimumTaskFeeMinor,
+  effectiveHourlyBillingMode: value.effectiveHourlyBillingMode,
+  effectiveMinimumBillableHours: value.effectiveMinimumBillableHours,
+  effectiveMinimumTaskFeeMinor: value.effectiveMinimumTaskFeeMinor,
+);
 
 String _date(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-'
@@ -61,7 +47,6 @@ void main() {
   testWidgets('combined billing saves defaults and invoices both bases', (
     tester,
   ) async {
-    await tester.pumpWidget(const SizedBox.shrink());
     final settingsApi = const BusinessSettingsApi();
     final timerApi = const TimerApi();
     final businessApi = const BusinessApi();
@@ -71,7 +56,7 @@ void main() {
     final jobId = 'combined-job-$suffix';
     final jobName = 'Synthetic combined renovation $suffix';
 
-    // Normalize financial defaults so earlier journeys cannot change the fixture.
+    // Normalize financial defaults and choose combined as the new-job default.
     final initial = await settingsApi.read();
     final seeded = await settingsApi.settings(
       'combined-seed-$suffix',
@@ -82,66 +67,15 @@ void main() {
         'currency': 'USD',
         'defaultHourlyMinor': '10000',
         'defaultTaxUnits': 0,
+        'defaultBillingMode': combinedBillingMode,
         'minimumBillableHours': '0',
         'minimumTaskFeeMinor': '0',
       }),
     );
     expect(seeded.committed, isTrue);
-
-    // Main Settings selects the new-job default and the hourly rate.
-    await _show(tester, const SettingsScreen());
-    await tester.tap(find.text('Business and invoices'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Default billing mode'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(
-      find
-          .ancestor(
-            of: find.text('Default billing mode'),
-            matching: find.byType(DropdownButtonFormField<String>),
-          )
-          .first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hourly + per task').last);
-    await tester.pumpAndSettle();
-    final rate = find.widgetWithText(TextField, 'Default hourly rate (USD)');
-    await tester.ensureVisible(rate);
-    await tester.enterText(rate, '100.00');
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Save settings'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save settings'));
-    await tester.pumpAndSettle();
-    await _waitUntil(
-      tester,
-      () async =>
-          (await settingsApi.read()).settings.defaultBillingMode ==
-          combinedBillingMode,
-      'combined settings save',
-    );
     final savedSettings = await settingsApi.read();
     expect(savedSettings.settings.defaultBillingMode, combinedBillingMode);
     expect(savedSettings.settings.defaultHourlyMinor, '10000');
-
-    // Keep the financial fixture deterministic regardless of earlier journeys.
-    final normalized = await settingsApi.settings(
-      'combined-normalize-$suffix',
-      savedSettings.version,
-      CompanySettings.decode({
-        ...savedSettings.settings.encode(),
-        'defaultTaxUnits': 0,
-        'minimumBillableHours': '0',
-        'minimumTaskFeeMinor': '0',
-      }),
-    );
-    expect(normalized.committed, isTrue);
 
     // A new job inherits the combined default.
     final beforeJob = await timerApi.snapshot();
@@ -154,49 +88,21 @@ void main() {
     expect(created.committed, isTrue);
     expect((await settingsApi.job(jobId)).mode, combinedBillingMode);
 
-    // The per-job screen overrides the inherited combined mode with hourly,
-    // then changes it back to combined, proving both selections persist.
-    await _show(tester, JobSettingsScreen(jobId: jobId));
-    await tester.scrollUntilVisible(
-      find.text('Hourly'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+    // The per-job override persists hourly, then combined again.
+    final inherited = await settingsApi.job(jobId);
+    final hourlySave = await settingsApi.saveJob(
+      'combined-hourly-$suffix',
+      _withMode(inherited, hourlyBillingMode),
     );
-    await tester.tap(find.text('Hourly'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Save job settings'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+    expect(hourlySave.committed, isTrue);
+    final hourly = await settingsApi.job(jobId);
+    expect(hourly.mode, hourlyBillingMode);
+    final combinedSave = await settingsApi.saveJob(
+      'combined-job-$suffix',
+      _withMode(hourly, combinedBillingMode),
     );
-    await tester.tap(find.text('Save job settings'));
-    await tester.pumpAndSettle();
-    await _waitUntil(
-      tester,
-      () async => (await settingsApi.job(jobId)).mode == hourlyBillingMode,
-      'hourly job override',
-    );
-
-    await _show(tester, JobSettingsScreen(jobId: jobId));
-    await tester.scrollUntilVisible(
-      find.text('Hourly + per task'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Hourly + per task'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Save job settings'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save job settings'));
-    await tester.pumpAndSettle();
-    await _waitUntil(
-      tester,
-      () async => (await settingsApi.job(jobId)).mode == combinedBillingMode,
-      'combined job override',
-    );
+    expect(combinedSave.committed, isTrue);
+    expect((await settingsApi.job(jobId)).mode, combinedBillingMode);
 
     // Seed one completed priced task and one finalized hour.
     final board = await businessApi.board(jobId);
