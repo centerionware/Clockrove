@@ -202,6 +202,25 @@ class QuoteBillingDeviceTest {
             automation.waitForIdle(250, 3000)
         }
     }
+    /** Android 24 can keep a focused field's input connection without publishing
+     * ACTION_SET_TEXT. Type through the real key-event path and verify the result. */
+    private fun enterWithKeyEvents(label: String, value: String): Boolean {
+        val current = find(label, true)?.text?.toString().orEmpty()
+        repeat(current.length.coerceAtMost(4096)) {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        }
+        val now = SystemClock.uptimeMillis()
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A, 0, KeyEvent.META_CTRL_ON))
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_A, 0, KeyEvent.META_CTRL_ON))
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        instrumentation.sendStringSync(value)
+        return try {
+            until("Entered text was not exposed for $label") { find(label, true)?.text?.toString() == value }
+            true
+        } catch (_: AssertionError) {
+            false
+        }
+    }
     private fun enter(label: String, value: String) {
         hideKeyboard()
         reveal(label, true)
@@ -221,16 +240,27 @@ class QuoteBillingDeviceTest {
             until("Keyboard did not reopen for $label") { keyboardVisible() }
         }
         var editable: AccessibilityNodeInfo? = null
+        var typedWithKeys = false
+        var keyFallbackTried = false
+        val keyFallbackAt = SystemClock.uptimeMillis() + 8000
         until("Focused field did not expose text entry for $label") {
             editable = find(label, true)?.takeIf { node ->
                 node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
             }
-            editable != null
+            if (editable != null) true else {
+                if (!keyFallbackTried && SystemClock.uptimeMillis() >= keyFallbackAt) {
+                    keyFallbackTried = true
+                    typedWithKeys = enterWithKeyEvents(label, value)
+                }
+                typedWithKeys
+            }
         }
-        val node = requireNotNull(editable)
-        assertTrue("Could not enter $label", node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,
-            Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }))
-        until("Entered text was not exposed for $label") { find(label, true)?.text?.toString() == value }
+        if (!typedWithKeys) {
+            val node = requireNotNull(editable)
+            assertTrue("Could not enter $label", node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,
+                Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }))
+            until("Entered text was not exposed for $label") { find(label, true)?.text?.toString() == value }
+        }
         hideKeyboard()
     }
     private fun capture(name: String) {
