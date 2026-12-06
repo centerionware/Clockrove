@@ -79,20 +79,24 @@ List<QuoteScopeGroup> quoteScopeGroups(QuoteDraft draft) {
     final key = line.kind == 'ITEM' ? 'ITEM' : 'HOURS:${line.unitPrice}';
     grouped.putIfAbsent(key, () => []).add(line);
   }
-  final groups = grouped.entries.map(
-    (entry) => QuoteScopeGroup(
-      entry.key,
-      entry.value.first.kind,
-      entry.value.first.kind == 'HOURS' ? entry.value.first.unitPrice : null,
-      entry.value,
-    ),
-  ).toList();
+    final groups = grouped.entries
+      .map(
+        (entry) => QuoteScopeGroup(
+          entry.key,
+          entry.value.first.kind,
+          entry.value.first.kind == 'HOURS'
+              ? entry.value.first.unitPrice
+              : null,
+          entry.value,
+        ),
+      )
+      .toList();
   // Offer one combined plan when a single agreed hourly rate and fixed-price
   // items can share a COMBINED job. Multiple hourly rates remain separate so a
   // combined job never guesses which rate applies.
   final hourly = groups.where((group) => group.kind == 'HOURS').toList();
   final items = groups.where((group) => group.kind == 'ITEM').toList();
-  if (hourly.length == 1 && items.isNotEmpty()) {
+  if (hourly.length == 1 && items.isNotEmpty) {
     final combinedIds = {
       ...hourly.single.lines.map((line) => line.id),
       ...items.expand((group) => group.lines).map((line) => line.id),

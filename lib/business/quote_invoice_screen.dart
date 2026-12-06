@@ -159,9 +159,10 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
       'HOURLY' => context.currentRate != null,
       'COMBINED' =>
         tasksPriced && (_times.isEmpty || context.currentRate != null),
-      _ => tasksPriced,
+            _ => tasksPriced,
     };
   }
+
   @override
   void initState() {
     super.initState();
@@ -344,7 +345,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
         AppMessage.quoteInvoiceSelectActualWork.of(context),
       );
     }
-    if (_context!.mode != 'TASK' && _times.isNotEmpty() && !_timeAllocation) {
+    if (_context!.mode != 'TASK' && _times.isNotEmpty && !_timeAllocation) {
       throw FormatException(
         AppMessage.quoteInvoiceConfirmTimeBelongs.of(context),
       );

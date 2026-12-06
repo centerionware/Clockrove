@@ -103,16 +103,13 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        switch (group.kind) {
-                          'ITEM' => AppMessage.quoteScopeFixedPriceItems.of(
-                            context,
-                          ),
-                          'COMBINED' => AppMessage.billingCombined.of(context),
-                          _ => AppMessage.estimatedHours.of(context),
-                        },
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      Text(switch (group.kind) {
+                        'ITEM' => AppMessage.quoteScopeFixedPriceItems.of(
+                          context,
+                        ),
+                        'COMBINED' => AppMessage.billingCombined.of(context),
+                        _ => AppMessage.estimatedHours.of(context),
+                      }, style: Theme.of(context).textTheme.titleLarge),
                       if (group.rate != null)
                         Text(
                           AppMessage.quoteScopeAgreedRate.format(context, {

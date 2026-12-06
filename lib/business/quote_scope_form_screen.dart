@@ -649,13 +649,11 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 }),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              Text(
-                switch (_group.kind) {
-                  'ITEM' => AppMessage.quoteScopeFixedPricePlanning.of(context),
-                  'COMBINED' => AppMessage.jobCombinedBillingHelp.of(context),
-                  _ => AppMessage.quoteScopeHourlyPlanning.of(context),
-                },
-              ),
+              Text(switch (_group.kind) {
+                'ITEM' => AppMessage.quoteScopeFixedPricePlanning.of(context),
+                'COMBINED' => AppMessage.jobCombinedBillingHelp.of(context),
+                _ => AppMessage.quoteScopeHourlyPlanning.of(context),
+              }),
               Text(AppMessage.quoteScopeReviewApplyGuidance.of(context)),
               if (_reading) const LinearProgressIndicator(),
               if (_message != null)
