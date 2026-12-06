@@ -860,6 +860,7 @@ enum AppMessage {
   quoteScopeCurrencyMismatch("The job currency or precision differs from this accepted quote. Choose a compatible job."),
   quoteScopeTaskRateJobRequired("Choose a task-rate job for this group."),
   quoteScopeHourlyJobRequired("Choose an hourly job for this group."),
+  quoteScopeCombinedJobRequired("Choose a combined hourly and task-rate job for this group."),
   quoteScopeHourlyConflict("This quote already maps a different hourly group to this job. Choose another compatible job."),
   quoteScopeTasksSuffix("tasks"),
   quoteScopeHourlySuffix("hourly work"),

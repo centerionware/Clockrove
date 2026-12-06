@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Rimuovi dall’archivio questo lavoro prima di creare o
 quoteScopeCurrencyMismatch: "La valuta o la precisione del lavoro differisce dal preventivo accettato. Scegli un lavoro compatibile."
 quoteScopeTaskRateJobRequired: "Scegli un lavoro con tariffa per attività per questo gruppo."
 quoteScopeHourlyJobRequired: "Scegli un lavoro orario per questo gruppo."
+quoteScopeCombinedJobRequired: "Scegli per questo gruppo un lavoro combinato a ore e per attività."
 quoteScopeHourlyConflict: "Questo preventivo associa già un altro gruppo orario a questo lavoro. Scegli un altro lavoro compatibile."
 quoteScopeTasksSuffix: "attività"
 quoteScopeHourlySuffix: "lavoro orario"

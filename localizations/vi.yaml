@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Bỏ lưu trữ công việc này trước khi tạo ho
 quoteScopeCurrencyMismatch: "Tiền tệ hoặc độ chính xác của công việc khác với báo giá đã chấp nhận. Hãy chọn công việc tương thích."
 quoteScopeTaskRateJobRequired: "Chọn công việc tính phí theo tác vụ cho nhóm này."
 quoteScopeHourlyJobRequired: "Chọn công việc theo giờ cho nhóm này."
+quoteScopeCombinedJobRequired: "Chọn công việc kết hợp tính theo giờ và theo tác vụ cho nhóm này."
 quoteScopeHourlyConflict: "Báo giá này đã liên kết một nhóm theo giờ khác với công việc này. Hãy chọn công việc tương thích khác."
 quoteScopeTasksSuffix: "tác vụ"
 quoteScopeHourlySuffix: "công việc theo giờ"

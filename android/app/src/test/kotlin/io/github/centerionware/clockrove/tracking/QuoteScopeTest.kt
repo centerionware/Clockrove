@@ -100,14 +100,20 @@ class QuoteScopeTest {
         assertEquals("HOURLY", job.settings.billingMode); assertEquals(BigInteger(wide), job.effectiveHourlyMinor)
         assertEquals(0, count("sessions")); assertEquals(0, count("invoices"))
     }
-    @Test fun unacceptedMixedOrUnconfirmedScopesRejectBeforeCreatingAnyWork() {
+    @Test fun unacceptedAndUnconfirmedScopesRejectAndMixedAcceptedScopeCreatesCombinedWork() {
         quote(accepted = false)
         assertEquals("QUOTE_ACCEPTANCE_REQUIRED", repository.applyQuoteScope("unaccepted", version, scope()).conflict)
         assertEquals("INVALID_QUOTE_SCOPE", repository.applyQuoteScope("unconfirmed", version, scope().copy(confirmed = false)).conflict)
         quote("mixed", listOf(QuoteStore.Line("tile", "Tile", "", "ITEM", "10000", "100"), QuoteStore.Line("hours", "Hours", "", "HOURS", "10000", "200")))
-        assertEquals("QUOTE_SCOPE_SPLIT_REQUIRED", repository.applyQuoteScope("mixed", version, scope().copy(quoteId = "mixed", items = listOf(
+        assertNull(repository.applyQuoteScope("mixed", version, scope().copy(quoteId = "mixed", jobId = "combined-job", newJobName = "Synthetic combined scope", items = listOf(
             QuoteScopeStore.Item("tile", "tile-task", "Tile"), QuoteScopeStore.Item("hours", "hours-task", "Hours")))).conflict)
-        assertEquals(0, count("jobs")); assertEquals(0, count("kanban_cards")); assertEquals(0, count("quote_scope_lines"))
+        val combined = repository.jobDetail("combined-job").job
+        assertEquals(BillingMode.COMBINED, combined.settings.billingMode)
+        assertEquals(BigInteger("200"), combined.effectiveHourlyMinor)
+        val cards = repository.boardSnapshot("combined-job").board.cards.associateBy { it.id }
+        assertEquals(2, cards.size)
+        assertTrue(cards.getValue("tile-task").billable); assertEquals(BigInteger("100"), cards.getValue("tile-task").priceMinor)
+        assertFalse(cards.getValue("hours-task").billable); assertNull(cards.getValue("hours-task").priceMinor)
     }
     @Test fun linkingExistingCompletedTaskNeverChangesItsPriceCompletionOrSourceIdentity() {
         quote(); val job = repository.createJob("Existing job")
@@ -179,6 +185,37 @@ class QuoteScopeTest {
         assertEquals(0, count("invoices")); assertEquals(0, count("invoice_time_claims"))
         assertNull(repository.prepareInvoice("ordinary-bill", version, "ordinary", request.selection).conflict)
         assertEquals("QUOTE_INVOICE_SOURCES_CHANGED", inspect { QuoteInvoiceReviewStore.review(it, request, actualChoices(times = times)).problem })
+    }
+    @Test fun quoteInvoiceCombinedReviewBillsAcceptedTimeAndTaskPricesTogether() {
+        quote("combined", listOf(
+            QuoteStore.Line("tile", "Tile", "", "ITEM", "260000", "1250"),
+            QuoteStore.Line("hours", "Estimated work", "", "HOURS", "15000", "4000"),
+        ))
+        assertNull(repository.applyQuoteScope("combined-scope", version, scope().copy(
+            quoteId = "combined", jobId = "combined-job", newJobName = "Synthetic combined quote job",
+            items = listOf(QuoteScopeStore.Item("tile", "combined-task", "Tile"), QuoteScopeStore.Item("hours", "combined-hours", "Estimated work")),
+        )).conflict)
+        val done = repository.boardSnapshot("combined-job").board.columns.single { it.completed }.id
+        assertNull(repository.saveCard("combined-complete", version, BoardStore.Draft("combined-task", "combined-job", done,
+            "Actual tile", priceMinor = BigInteger("999"), currency = "USD", quantityUnits = 260000)).conflict)
+        assertNull(repository.createManualSession("combined-work", version,
+            SessionHistoryStore.Draft("combined-session", "combined-job", at - 3600000, at, "UTC", 0)).conflict)
+        val request = actualRequest().copy(quoteId = "combined", selection = actualRequest().selection.copy(jobIds = listOf("combined-job")))
+        val available = repository.quoteActualReview(request).result.context!!
+        assertEquals(1, available.tasks.size); assertEquals(1, available.coverage.report.intervals.size)
+        assertEquals(BigInteger("4000"), available.acceptedRate)
+        val choices = actualChoices(listOf("combined-task"), available.coverage.report.intervals.map {
+            QuoteInvoiceReviewStore.Time(it.sessionId, it.start, it.end)
+        })
+        val review = inspect { QuoteInvoiceReviewStore.review(it, request, choices) }
+        assertNull(review.problem)
+        assertEquals(BigInteger("36500"), review.value!!.report.totals.single().amountMinor)
+        assertEquals(BigInteger("3600000"), review.value!!.report.totals.single().durationMillis)
+        assertNull(repository.prepareQuoteInvoice("combined-invoice", version,
+            QuoteInvoiceStore.Draft("combined-invoice", request, choices)).conflict)
+        val document = InvoiceStore.Snapshot.decode(repository.invoice("combined-invoice").payload)
+        assertEquals("365.00", document.subtotal)
+        assertEquals(3, document.lines.size)
     }
     @Test fun quoteInvoiceReviewRequiresRevisionLinksAndExplicitHistoricalReviewAndRetainsArchivedRead() {
         quote(); assertNull(repository.applyQuoteScope("scope", version, scope()).conflict)

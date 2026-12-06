@@ -41,27 +41,43 @@ internal object QuoteInvoiceReviewStore {
         if (bindings.isEmpty()) return Read("QUOTE_INVOICE_MAPPING_REQUIRED")
         if (bindings.any { byId[it.lineId]?.kind != it.kind }) return Read("QUOTE_SCOPE_KIND_CHANGED")
         val lines = bindings.map { requireNotNull(byId[it.lineId]) }
-        val kind = lines.first().kind
-        if (lines.any { it.kind != kind } || kind == "HOURS" && lines.map { it.unitPrice }.distinct().size != 1) return Read("QUOTE_SCOPE_SPLIT_REQUIRED")
-        if (job.settings.billingMode != if (kind == "ITEM") "TASK" else "HOURLY") return Read("QUOTE_JOB_MODE_MISMATCH")
+        val hourlyLines = lines.filter { it.kind == "HOURS" }
+        val hasHours = hourlyLines.isNotEmpty()
+        val hasItems = lines.any { it.kind == "ITEM" }
+        if (lines.any { it.kind != "HOURS" && it.kind != "ITEM" } ||
+            hourlyLines.map { it.unitPrice }.distinct().size > 1) return Read("QUOTE_SCOPE_SPLIT_REQUIRED")
+        val expectedMode = when {
+            hasHours && hasItems -> BillingMode.COMBINED
+            hasHours -> BillingMode.HOURLY
+            else -> BillingMode.TASK
+        }
+        if (job.settings.billingMode != BillingMode.COMBINED && job.settings.billingMode != expectedMode) return Read("QUOTE_JOB_MODE_MISMATCH")
         val coverage = try { InvoiceCoverageStore.preview(db, ReportStore.read(db, request.selection)) }
             catch (_: IllegalArgumentException) { return Read("INVALID_REPORT_RANGE") }
         val byTask = bindings.associateBy { it.taskId }
-        val tasks = if (kind == "ITEM") coverage.report.tasks.mapNotNull { task ->
+        val tasks = if (hasItems) coverage.report.tasks.mapNotNull { task ->
             byTask[task.id]?.let { Task(task, requireNotNull(byId[it.lineId])) }
         } else emptyList()
         val actualTasks = tasks.map { it.actual }
-        val actualIntervals = if (kind == "HOURS") coverage.report.intervals else emptyList()
+        val actualIntervals = if (hasHours) coverage.report.intervals else emptyList()
         val duration = actualIntervals.fold(BigInteger.ZERO) { sum, interval -> sum.add(BigInteger.valueOf(interval.end - interval.start)) }
         val missing = actualTasks.count { it.priceMinor == null || it.currency != agreement.currency }
-        val currentAmount = if (kind == "HOURS") job.effectiveHourlyMinor?.let { ReportStore.hourlyAmount(duration, it) }
-            else if (missing > 0) null else actualTasks.fold(BigInteger.ZERO) { sum, task -> sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
-        val currentTotal = coverage.report.totals.single().copy(durationMillis = duration, amountMinor = currentAmount, missingPrices = missing)
+        val taskAmount = if (missing > 0) null else actualTasks.fold(BigInteger.ZERO) { sum, task ->
+            sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits))
+        }
+        val hourlyAmount = if (hasHours) job.effectiveHourlyMinor?.let { ReportStore.hourlyAmount(duration, it) } else BigInteger.ZERO
+        val currentAmount = when {
+            hasHours && hasItems -> if (hourlyAmount == null || taskAmount == null) null else hourlyAmount.add(taskAmount)
+            hasHours -> hourlyAmount
+            else -> taskAmount
+        }
+        val currentTotal = coverage.report.totals.single().copy(durationMillis = duration,
+            hourlyMinor = job.effectiveHourlyMinor, amountMinor = currentAmount, missingPrices = missing)
         val eligible = coverage.report.copy(tasks = actualTasks, intervals = actualIntervals, points = emptyList(),
             totals = listOf(currentTotal), provisionalPoints = emptyList())
         if (actualTasks.size > 2000 || actualIntervals.size > 5000) return Read("INVOICE_TOO_LARGE")
         val context = Context(issued, agreement, digits, job, coverage.copy(report = eligible), tasks, lines,
-            if (kind == "HOURS") MoneyMath.parse(lines.first().unitPrice) else null,
+            hourlyLines.firstOrNull()?.let { MoneyMath.parse(it.unitPrice) },
             QuoteStore.latest(db, request.quoteId)?.revision != request.revision)
         return Read(null, context)
     }
@@ -76,8 +92,10 @@ internal object QuoteInvoiceReviewStore {
         val context = requireNotNull(read.context)
         if (context.historical && !choices.historicalReviewed) return Review("QUOTE_HISTORICAL_REVIEW_REQUIRED")
         if (context.coverage.legacy.isNotEmpty()) return Review("LEGACY_INVOICE_REVIEW_REQUIRED")
-        val taskMode = context.job.settings.billingMode == "TASK"
-        if (taskMode && choices.times.isNotEmpty() || !taskMode && choices.taskIds.isNotEmpty()) return Review("INVALID_QUOTE_INVOICE_SOURCES")
+        val mode = context.job.settings.billingMode
+        val billsTime = BillingMode.billsTime(mode)
+        val billsTasks = BillingMode.billsTasks(mode)
+        if (!billsTime && choices.times.isNotEmpty() || !billsTasks && choices.taskIds.isNotEmpty()) return Review("INVALID_QUOTE_INVOICE_SOURCES")
         val byTask = context.tasks.associateBy { it.actual.id }
         if (choices.taskIds.any { it !in byTask }) return Review("QUOTE_INVOICE_SOURCES_CHANGED")
         val times = context.coverage.report.intervals.associateBy { Time(it.sessionId, it.start, it.end) }
@@ -88,12 +106,18 @@ internal object QuoteInvoiceReviewStore {
         }
         val intervals = choices.times.map { requireNotNull(times[it]) }
         val rate = if (choices.currentPrices) context.job.effectiveHourlyMinor else context.acceptedRate
-        if (!taskMode && rate == null) return Review("HOURLY_RATE_REQUIRED")
-        if (taskMode && tasks.any { it.priceMinor == null || it.currency != context.agreement.currency }) return Review("TASK_PRICES_REQUIRED")
+        if (billsTime && intervals.isNotEmpty() && rate == null) return Review("HOURLY_RATE_REQUIRED")
+        if (billsTasks && tasks.any { it.priceMinor == null || it.currency != context.agreement.currency }) return Review("TASK_PRICES_REQUIRED")
         val duration = intervals.fold(BigInteger.ZERO) { sum, interval -> sum.add(BigInteger.valueOf(interval.end - interval.start)) }
-        val amount = if (taskMode) tasks.fold(BigInteger.ZERO) { sum, task -> sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
-            else ReportStore.hourlyAmount(duration, requireNotNull(rate))
-        val total = context.coverage.report.totals.single().copy(durationMillis = duration, hourlyMinor = rate, amountMinor = amount, missingPrices = 0)
+        val taskAmount = tasks.fold(BigInteger.ZERO) { sum, task -> sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
+        val hourlyAmount = if (billsTime && intervals.isNotEmpty()) ReportStore.hourlyAmount(duration, requireNotNull(rate)) else BigInteger.ZERO
+        val amount = when {
+            billsTime && billsTasks -> hourlyAmount.add(taskAmount)
+            billsTime -> hourlyAmount
+            else -> taskAmount
+        }
+        val total = context.coverage.report.totals.single().copy(durationMillis = duration, hourlyMinor = rate, amountMinor = amount,
+            hourlyAmountMinor = hourlyAmount.takeIf { billsTime }, missingPrices = 0)
         val report = context.coverage.report.copy(tasks = tasks, intervals = intervals, totals = listOf(total))
         InvoiceStore.coverageProblem(context.coverage.copy(report = report))?.let { return Review(it) }
         return Review(null, Reviewed(context, report, if (choices.currentTax) context.job.effectiveTaxUnits else context.agreement.taxUnits,

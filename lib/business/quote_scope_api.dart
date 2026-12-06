@@ -59,7 +59,13 @@ class QuoteScopeGroup {
   final String key, kind;
   final String? rate;
   final List<QuoteLine> lines;
-  String get mode => kind == 'HOURS' ? 'HOURLY' : 'TASK';
+  String get mode => switch (kind) {
+    'HOURS' => 'HOURLY',
+    'COMBINED' => 'COMBINED',
+    _ => 'TASK',
+  };
+  bool get hasHours => lines.any((line) => line.kind == 'HOURS');
+  bool get hasItems => lines.any((line) => line.kind == 'ITEM');
 }
 
 /// One job has one billing mode/rate. Every quote line remains visible in its
@@ -73,16 +79,37 @@ List<QuoteScopeGroup> quoteScopeGroups(QuoteDraft draft) {
     final key = line.kind == 'ITEM' ? 'ITEM' : 'HOURS:${line.unitPrice}';
     grouped.putIfAbsent(key, () => []).add(line);
   }
-  return List.unmodifiable(
-    grouped.entries.map(
-      (entry) => QuoteScopeGroup(
-        entry.key,
-        entry.value.first.kind,
-        entry.value.first.kind == 'HOURS' ? entry.value.first.unitPrice : null,
-        entry.value,
-      ),
+  final groups = grouped.entries.map(
+    (entry) => QuoteScopeGroup(
+      entry.key,
+      entry.value.first.kind,
+      entry.value.first.kind == 'HOURS' ? entry.value.first.unitPrice : null,
+      entry.value,
     ),
-  );
+  ).toList();
+  // Offer one combined plan when a single agreed hourly rate and fixed-price
+  // items can share a COMBINED job. Multiple hourly rates remain separate so a
+  // combined job never guesses which rate applies.
+  final hourly = groups.where((group) => group.kind == 'HOURS').toList();
+  final items = groups.where((group) => group.kind == 'ITEM').toList();
+  if (hourly.length == 1 && items.isNotEmpty()) {
+    final combinedIds = {
+      ...hourly.single.lines.map((line) => line.id),
+      ...items.expand((group) => group.lines).map((line) => line.id),
+    };
+    final combinedLines = draft.lines
+        .where((line) => combinedIds.contains(line.id))
+        .toList();
+    groups.add(
+      QuoteScopeGroup(
+        'COMBINED:${hourly.single.rate}',
+        'COMBINED',
+        hourly.single.rate,
+        combinedLines,
+      ),
+    );
+  }
+  return List.unmodifiable(groups);
 }
 
 class QuoteScopeData {

@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Heben Sie die Archivierung des Auftrags auf, bevor Sie 
 quoteScopeCurrencyMismatch: "Währung oder Genauigkeit des Auftrags weicht vom angenommenen Angebot ab. Wählen Sie einen kompatiblen Auftrag."
 quoteScopeTaskRateJobRequired: "Wählen Sie für diese Gruppe einen Aufgabenpreis-Auftrag."
 quoteScopeHourlyJobRequired: "Wählen Sie für diese Gruppe einen Stundenauftrag."
+quoteScopeCombinedJobRequired: "Wählen Sie für diese Gruppe einen kombinierten Stunden- und Aufgabenpreis-Auftrag."
 quoteScopeHourlyConflict: "Dieses Angebot ordnet diesem Auftrag bereits eine andere Stundensatzgruppe zu. Wählen Sie einen anderen kompatiblen Auftrag."
 quoteScopeTasksSuffix: "Aufgaben"
 quoteScopeHourlySuffix: "Stundenarbeit"

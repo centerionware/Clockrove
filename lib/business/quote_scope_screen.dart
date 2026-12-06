@@ -104,9 +104,13 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        group.kind == 'ITEM'
-                            ? AppMessage.quoteScopeFixedPriceItems.of(context)
-                            : AppMessage.estimatedHours.of(context),
+                        switch (group.kind) {
+                          'ITEM' => AppMessage.quoteScopeFixedPriceItems.of(
+                            context,
+                          ),
+                          'COMBINED' => AppMessage.billingCombined.of(context),
+                          _ => AppMessage.estimatedHours.of(context),
+                        },
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       if (group.rate != null)
@@ -127,7 +131,7 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                               context,
                               taskQuantity(line.quantity),
                             ),
-                            'unit': group.kind == 'HOURS'
+                            'unit': line.kind == 'HOURS'
                                 ? AppMessage.estimatedHours.of(context)
                                 : AppMessage.quoteUnitsUnit.of(context),
                           }),

@@ -70,7 +70,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
     return target != null &&
         (target.customerId != _data.issued.draft.customerId ||
             target.taxUnits != _data.issued.draft.taxUnits ||
-            _group.kind == 'HOURS' && target.rate != _group.rate);
+            _group.hasHours && target.rate != _group.rate);
   }
 
   String? get _incompatible {
@@ -89,13 +89,14 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
       return AppMessage.quoteScopeCurrencyMismatch.of(context);
     }
     if (target.mode != _group.mode) {
-      return (_group.mode == 'TASK'
-              ? AppMessage.quoteScopeTaskRateJobRequired
-              : AppMessage.quoteScopeHourlyJobRequired)
-          .of(context);
+      return (switch (_group.mode) {
+        'TASK' => AppMessage.quoteScopeTaskRateJobRequired,
+        'COMBINED' => AppMessage.quoteScopeCombinedJobRequired,
+        _ => AppMessage.quoteScopeHourlyJobRequired,
+      }).of(context);
     }
     final lines = {for (final line in _data.issued.draft.lines) line.id: line};
-    if (_group.kind == 'HOURS' &&
+    if (_group.hasHours &&
         _data.bindings.any(
           (binding) =>
               binding.jobId == _targetId &&
@@ -158,11 +159,11 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
         ? _data.issued.draft.title
         : AppMessage.quoteScopeNewJobTitle.format(context, {
             'title': _data.issued.draft.title,
-            'group':
-                (_group.kind == 'ITEM'
-                        ? AppMessage.quoteScopeTasksSuffix
-                        : AppMessage.quoteScopeHourlySuffix)
-                    .of(context),
+            'group': (switch (_group.kind) {
+              'ITEM' => AppMessage.quoteScopeTasksSuffix,
+              'COMBINED' => AppMessage.billingCombined,
+              _ => AppMessage.quoteScopeHourlySuffix,
+            }).of(context),
           });
     _nameLocalized = true;
   }
@@ -370,11 +371,11 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 ),
                 Text(
                   AppMessage.quoteScopeModeAndTax.format(context, {
-                    'mode':
-                        (_group.mode == 'TASK'
-                                ? AppMessage.quoteScopeTaskRateMode
-                                : AppMessage.quoteScopeHourlyMode)
-                            .of(context),
+                    'mode': (switch (_group.mode) {
+                      'TASK' => AppMessage.quoteScopeTaskRateMode,
+                      'COMBINED' => AppMessage.billingCombined,
+                      _ => AppMessage.quoteScopeHourlyMode,
+                    }).of(context),
                     'currency': _data.issued.draft.currency,
                     'rate': taxPercent(_data.issued.draft.taxUnits).toString(),
                   }),
@@ -649,9 +650,11 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               Text(
-                _group.kind == 'ITEM'
-                    ? AppMessage.quoteScopeFixedPricePlanning.of(context)
-                    : AppMessage.quoteScopeHourlyPlanning.of(context),
+                switch (_group.kind) {
+                  'ITEM' => AppMessage.quoteScopeFixedPricePlanning.of(context),
+                  'COMBINED' => AppMessage.jobCombinedBillingHelp.of(context),
+                  _ => AppMessage.quoteScopeHourlyPlanning.of(context),
+                },
               ),
               Text(AppMessage.quoteScopeReviewApplyGuidance.of(context)),
               if (_reading) const LinearProgressIndicator(),

@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "計画したスコープを作成またはリンクす�
 quoteScopeCurrencyMismatch: "仕事の通貨または精度が承認済み見積書と異なります。互換性のある仕事を選択してください。"
 quoteScopeTaskRateJobRequired: "このグループにはタスク単価の仕事を選択してください。"
 quoteScopeHourlyJobRequired: "このグループには時間単価の仕事を選択してください。"
+quoteScopeCombinedJobRequired: "このグループには時間単価とタスク単価を組み合わせた仕事を選択してください。"
 quoteScopeHourlyConflict: "この見積書はこの仕事に別の時間単価グループをすでに割り当てています。別の互換性のある仕事を選択してください。"
 quoteScopeTasksSuffix: "タスク"
 quoteScopeHourlySuffix: "時間作業"
