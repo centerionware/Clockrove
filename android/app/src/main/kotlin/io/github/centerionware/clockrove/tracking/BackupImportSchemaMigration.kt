@@ -181,8 +181,15 @@ private fun BackupImportStore.migrateSchemaSeventeen(handle: BackupImportStore.H
             if (table == "entity_revisions" && values.optString("kind") == "settings" && !values.isNull("payload")) {
                 val payload = JSONObject(values.getString("payload"))
                 if (!payload.has("default_billing_mode")) {
-                    payload.put("default_billing_mode", BillingMode.HOURLY)
-                    values.put("payload", payload.toString())
+                    // Revision payloads are stored with sorted keys so returning
+                    // an old payload must reproduce that exact ordering.
+                    val sorted = (payload.keys().asSequence().toList() + "default_billing_mode").sorted()
+                    val rebuilt = JSONObject().apply {
+                        sorted.forEach { key ->
+                            put(key, if (key == "default_billing_mode") BillingMode.HOURLY else payload.get(key))
+                        }
+                    }
+                    values.put("payload", rebuilt.toString())
                     changed = true
                 }
             }

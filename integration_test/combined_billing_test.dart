@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-Future<void> _push(
+Future<void> _show(
   WidgetTester tester,
   Widget screen, {
   Locale locale = const Locale('en'),
@@ -29,22 +29,10 @@ Future<void> _push(
         ],
         debugShowCheckedModeBanner: false,
         theme: ClockroveTheme.light(),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(builder: (_) => screen),
-              ),
-              child: const Text('Open'),
-            ),
-          ),
-        ),
+        home: screen,
       ),
     ),
   );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Open'));
   await tester.pumpAndSettle();
 }
 
@@ -100,7 +88,7 @@ void main() {
     expect(seeded.committed, isTrue);
 
     // Main Settings selects the new-job default and the hourly rate.
-    await _push(tester, const SettingsScreen());
+    await _show(tester, const SettingsScreen());
     await tester.tap(find.text('Business and invoices'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -167,8 +155,7 @@ void main() {
 
     // The per-job screen overrides the inherited combined mode with hourly,
     // then changes it back to combined, proving both selections persist.
-    await tester.pumpWidget(const SizedBox.shrink());
-    await _push(tester, JobSettingsScreen(jobId: jobId));
+    await _show(tester, JobSettingsScreen(jobId: jobId));
     await tester.scrollUntilVisible(
       find.text('Hourly'),
       300,
@@ -189,8 +176,7 @@ void main() {
       'hourly job override',
     );
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    await _push(tester, JobSettingsScreen(jobId: jobId));
+    await _show(tester, JobSettingsScreen(jobId: jobId));
     await tester.scrollUntilVisible(
       find.text('Hourly + per task'),
       300,

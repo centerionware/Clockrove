@@ -62,12 +62,21 @@ internal object BusinessSchema {
             if (it.moveToFirst()) it.getString(0) else ""
         }
         if ("'COMBINED'" in jobsSql) return
-        // TimerDatabase disables foreign keys for old-version upgrades. Rebuild
-        // the jobs parent without triggering cascade deletes on its children.
+        // TimerDatabase disables foreign keys for old-version upgrades. Preserve
+        // cascade children in case a direct caller still has enforcement on.
+        db.execSQL("CREATE TEMP TABLE keep_job_money AS SELECT * FROM job_money")
+        db.execSQL("CREATE TEMP TABLE keep_job_invoice_billing_policy AS SELECT * FROM job_invoice_billing_policy")
+        db.execSQL("CREATE TEMP TABLE keep_job_location_recording AS SELECT * FROM job_location_recording")
         db.execSQL("CREATE TABLE jobs_combined(id TEXT PRIMARY KEY,name TEXT NOT NULL,archived INTEGER NOT NULL DEFAULT 0, archived_ms INTEGER CHECK(archived_ms IS NULL OR archived_ms>=0), color_argb INTEGER NOT NULL DEFAULT 4279724885, billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(billing_mode IN('HOURLY','TASK','COMBINED')), currency TEXT NOT NULL DEFAULT 'USD', hourly_rate_minor INTEGER CHECK(hourly_rate_minor IS NULL OR (typeof(hourly_rate_minor)='integer' AND hourly_rate_minor>=0)), customer_id TEXT REFERENCES customers(id), customer_email_override TEXT)")
         db.execSQL("INSERT INTO jobs_combined(id,name,archived,archived_ms,color_argb,billing_mode,currency,hourly_rate_minor,customer_id,customer_email_override) SELECT id,name,archived,archived_ms,color_argb,billing_mode,currency,hourly_rate_minor,customer_id,customer_email_override FROM jobs")
         db.execSQL("DROP TABLE jobs")
         db.execSQL("ALTER TABLE jobs_combined RENAME TO jobs")
+        db.execSQL("DELETE FROM job_money"); db.execSQL("INSERT INTO job_money SELECT * FROM keep_job_money")
+        db.execSQL("DELETE FROM job_invoice_billing_policy"); db.execSQL("INSERT INTO job_invoice_billing_policy SELECT * FROM keep_job_invoice_billing_policy")
+        db.execSQL("DELETE FROM job_location_recording"); db.execSQL("INSERT INTO job_location_recording SELECT * FROM keep_job_location_recording")
+        db.execSQL("DROP TABLE keep_job_money")
+        db.execSQL("DROP TABLE keep_job_invoice_billing_policy")
+        db.execSQL("DROP TABLE keep_job_location_recording")
     }
 
     fun snapshotAutomation(db: SQLiteDatabase, jobId: String, now: Long, origin: String = "MUTATION") {
