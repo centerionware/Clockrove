@@ -61,6 +61,7 @@ void main() {
   testWidgets('combined billing saves defaults and invoices both bases', (
     tester,
   ) async {
+    await tester.pumpWidget(const SizedBox.shrink());
     final settingsApi = const BusinessSettingsApi();
     final timerApi = const TimerApi();
     final businessApi = const BusinessApi();
