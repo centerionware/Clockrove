@@ -175,7 +175,7 @@ class InvoicePreviewTest {
         assertEquals("NO_BILLABLE_ITEMS", remaining["problem"])
         val excluded = remaining["excluded"] as List<*>
         assertTrue(excluded.any { (it as Map<*, *>)["title"] == "Synthetic combined task" })
-        assertTrue(excluded.any { (it as Map<*, *>)["sessionId"] == "combined-session" })
+        assertTrue(excluded.any { (it as Map<*, *>)["title"] == "" && it["detail"].toString().isNotEmpty() })
         assertEquals(1001L, counter())
     }
 

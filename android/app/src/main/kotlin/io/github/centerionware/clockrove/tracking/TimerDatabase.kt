@@ -5,7 +5,12 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 18) {
-    override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
+    override fun onConfigure(db: SQLiteDatabase) {
+        // Old-version upgrades rebuild the jobs parent. Keep child rows intact
+        // while foreign keys are off, then re-enable enforcement in onOpen.
+        db.setForeignKeyConstraintsEnabled(db.version !in 1..17)
+    }
+    override fun onOpen(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL)")
         db.execSQL("INSERT INTO state VALUES(1,0)")

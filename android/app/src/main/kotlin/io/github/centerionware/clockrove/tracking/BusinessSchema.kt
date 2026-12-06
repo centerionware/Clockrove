@@ -58,16 +58,16 @@ internal object BusinessSchema {
             found
         }
         if (!hasDefault) db.execSQL("ALTER TABLE app_settings ADD COLUMN default_billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(default_billing_mode IN('HOURLY','TASK','COMBINED'))")
-        // A jobs-table rebuild cannot run inside Android's upgrade transaction:
-        // dropping the parent leaves deferred foreign-key violations that still
-        // fail at commit even after the replacement rows exist. Widen only the
-        // stored CHECK text, then advance the schema cookie so SQLite reparses it.
-        db.execSQL("PRAGMA writable_schema=ON")
-        db.execSQL("UPDATE sqlite_master SET sql=replace(sql,?,?) WHERE type='table' AND name='jobs'",
-            arrayOf("CHECK(billing_mode IN('HOURLY','TASK'))", "CHECK(billing_mode IN('HOURLY','TASK','COMBINED'))"))
-        val schemaVersion = db.rawQuery("PRAGMA schema_version", null).use { it.moveToFirst(); it.getLong(0) }
-        db.execSQL("PRAGMA schema_version=${schemaVersion + 1}")
-        db.execSQL("PRAGMA writable_schema=OFF")
+        val jobsSql = db.rawQuery("SELECT sql FROM sqlite_master WHERE type='table' AND name='jobs'", null).use {
+            if (it.moveToFirst()) it.getString(0) else ""
+        }
+        if ("'COMBINED'" in jobsSql) return
+        // TimerDatabase disables foreign keys for old-version upgrades. Rebuild
+        // the jobs parent without triggering cascade deletes on its children.
+        db.execSQL("CREATE TABLE jobs_combined(id TEXT PRIMARY KEY,name TEXT NOT NULL,archived INTEGER NOT NULL DEFAULT 0, archived_ms INTEGER CHECK(archived_ms IS NULL OR archived_ms>=0), color_argb INTEGER NOT NULL DEFAULT 4279724885, billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(billing_mode IN('HOURLY','TASK','COMBINED')), currency TEXT NOT NULL DEFAULT 'USD', hourly_rate_minor INTEGER CHECK(hourly_rate_minor IS NULL OR (typeof(hourly_rate_minor)='integer' AND hourly_rate_minor>=0)), customer_id TEXT REFERENCES customers(id), customer_email_override TEXT)")
+        db.execSQL("INSERT INTO jobs_combined(id,name,archived,archived_ms,color_argb,billing_mode,currency,hourly_rate_minor,customer_id,customer_email_override) SELECT id,name,archived,archived_ms,color_argb,billing_mode,currency,hourly_rate_minor,customer_id,customer_email_override FROM jobs")
+        db.execSQL("DROP TABLE jobs")
+        db.execSQL("ALTER TABLE jobs_combined RENAME TO jobs")
     }
 
     fun snapshotAutomation(db: SQLiteDatabase, jobId: String, now: Long, origin: String = "MUTATION") {

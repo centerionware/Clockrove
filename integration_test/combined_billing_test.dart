@@ -89,6 +89,7 @@ void main() {
       initial.version,
       CompanySettings.decode({
         ...initial.settings.encode(),
+        'fractionDigits': initial.settings.digits,
         'currency': 'USD',
         'defaultHourlyMinor': '10000',
         'defaultTaxUnits': 0,

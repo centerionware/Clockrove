@@ -36,6 +36,7 @@ class CombinedBillingSchemaTest {
             db.execSQL("INSERT INTO job_invoice_billing_policy(job_id,hourly_mode) VALUES('job','ROUND_TOTAL_UP')")
             db.execSQL("INSERT INTO job_location_recording(job_id,enabled) VALUES('job',0)")
 
+            db.setForeignKeyConstraintsEnabled(false)
             db.beginTransaction()
             try {
                 BusinessSchema.migrateCombinedBilling(db)
@@ -43,6 +44,7 @@ class CombinedBillingSchemaTest {
             } finally {
                 db.endTransaction()
             }
+            db.setForeignKeyConstraintsEnabled(true)
 
             db.rawQuery("SELECT default_billing_mode FROM app_settings WHERE id=1", null).use {
                 assertTrue(it.moveToFirst()); assertEquals("HOURLY", it.getString(0))

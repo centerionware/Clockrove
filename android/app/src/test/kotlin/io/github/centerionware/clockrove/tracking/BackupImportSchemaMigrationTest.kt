@@ -191,8 +191,10 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
     }
 
     private fun stage(schema: Int, records: List<Map<String, Any?>>): BackupImportStore.Started {
+        val hasMedia = records.any { (it["blobs"] as? List<*>)?.isNotEmpty() == true }
         val started = importStore.begin(
-            database, 1, schema, "d".repeat(64), records.size.toLong(), 1, fixturePng.size.toLong(),
+            database, 1, schema, "d".repeat(64), records.size.toLong(),
+            if (hasMedia) 1 else 0, if (hasMedia) fixturePng.size.toLong() else 0,
         )
         var ordinal = 0L
         for (page in records.chunked(20)) {
@@ -200,7 +202,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
                 started.importId, ordinal, page, encodedAppendRequest(started.importId, ordinal, page),
             )
         }
-        importStore.writeBlob(started.importId, "a".repeat(43), 0, fixturePng, fixturePng.size)
+        if (hasMedia) importStore.writeBlob(started.importId, "a".repeat(43), 0, fixturePng, fixturePng.size)
         return started
     }
 }
