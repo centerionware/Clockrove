@@ -136,6 +136,76 @@ class InvoicePreviewTest {
         assertFalse(otherCurrencyLines.any { (it as Map<*, *>)["title"] == "Task-rate minimum fee" })
     }
 
+    @Test fun combinedBillingAddsFinalizedTimeAndTasksWithTheirOwnMinimumFee() {
+        assertNull(repository.saveJobSettings("combined-mode", version,
+            repository.jobDetail(job).job.settings.copy(billingMode = BillingMode.COMBINED)).conflict)
+        val start = 1793491200000L
+        assertNull(repository.createManualSession("combined-session", version,
+            SessionHistoryStore.Draft("combined-session", job, start, start + 3_600_000, "UTC", 0)).conflict)
+        val board = repository.boardSnapshot(job).board
+        assertNull(repository.saveCard("combined-task", version, BoardStore.Draft("combined-task", job,
+            board.columns.last().id, "Synthetic combined task", priceMinor = java.math.BigInteger.valueOf(1_000), currency = "USD")).conflict)
+        val settings = repository.businessSnapshot().settings
+        assertNull(repository.saveBusinessSettings("combined-minimum-fee", version,
+            settings.copy(minimumTaskFeeMinor = java.math.BigInteger.valueOf(2_500))).conflict)
+
+        val report = repository.report(selection).report.totals.single()
+        assertEquals(BillingMode.COMBINED, report.mode)
+        assertEquals(java.math.BigInteger.valueOf(11_000), report.amountMinor)
+
+        val draft = preview()
+        assertEquals("125.00", draft["subtotal"])
+        val lines = draft["lines"] as List<*>
+        val titles = lines.map { (it as Map<*, *>)["title"] }
+        assertEquals(listOf("Finalized work", "2026-11-01", "Synthetic combined task", "Task-rate minimum fee"), titles)
+        assertEquals("100.00", (lines[0] as Map<*, *>)["amount"])
+        assertEquals("10.00", (lines[2] as Map<*, *>)["amount"])
+        assertEquals("15.00", (lines[3] as Map<*, *>)["amount"])
+
+        assertNull(repository.prepareInvoice("prepare-combined", version, "combined-invoice", selection).conflict)
+        val issued = InvoiceStore.Snapshot.decode(repository.invoice("combined-invoice").payload)
+        assertEquals("125.00", issued.subtotal)
+        assertEquals("9.38", issued.taxAmount)
+        assertEquals("134.38", issued.total)
+        assertEquals(BillingMode.COMBINED, org.json.JSONObject(requireNotNull(issued.billingPolicy)).getString("mode"))
+        assertTrue(issued.basis.contains("Finalized time"))
+        assertTrue(issued.basis.contains("Completed billable tasks"))
+
+        val remaining = preview()
+        assertEquals("NO_BILLABLE_ITEMS", remaining["problem"])
+        val excluded = remaining["excluded"] as List<*>
+        assertTrue(excluded.any { (it as Map<*, *>)["title"] == "Synthetic combined task" })
+        assertTrue(excluded.any { (it as Map<*, *>)["sessionId"] == "combined-session" })
+        assertEquals(1001L, counter())
+    }
+
+    @Test fun combinedBillingOnlyAppliesTheHourlyMinimumWhenTimeWasWorked() {
+        assertNull(repository.saveJobSettings("combined-tasks-only", version,
+            repository.jobDetail(job).job.settings.copy(billingMode = BillingMode.COMBINED, minimumBillableHours = "1")).conflict)
+        val board = repository.boardSnapshot(job).board
+        assertNull(repository.saveCard("tasks-only", version, BoardStore.Draft("tasks-only", job,
+            board.columns.last().id, "Synthetic tasks-only job", priceMinor = java.math.BigInteger.valueOf(1_000), currency = "USD")).conflict)
+        val tasksOnly = preview()
+        assertEquals("10.00", tasksOnly["subtotal"])
+        val taskLines = tasksOnly["lines"] as List<*>
+        assertEquals(1, taskLines.size)
+        assertEquals("Synthetic tasks-only job", (taskLines.single() as Map<*, *>)["title"])
+
+        assertNull(repository.removeCard("remove-tasks-only", version, job, "tasks-only").conflict)
+        assertNull(repository.saveCard("unpriced-combined", version, BoardStore.Draft("unpriced-combined", job,
+            board.columns.last().id, "Synthetic unpriced combined task", currency = "USD")).conflict)
+        val start = 1793491200000L
+        assertNull(repository.createManualSession("combined-unpriced", version,
+            SessionHistoryStore.Draft("combined-unpriced", job, start, start + 300_000, "UTC", 0)).conflict)
+        assertEquals("TASK_PRICES_REQUIRED", preview()["problem"])
+        assertNull(repository.removeCard("remove-unpriced-combined", version, job, "unpriced-combined").conflict)
+
+        val settings = repository.businessSnapshot().settings
+        assertNull(repository.saveBusinessSettings("clear-combined-rate", version,
+            settings.copy(defaultHourlyMinor = null)).conflict)
+        assertEquals("HOURLY_RATE_REQUIRED", preview()["problem"])
+    }
+
     @Test fun invalidGlobalAndJobBillingPoliciesAreRejectedWithoutChangingSettings() {
         val original = repository.businessSnapshot()
         assertEquals("INVALID_MINIMUM_HOURS", repository.saveBusinessSettings("bad-global-hours", version,

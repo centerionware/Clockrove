@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Đổi hoặc xóa logo sẽ ảnh hưởng đến hóa
 deleteCustomer: "Xóa khách hàng"
 businessLogoSavedSemantic: "Đã lưu logo công ty"
 currencyCodeExample: "USD"
+billingCombined: "Theo giờ + theo công việc"
+jobCombinedBillingHelp: "Thời gian báo cáo đã chốt theo mức giá giờ cộng với giá các công việc tính phí đã hoàn thành quyết định số tiền phải trả."
+defaultBillingMode: "Chế độ tính phí mặc định"
+defaultBillingModeHelp: "Công việc mới bắt đầu với chế độ này. Bạn có thể thay đổi trong cài đặt của từng công việc."

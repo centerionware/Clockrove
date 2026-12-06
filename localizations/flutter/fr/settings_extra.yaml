@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Modifier ou supprimer le logo affecte les prochaines fa
 deleteCustomer: "Supprimer le client"
 businessLogoSavedSemantic: "Logo de l’entreprise enregistré"
 currencyCodeExample: "USD"
+billingCombined: "Horaire + par tâche"
+jobCombinedBillingHelp: "Le temps finalisé du rapport au tarif horaire plus le prix des tâches facturables terminées déterminent le montant dû."
+defaultBillingMode: "Mode de facturation par défaut"
+defaultBillingModeHelp: "Les nouveaux travaux commencent avec ce mode. Vous pouvez le modifier dans les réglages de chaque travail."

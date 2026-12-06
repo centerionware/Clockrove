@@ -57,3 +57,7 @@ businessLogoImpactHelp: "يؤثر تغيير الشعار أو إزالته في
 deleteCustomer: "حذف العميل"
 businessLogoSavedSemantic: "تم حفظ شعار الشركة"
 currencyCodeExample: "USD"
+billingCombined: "بالساعة + لكل مهمة"
+jobCombinedBillingHelp: "يُحدد المبلغ المستحق من الوقت النهائي في التقرير بالسعر بالساعة بالإضافة إلى أسعار المهام القابلة للفوترة المكتملة."
+defaultBillingMode: "وضع الفوترة الافتراضي"
+defaultBillingModeHelp: "تبدأ الوظائف الجديدة بهذا الوضع. يمكنك تغييره في إعدادات كل وظيفة."

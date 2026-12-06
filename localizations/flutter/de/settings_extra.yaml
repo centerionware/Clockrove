@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Das Ändern oder Entfernen des Logos betrifft künftige
 deleteCustomer: "Kunden löschen"
 businessLogoSavedSemantic: "Firmenlogo gespeichert"
 currencyCodeExample: "USD"
+billingCombined: "Stunden + pro Aufgabe"
+jobCombinedBillingHelp: "Die endgültige Berichtszeit zum Stundensatz plus die Preise abgeschlossener abrechenbarer Aufgaben ergeben den fälligen Betrag."
+defaultBillingMode: "Standard-Abrechnungsart"
+defaultBillingModeHelp: "Neue Jobs starten mit dieser Art. Du kannst sie in den Einstellungen jedes Jobs ändern."

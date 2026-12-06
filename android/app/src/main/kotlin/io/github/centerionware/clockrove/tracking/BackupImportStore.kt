@@ -346,7 +346,7 @@ internal class BackupImportStore(
         )
         internal val revisionDataKinds = revisionDataTables.entries.associate { (kind, table) -> table to kind }
         /**
-         * Kinds emitted by the schema-17 RevisionStore writers, including dynamic
+         * Kinds emitted by the current RevisionStore writers, including dynamic
          * payment/money kinds and lifecycle tombstones. An archive with a new kind
          * must be explicitly taught how its entity graph is represented before it
          * can be previewed or applied.
@@ -613,7 +613,7 @@ internal class BackupImportStore(
 
 
 
-    /** Every live revisioned row in a schema-17 archive must be backed by its exact head payload. */
+    /** Every live revisioned row in a current-schema archive must be backed by its exact head payload. */
 
 
     internal fun invalidReference(detail: String = "unspecified"): Nothing =

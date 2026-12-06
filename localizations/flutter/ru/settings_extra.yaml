@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Изменение или удаление логоти
 deleteCustomer: "Удалить клиента"
 businessLogoSavedSemantic: "Логотип компании сохранён"
 currencyCodeExample: "USD"
+billingCombined: "По часам + за задачу"
+jobCombinedBillingHelp: "Итоговое время отчёта по часовой ставке плюс цены завершённых оплачиваемых задач определяют сумму к оплате."
+defaultBillingMode: "Способ выставления счетов по умолчанию"
+defaultBillingModeHelp: "Новые работы начинаются с этого способа. Его можно изменить в настройках каждой работы."

@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Cambiar o quitar el logotipo afecta a las facturas futu
 deleteCustomer: "Eliminar cliente"
 businessLogoSavedSemantic: "Logotipo de la empresa guardado"
 currencyCodeExample: "USD"
+billingCombined: "Por hora + por tarea"
+jobCombinedBillingHelp: "El tiempo finalizado del informe a la tarifa por hora más los precios de las tareas facturables completadas determinan el importe adeudado."
+defaultBillingMode: "Modo de facturación predeterminado"
+defaultBillingModeHelp: "Los trabajos nuevos empiezan con este modo. Puedes cambiarlo en los ajustes de cada trabajo."

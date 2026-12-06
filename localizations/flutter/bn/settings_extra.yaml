@@ -57,3 +57,7 @@ businessLogoImpactHelp: "লোগো বদলালে বা সরালে 
 deleteCustomer: "গ্রাহক মুছুন"
 businessLogoSavedSemantic: "কোম্পানির লোগো সংরক্ষিত হয়েছে"
 currencyCodeExample: "USD"
+billingCombined: "ঘণ্টা + প্রতি কাজ"
+jobCombinedBillingHelp: "চূড়ান্ত রিপোর্ট সময় ঘণ্টাপ্রতি হারে এবং সম্পন্ন বিলযোগ্য কাজের মূল্য একসাথে বকেয়া পরিমাণ নির্ধারণ করে।"
+defaultBillingMode: "ডিফল্ট বিলিং পদ্ধতি"
+defaultBillingModeHelp: "নতুন কাজ এই পদ্ধতি দিয়ে শুরু হয়। প্রতিটি কাজের সেটিংসে এটি পরিবর্তন করা যায়।"

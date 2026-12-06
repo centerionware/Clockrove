@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Changing or removing the logo affects future invoices. 
 deleteCustomer: "Delete customer"
 businessLogoSavedSemantic: "Company logo saved"
 currencyCodeExample: "USD"
+billingCombined: "Hourly + per task"
+jobCombinedBillingHelp: "Finalized report time at the hourly rate plus completed billable task prices determine the amount owed."
+defaultBillingMode: "Default billing mode"
+defaultBillingModeHelp: "New jobs start with this mode. You can change it in each job's settings."

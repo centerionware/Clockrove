@@ -95,3 +95,5 @@ reportPdfOverheadAmount: "রেকর্ড করা পরোক্ষ খর
 reportPdfGrossProfitAmount: "আনুমানিক মোট মুনাফা: {amount}"
 reportPdfNetProfitAmount: "আনুমানিক নিট মুনাফা: {amount}"
 reportPdfCashSurplusAmount: "আনুমানিক নগদ উদ্বৃত্ত: {amount}"
+reportCombinedBreakdown: "{duration} {currency} {rate}/ঘণ্টা হারে এবং সম্পন্ন কাজের মূল্যসহ"
+reportCombinedNote: "মিলিত মোটের মধ্যে চূড়ান্ত সময় এবং সম্পন্ন বিলযোগ্য কাজ অন্তর্ভুক্ত।"

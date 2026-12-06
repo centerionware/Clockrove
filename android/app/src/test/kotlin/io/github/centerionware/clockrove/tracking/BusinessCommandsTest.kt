@@ -40,6 +40,23 @@ class BusinessCommandsTest {
         assertEquals(java.math.BigInteger.valueOf(9007199254740993L), detail.effectiveHourlyMinor)
         assertNull(repository.snapshot().running)
     }
+    @Test fun defaultBillingModeAppliesToNewJobsAndCombinedJobsPersist() {
+        assertEquals(BillingMode.HOURLY, settings.defaultBillingMode)
+        assertEquals(BillingMode.HOURLY, detail.settings.billingMode)
+        assertNull(save(settings.copy(defaultBillingMode = BillingMode.COMBINED)).conflict)
+        assertEquals(BillingMode.COMBINED, settings.defaultBillingMode)
+
+        val legacyCreated = repository.createJob("Synthetic combined default job")
+        assertEquals(BillingMode.COMBINED, repository.jobDetail(legacyCreated).job.settings.billingMode)
+        assertNull(repository.createJob("command-new-job", version, "command-combined-job", "Synthetic command job").conflict)
+        assertEquals(BillingMode.COMBINED, repository.jobDetail("command-combined-job").job.settings.billingMode)
+
+        assertNull(job(detail.settings.copy(billingMode = BillingMode.COMBINED)).conflict)
+        assertEquals(BillingMode.COMBINED, detail.settings.billingMode)
+        assertEquals("INVALID_BILLING_MODE", save(settings.copy(defaultBillingMode = "BOTH")).conflict)
+        assertEquals("INVALID_JOB", job(detail.settings.copy(billingMode = "BOTH")).conflict)
+    }
+
     @Test fun changingCurrencyNeverRelabelsOldJobsOrUsesAnIncompatibleDefaultRate() {
         val old = detail.settings.currency
         val other = if (old == "JPY") "USD" else "JPY"

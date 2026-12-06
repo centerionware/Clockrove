@@ -95,3 +95,5 @@ reportPdfOverheadAmount: "Учтённые накладные расходы: {a
 reportPdfGrossProfitAmount: "Оценочная валовая прибыль: {amount}"
 reportPdfNetProfitAmount: "Оценочная чистая прибыль: {amount}"
 reportPdfCashSurplusAmount: "Оценочный денежный остаток: {amount}"
+reportCombinedBreakdown: "{duration} по {currency} {rate}/час плюс цены завершённых задач"
+reportCombinedNote: "Общий итог включает итоговое время и завершённые оплачиваемые задачи."

@@ -14,6 +14,7 @@ import 'package:clockrove/business/settings_screen.dart';
 import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/business/invoice_style_preview_screen.dart';
 import 'package:clockrove/business/invoice_billing_policy.dart';
+import 'package:clockrove/business/billing_mode.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -391,6 +392,14 @@ void main() {
     );
     expect(CompanySettings.decode(encoded).minimumBillableHours, '0');
     expect(CompanySettings.decode(encoded).minimumTaskFeeMinor, '0');
+    expect(CompanySettings.decode(encoded).defaultBillingMode, 'HOURLY');
+    expect(
+      CompanySettings.decode({
+        ...encoded,
+        'defaultBillingMode': combinedBillingMode,
+      }).encode()['defaultBillingMode'],
+      combinedBillingMode,
+    );
     expect(
       CompanySettings.decode({
         ...encoded,
@@ -444,6 +453,47 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('main settings saves the default billing mode for new jobs', (
+    tester,
+  ) async {
+    final api = _SettingsApi();
+    await _show(tester, api, const SettingsScreen());
+    await _reveal(tester, 'Default billing mode');
+    await tester.tap(
+      find
+          .ancestor(
+            of: find.text('Default billing mode'),
+            matching: find.byType(DropdownButtonFormField<String>),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hourly + per task').last);
+    await tester.pumpAndSettle();
+    await _reveal(tester, 'Save settings');
+    await tester.tap(find.text('Save settings'));
+    await tester.pumpAndSettle();
+    expect(api.savedSettings!.defaultBillingMode, combinedBillingMode);
+    expect(api.savedSettings!.companyName, _SettingsApi.company.companyName);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('job uses combined billing and saves both bases', (tester) async {
+    final api = _SettingsApi();
+    await _show(tester, api, const JobSettingsScreen(jobId: 'job'));
+    await tester.tap(find.text('Hourly + per task'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('plus completed billable task prices'),
+      findsOneWidget,
+    );
+    await _reveal(tester, 'Save job settings');
+    await tester.tap(find.text('Save job settings'));
+    await tester.pumpAndSettle();
+    expect(api.savedJob!.mode, combinedBillingMode);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('job tax can explicitly override a nonzero default with zero', (
     tester,
   ) async {

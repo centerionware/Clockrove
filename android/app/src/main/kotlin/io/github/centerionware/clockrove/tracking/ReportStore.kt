@@ -28,6 +28,8 @@ internal object ReportStore {
         val durationMillis: BigInteger, val hourlyMinor: BigInteger?, val amountMinor: BigInteger?, val missingPrices: Int,
         val billedHours: String? = null, val minimumTaskAdjustmentMinor: BigInteger = BigInteger.ZERO,
         val billingRule: String? = null, val policyHourlyMode: String? = null,
+        /** Time share of a combined invoice; null when the mode does not bill time. */
+        val hourlyAmountMinor: BigInteger? = null,
         val policyMinimumHours: String? = null, val policyTaskMinimumMinor: BigInteger? = null)
     data class Report(val selection: Selection, val days: List<Day>, val intervals: List<Interval>, val excluded: List<Excluded>,
         val points: List<Point>, val tasks: List<Task>, val totals: List<Total>,
@@ -177,9 +179,21 @@ internal object ReportStore {
             val duration = intervals.filter { it.jobId == job.settings.id }.fold(BigInteger.ZERO) { value, interval -> value.add(BigInteger.valueOf(interval.end - interval.start)) }
             val selectedTasks = tasks.filter { it.jobId == job.settings.id }
             val missing = selectedTasks.count { it.priceMinor == null || it.currency != job.settings.currency }
-            val amount = if (job.settings.billingMode == "HOURLY") job.effectiveHourlyMinor?.let { hourlyAmount(duration, it) }
-                else if (missing > 0) null else selectedTasks.fold(BigInteger.ZERO) { value, task -> value.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
-            Total(job.settings.id, job.settings.name, job.settings.billingMode, job.settings.currency, duration, job.effectiveHourlyMinor, amount, missing)
+            val taskAmount = if (missing > 0) null else selectedTasks.fold(BigInteger.ZERO) { value, task ->
+                value.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits))
+            }
+            val mode = job.settings.billingMode
+            val amount = when (mode) {
+                BillingMode.HOURLY -> job.effectiveHourlyMinor?.let { hourlyAmount(duration, it) }
+                BillingMode.TASK -> taskAmount
+                else -> {
+                    // A combined job without recorded time in this range still bills
+                    // completed tasks; an unset rate only blocks a nonzero time share.
+                    val hourly = if (duration.signum() > 0) job.effectiveHourlyMinor?.let { hourlyAmount(duration, it) } else BigInteger.ZERO
+                    if (hourly == null || taskAmount == null) null else hourly.add(taskAmount)
+                }
+            }
+            Total(job.settings.id, job.settings.name, mode, job.settings.currency, duration, job.effectiveHourlyMinor, amount, missing)
         }
         return Report(selection, days, intervals.sortedWith(compareBy({ it.start }, { it.sessionId })), excluded.sortedBy { it.start },
             points.sortedWith(compareBy({ it.measured }, { it.id })), tasks.sortedWith(compareBy({ it.completed }, { it.id })), totals,

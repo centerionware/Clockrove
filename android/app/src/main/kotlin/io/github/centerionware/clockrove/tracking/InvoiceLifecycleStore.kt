@@ -193,8 +193,8 @@ internal object InvoiceLifecycleStore {
         }
         if (added != null) {
             val total = added.totals.single()
-            if (total.mode == "TASK") added.tasks.forEach { InvoiceCoverageStore.reserveTask(db, replacementId, total.jobId, it.id, at) }
-            else added.intervals.forEach { InvoiceCoverageStore.reserveTime(db, replacementId, total.jobId, it.sessionId, it.start, it.end, added.selection.timezone, at) }
+            if (BillingMode.billsTasks(total.mode)) added.tasks.forEach { InvoiceCoverageStore.reserveTask(db, replacementId, total.jobId, it.id, at) }
+            if (BillingMode.billsTime(total.mode)) added.intervals.forEach { InvoiceCoverageStore.reserveTime(db, replacementId, total.jobId, it.sessionId, it.start, it.end, added.selection.timezone, at) }
         }
         // Unresolved legacy coverage stays unresolved on the successor; never guess.
         val state = db.rawQuery("SELECT state FROM invoice_coverage WHERE invoice_id=?", arrayOf(original.id)).use { if (it.moveToFirst()) it.getString(0) else "LEGACY" }

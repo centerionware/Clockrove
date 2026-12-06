@@ -57,3 +57,7 @@ businessLogoImpactHelp: "變更或移除標誌會影響之後的發票。已準�
 deleteCustomer: "刪除客戶"
 businessLogoSavedSemantic: "公司標誌已儲存"
 currencyCodeExample: "USD"
+billingCombined: "按小時 + 按任務"
+jobCombinedBillingHelp: "已定稿的報表時間按小時費率計費，加上已完成的可計費任務價格，共同決定應付金額。"
+defaultBillingMode: "預設計費方式"
+defaultBillingModeHelp: "新工作將以此方式開始。你可以在每個工作的設定中變更。"

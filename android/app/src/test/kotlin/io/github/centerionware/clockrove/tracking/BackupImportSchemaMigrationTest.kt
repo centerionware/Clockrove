@@ -1,6 +1,7 @@
 package io.github.centerionware.clockrove.tracking
 
 import android.util.Base64
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +32,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
             importStore.apply(database, first.importId, "unissued-token", before.version)
         }
         val review = importStore.finish(database, first.importId)
-        assertEquals(17, review.schemaVersion)
+        assertEquals(18, review.schemaVersion)
         assertEquals(records.size.toLong(), review.recordCount)
         assertEquals(fixturePng.size.toLong(), review.mediaBytes)
         assertEquals(1L, review.deletedCount)
@@ -78,7 +79,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
     @Test
     fun legacyMigrationDoesNotRepairInvalidHeadsAndCurrentSchemaRequiresItsOwnHeads() {
         val records = schema16Rows()
-        val current = stage(17, records)
+        val current = stage(18, records)
         assertFailure("INVALID_REVISION_GRAPH") { importStore.finish(database, current.importId) }
         assertTrue(importStore.close(current.importId))
 
@@ -117,11 +118,48 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
 
     @Test
     fun futureAndUnsupportedAncientSchemasAreRejectedBeforeStaging() {
-        for (version in listOf(15, 18)) {
+        for (version in listOf(15, 19)) {
             assertFailure("SCHEMA_UNSUPPORTED") {
                 importStore.begin(database, 1, version, "e".repeat(64), 0, 0, 0)
             }
         }
+    }
+
+    @Test
+    fun schema17AddsDefaultBillingModeToSettingsAndRevisionPayloads() {
+        val snapshot = exportStore.start(database)
+        val rows = try {
+            readAllRows(snapshot.snapshotId)
+        } finally {
+            assertTrue(exportStore.close(snapshot.snapshotId))
+        }
+        val schema17 = rows.map { record ->
+            val table = record["table"] as? String
+            val rawValues = record["values"] as? Map<*, *> ?: return@map record
+            val values = rawValues.entries.associate { it.key.toString() to it.value }.toMutableMap()
+            when {
+                table == "app_settings" -> values.remove("default_billing_mode")
+                table == "entity_revisions" && values["kind"] == "settings" -> {
+                    val payload = values["payload"] as? String ?: return@map record
+                    values["payload"] = JSONObject(payload).apply { remove("default_billing_mode") }.toString()
+                }
+                else -> return@map record
+            }
+            record + ("values" to values)
+        }
+        val started = stage(17, schema17)
+        val review = importStore.finish(database, started.importId)
+        assertEquals(18, review.schemaVersion)
+        assertEquals(0L, review.conflictCount)
+        assertTrue(review.applyReady)
+        importStore.apply(database, started.importId, review.previewToken, review.localStateVersion)
+        assertEquals("HOURLY", readRowValues("app_settings", "id", "1")["default_billing_mode"])
+        val payload = database.rawQuery(
+            "SELECT payload FROM entity_revisions WHERE kind='settings' AND payload IS NOT NULL " +
+                "ORDER BY changed_ms DESC LIMIT 1",
+            null,
+        ).use { it.moveToFirst(); JSONObject(it.getString(0)) }
+        assertEquals("HOURLY", payload.getString("default_billing_mode"))
     }
 
     private fun schema16Rows(): List<Map<String, Any?>> {

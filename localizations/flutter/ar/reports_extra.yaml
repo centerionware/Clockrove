@@ -95,3 +95,5 @@ reportPdfOverheadAmount: "المصاريف العامة المسجلة: {amount}
 reportPdfGrossProfitAmount: "إجمالي الربح المقدّر: {amount}"
 reportPdfNetProfitAmount: "صافي الربح المقدّر: {amount}"
 reportPdfCashSurplusAmount: "الفائض النقدي المقدّر: {amount}"
+reportCombinedBreakdown: "{duration} بسعر {currency} {rate} في الساعة بالإضافة إلى أسعار المهام المكتملة"
+reportCombinedNote: "يتضمن الإجمالي المدمج الوقت النهائي والمهام القابلة للفوترة المكتملة."

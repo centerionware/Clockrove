@@ -10,6 +10,7 @@ import 'business_financial_report_screen.dart';
 import 'invoice_review_screen.dart';
 import 'invoice_history_screen.dart';
 import 'report_api.dart';
+import 'billing_mode.dart';
 import 'report_map.dart';
 import 'report_localization.dart';
 import '../tracking/history/history_time_format.dart';
@@ -427,6 +428,37 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                     AppMessage.reportCompletedBillableTasks.of(
                                       context,
                                     ),
+                                  ('COMBINED', _) when total.missing > 0 =>
+                                    reportPlural(
+                                      context,
+                                      AppMessage.reportTaskPricesMissing,
+                                      total.missing,
+                                    ),
+                                  ('COMBINED', _)
+                                      when total.duration == '0' =>
+                                    AppMessage.reportCompletedBillableTasks.of(
+                                      context,
+                                    ),
+                                  ('COMBINED', null) =>
+                                    AppMessage.reportHourlyRateUnset.format(
+                                      context,
+                                      {'currency': total.currency},
+                                    ),
+                                  ('COMBINED', final rate) =>
+                                    AppMessage.reportCombinedBreakdown.format(
+                                      context,
+                                      {
+                                        'duration': reportDuration(
+                                          context,
+                                          total.duration,
+                                        ),
+                                        'currency': total.currency,
+                                        'rate': localizedDecimalValue(
+                                          context,
+                                          money(rate, total.digits),
+                                        ),
+                                      },
+                                    ),
                                   (_, null) =>
                                     AppMessage.reportHourlyRateUnset.format(
                                       context,
@@ -448,7 +480,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                       },
                                     ),
                                 }),
-                                if (total.mode == 'TASK')
+                                if (total.mode == taskBillingMode ||
+                                    total.mode == combinedBillingMode)
                                   Text(
                                     AppMessage.reportTaskDuration.format(
                                       context,
@@ -460,9 +493,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                       },
                                     ),
                                   ),
-                                if (total.mode == 'HOURLY')
+                                if (total.mode == hourlyBillingMode)
                                   Text(
                                     AppMessage.reportRoundingNote.of(context),
+                                  ),
+                                if (total.mode == combinedBillingMode)
+                                  Text(
+                                    AppMessage.reportCombinedNote.of(context),
                                   ),
                               ],
                             ),
@@ -654,7 +691,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                               (t) => t.jobId == task.jobId,
                                             )
                                             .mode ==
-                                        'HOURLY'
+                                        hourlyBillingMode
                                     ? AppMessage.reportHourlyTaskPrice.of(
                                         context,
                                       )

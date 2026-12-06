@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Alterar ou remover o logotipo afeta as próximas fatura
 deleteCustomer: "Excluir cliente"
 businessLogoSavedSemantic: "Logotipo da empresa salvo"
 currencyCodeExample: "USD"
+billingCombined: "Por hora + por tarefa"
+jobCombinedBillingHelp: "O tempo finalizado do relatório na taxa horária mais os preços das tarefas faturáveis concluídas determinam o valor devido."
+defaultBillingMode: "Modo de faturamento padrão"
+defaultBillingModeHelp: "Novos trabalhos começam com este modo. Você pode alterá-lo nas configurações de cada trabalho."
