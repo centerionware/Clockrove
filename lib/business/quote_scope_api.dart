@@ -79,7 +79,7 @@ List<QuoteScopeGroup> quoteScopeGroups(QuoteDraft draft) {
     final key = line.kind == 'ITEM' ? 'ITEM' : 'HOURS:${line.unitPrice}';
     grouped.putIfAbsent(key, () => []).add(line);
   }
-    final groups = grouped.entries
+  final groups = grouped.entries
       .map(
         (entry) => QuoteScopeGroup(
           entry.key,

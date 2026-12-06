@@ -159,7 +159,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
       'HOURLY' => context.currentRate != null,
       'COMBINED' =>
         tasksPriced && (_times.isEmpty || context.currentRate != null),
-            _ => tasksPriced,
+      _ => tasksPriced,
     };
   }
 
