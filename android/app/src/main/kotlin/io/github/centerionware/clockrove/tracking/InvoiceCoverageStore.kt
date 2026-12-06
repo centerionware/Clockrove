@@ -127,7 +127,7 @@ internal object InvoiceCoverageStore {
         // One active invoice can own several claim segments for the same selected
         // work. Present it once, spanning every segment, so review screens do
         // not repeat the same invoice for each reserved interval.
-        val uniqueExcluded = excluded.groupBy { it.invoiceId }.map { (_, rows) ->
+        val uniqueExcluded = excluded.groupBy { it.invoiceId to it.taskId }.map { (_, rows) ->
             val first = rows.first()
             first.copy(
                 sessionId = rows.mapNotNull { it.sessionId }.distinct().singleOrNull(),
