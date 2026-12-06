@@ -1,5 +1,7 @@
 package io.github.centerionware.clockrove
 
+import android.os.Bundle
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +23,14 @@ open class MainActivity : FlutterActivity() {
     private var helpApi: MethodChannel? = null
     private var debugApi: io.flutter.plugin.common.MethodChannel? = null
     private var visible = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Android 15 enforces edge-to-edge only for apps targeting API 35+.
+        // Enable the same window model on every supported API so the inset-aware
+        // UI and Play's edge-to-edge review cover all devices consistently.
+        WindowCompat.enableEdgeToEdge(window)
+    }
 
     override fun onStart() {
         super.onStart()

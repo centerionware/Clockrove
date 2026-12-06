@@ -90,6 +90,10 @@ flutter {
 }
 
 dependencies {
+    // WindowCompat.enableEdgeToEdge keeps the Android 15 window model consistent
+    // on supported older APIs. Pin it directly because Flutter's bundled core
+    // dependency predates this API.
+    implementation("androidx.core:core:1.17.0")
     // 2.11+ uses Room 2.7, whose keep rules retain the reflective
     // WorkDatabase constructor under AGP 9 release optimization.
     implementation("androidx.work:work-runtime-ktx:2.11.2")
