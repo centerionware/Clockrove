@@ -24,15 +24,22 @@ read-only info response is only a capability/current-state estimate; a later
 write can change it before the snapshot begins.
 
 archiveFormatVersion is independent of the Android SQLite schemaVersion.
-Format version 1 currently supports SQLite schema version 17. Schema 16 added
+Format version 1 currently exports SQLite schema version 18. Schema 16 added
 portable GPS deletion-range coverage; the range bounds and coordinate-free
 revisions allow restored histories to retain GPS deletions. Schema 17 seeds
 revision heads for existing live task comments and images and records future
 comment/image deletions in the existing revision graph. Revision payloads do
-not contain image bytes. The schema gate rejects older schema-16 archives so
-both devices must use schema 17 before exchanging backups. A future schema
-must update the explicit native allowlist and the archive adapter before export
-is enabled for that schema. Unknown schemas fail closed.
+not contain image bytes. Schema 18 adds the global default job billing mode and
+allows hourly, per-task and combined job modes; its staged import adds the
+default to legacy settings rows and settings revision payloads before preview.
+
+Schemas 16 and 17 remain restorable through the private staged upgrade path,
+which applies the 16-to-17 and 17-to-18 conversions before ordinary validation
+and preview. The schema gate rejects archives older than 16. A current archive
+is schema 18, so both devices must use schema 18 to exchange a backup without a
+staged older-archive upgrade. A future schema must update the explicit native
+allowlist and the archive adapter before export is enabled for that schema.
+Unknown schemas fail closed.
 
 ## Row and media records
 

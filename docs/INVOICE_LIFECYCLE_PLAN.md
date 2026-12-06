@@ -86,17 +86,26 @@ amount/title or silently allow ambiguous work to be billed again.
 
 These settings affect only newly generated invoices. Keep actual session bounds,
 durations, location history, reports of actual hours and time exports unchanged.
-Quotes remain unrounded and have no minimum charge unless the owner separately
-requests that behavior.
+Quote documents remain unrounded estimates and do not show invoice minimum
+adjustments; invoicing accepted actual work from a quote uses the current invoice
+policy.
 
-Main Settings exposes an hourly billing mode, a minimum billable-hours value and
-a minimum task-invoice fee. Each has a global default and an independent per-job
-choice to inherit the default or override it. An explicit zero/disabled override
-suppresses a nonzero global default for that job:
+Main Settings exposes a default billing mode plus invoicing policies for minimum
+billable hours and a minimum task-invoice fee. The fixed default billing mode is
+used by newly created jobs. Each job stores its own explicit mode: **Hourly**,
+**Per task**, or **Hourly + per task** (`COMBINED`). The two minimum policies have
+a global default and an independent per-job choice to inherit the default or
+override it. An explicit zero/disabled override suppresses a nonzero global
+default for that job:
 
-- **Hourly billing mode**: default to **Minimum hours, then exact time**. Bill at
-  least the configured minimum, then charge any additional work at its exact
-  recorded duration; with a 1-hour minimum, 5 minutes bills as 1 hour and 1 hour
+- **Billing mode**: hourly bills finalized selected time, per task bills
+  completed billable task quantities, and combined bills both. A combined total
+  is the hourly charge plus the selected task subtotal and any task minimum-fee
+  adjustment. If a combined invoice has tasks but no selected time, it has no
+  hourly charge and does not apply an hourly minimum.
+- **Hourly billing mode (minimum/rounding)**: default to **Minimum hours, then
+  exact time**. Bill at least the configured minimum, then charge any additional
+  work at its exact recorded duration; with a 1-hour minimum, 5 minutes bills as 1 hour and 1 hour
   1 minute bills as 1 hour 1 minute. The alternative **Round total time up to the
   next hour** bills 5 minutes as 1 hour and 1 hour 1 minute as 2 hours. Recommend
   aggregating exact, selected, finalized and still-unbilled seconds per job and
@@ -109,10 +118,12 @@ suppresses a nonzero global default for that job:
   In exact mode any duration above the minimum stays exact to its recorded
   second; only the final hourly money amount uses the established currency-boundary
   rounding rule.
-- **Minimum task-invoice fee**: 0 disables the minimum. For a task-rate invoice
-  with at least one billable task line, if the exact task subtotal is below the
-  configured amount, add a visible minimum-fee adjustment equal to the difference.
-  Never create an invoice or fee when there is no billable task work.
+- **Minimum task-invoice fee**: 0 disables the minimum. For a per-task or
+  combined invoice with at least one billable task line, if the exact task
+  subtotal is below the configured amount, add a visible minimum-fee adjustment
+  equal to the difference. Calculate it from the task subtotal before adding any
+  hourly charge; never create an invoice or fee when there is no billable task
+  work.
   Do not invent a task, change unit prices or claim new source work. Tax applies
   according to the invoice's explicit job/global tax snapshot. Store the global
   amount in the configured default currency; if a job uses another currency,

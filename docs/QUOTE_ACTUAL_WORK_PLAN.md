@@ -8,8 +8,9 @@ Follow the exact-money and serialized native writer rules in app_plan.md.
 
 From an accepted revision, show its mapped jobs and related invoices, including
 historical, archived and removed-job records. A mixed estimate keeps every group
-visible: fixed items use task-rate jobs and each distinct hourly rate uses an
-hourly job. Historical accepted revisions need an explicit acknowledgement.
+visible. Fixed items plus exactly one agreed hourly rate can use one combined
+job; multiple distinct hourly rates remain separate hourly groups. Historical
+accepted revisions need an explicit acknowledgement.
 
 Prepare invoice from quote starts with a job, date range and timezone. Read one
 native snapshot containing the accepted revision, mappings, current job/customer,
@@ -18,17 +19,21 @@ Show why active/provisional, incomplete, already billed or removed work is absen
 Unreconciled legacy coverage blocks preparation and links to the existing review.
 No completed task or interval is created by this flow.
 
-For task-rate work, only completed, billable, unclaimed tasks mapped to lines in
-this accepted revision are selectable. A mapping from an older revision must first
-be explicitly linked to this revision through the planning review. The actual
-quantity comes from the completed task, not its estimated quantity. Additional
-unmapped work needs an explicit quote revision/mapping or the ordinary job invoice
-flow; never silently include it in the accepted agreement.
+For task lines on a task-rate or combined job, only completed, billable,
+unclaimed tasks mapped to lines in this accepted revision are selectable. A
+mapping from an older revision must first be explicitly linked to this revision
+through the planning review. The actual quantity comes from the completed task,
+not its estimated quantity. Additional unmapped work needs an explicit quote
+revision/mapping or the ordinary job invoice flow; never silently include it in
+the accepted agreement.
 
-Hourly work has no task timers. Select real unclaimed job intervals and explicitly
-confirm their allocation to this quote's compatible hourly-rate group. Display
-session/date/start/end/timezone and exact duration; a checklist estimate never
-establishes worked time. Different rate groups cannot share a job mapping.
+Hourly lines on an hourly or combined job have no task timers. Select real
+unclaimed job intervals and explicitly confirm their allocation to this quote's
+compatible hourly-rate group. Display session/date/start/end/timezone and exact
+duration; a checklist estimate never establishes worked time. Different rate
+groups cannot share a job mapping. A combined review can include both selected
+intervals and completed mapped tasks; the native job mode decides whether each
+source is allowed.
 
 ## Price, tax and customer decisions
 
@@ -49,10 +54,13 @@ An archived job can be invoiced for actual historical work; deleted jobs retain
 existing documents but cannot fabricate missing source work.
 
 Each line uses the existing exact half-up minor-unit boundary, hourly amounts
-round once over selected duration, and invoice tax rounds once over subtotal.
-Splitting work among invoices can change tax pennies versus a whole-job estimate;
-show the selected actual invoice total and explain that comparison. Never adjust
-prices, quantities, duration or payments to force agreement with an estimate.
+round once over selected duration, and invoice tax rounds once over subtotal. A
+combined subtotal adds the hourly charge and task subtotal before tax; invoice
+hourly/task minimum policies apply as they do to ordinary invoices, while quote
+documents stay unrounded. Splitting work among invoices can change tax pennies
+versus a whole-job estimate; show the selected actual invoice total and explain
+that comparison. Never adjust prices, quantities, duration or payments to force
+agreement with an estimate.
 
 ## Native preparation and provenance
 
@@ -90,8 +98,10 @@ credit transfers exactly once under the existing atomic replacement transaction.
 - Native/API tests on API 24/35: accepted versus unaccepted/historical revisions;
   mixed groups; exact accepted/current pricing and tax; changed customer; missing
   current price; zero/three-decimal currencies; wide amounts and fractional lines.
-- Completed-task and real-finalized-time billing; incomplete/active/provisional
-  exclusions; selected actual quantities/durations; no estimate-to-work mutation.
+- Completed-task and real-finalized-time billing, including one combined job
+  from a mixed accepted scope and combined quote invoicing; incomplete/active/
+  provisional exclusions; selected actual quantities/durations; no
+  estimate-to-work mutation.
 - Duplicate/concurrent/replayed/stale preparation; cross-flow exclusions; paid
   work exclusions; immutable claims/provenance; late-failure complete rollback.
 - Original, partial-payment, paid, void/replacement, archived/deleted-job history;
