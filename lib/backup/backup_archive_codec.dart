@@ -11,7 +11,7 @@ abstract final class BackupArchiveCodec {
   /// v2 widens the record and media section lengths to 64 bits. v1 remains
   /// readable so backups made before the widening still restore.
   static const int currentFormatVersion = 2;
-  static const int latestSchemaVersion = 17;
+  static const int latestSchemaVersion = 18;
   static const int maxArchiveBytes = 281474976645120;
   static const int maxRecordBytes = 256 * 1024;
   // Counts use the full 64-bit archive metadata range. There is no configured
