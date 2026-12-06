@@ -10,7 +10,6 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         // while foreign keys are off, then re-enable enforcement in onOpen.
         db.setForeignKeyConstraintsEnabled(db.version !in 1..17)
     }
-    override fun onOpen(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL)")
         db.execSQL("INSERT INTO state VALUES(1,0)")
@@ -42,6 +41,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         db.execSQL("CREATE UNIQUE INDEX one_departure_candidate ON pending_departure((1))")
     }
     override fun onOpen(db: SQLiteDatabase) {
+        db.setForeignKeyConstraintsEnabled(true)
         // Repair stale or damaged revision heads before an export can copy an
         // inconsistent graph into a backup.
         if (!db.isReadOnly) {
