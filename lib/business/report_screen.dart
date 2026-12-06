@@ -434,8 +434,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                       AppMessage.reportTaskPricesMissing,
                                       total.missing,
                                     ),
-                                  ('COMBINED', _)
-                                      when total.duration == '0' =>
+                                  ('COMBINED', _) when total.duration == '0' =>
                                     AppMessage.reportCompletedBillableTasks.of(
                                       context,
                                     ),

@@ -448,7 +448,9 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                           itemHeight: null,
                           initialValue: _defaultBillingMode,
                           decoration: InputDecoration(
-                            labelText: AppMessage.defaultBillingMode.of(context),
+                            labelText: AppMessage.defaultBillingMode.of(
+                              context,
+                            ),
                             helperText: AppMessage.defaultBillingModeHelp.of(
                               context,
                             ),
@@ -462,9 +464,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                             ])
                               DropdownMenuItem(
                                 value: mode,
-                                child: Text(
-                                  billingModeLabel(mode).of(context),
-                                ),
+                                child: Text(billingModeLabel(mode).of(context)),
                               ),
                           ],
                           onChanged: (value) {
