@@ -26,6 +26,18 @@ open class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyEdgeToEdge()
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        // FlutterActivity.onPostResume restores the engine's default system-UI
+        // flags. Reapply after that refresh so the navigation-bar flag is not
+        // cleared on APIs below 35.
+        applyEdgeToEdge()
+    }
+
+    private fun applyEdgeToEdge() {
         // Android 15 enforces edge-to-edge only for apps targeting API 35+.
         // Enable the same window model on every supported API so the inset-aware
         // UI and Play's edge-to-edge review cover all devices consistently.
