@@ -45,7 +45,7 @@ void main() {
     test(
       'accepts and round trips the current database schema version',
       () async {
-        expect(BackupArchiveCodec.latestSchemaVersion, 17);
+        expect(BackupArchiveCodec.latestSchemaVersion, 18);
         final archive = await BackupArchiveCodec.encode(
           schemaVersion: BackupArchiveCodec.latestSchemaVersion,
           stateVersion: 0,
@@ -449,7 +449,9 @@ void main() {
       expect(legacy.rows.single.table, 'jobs');
 
       final futureSchema = Uint8List.fromList(encoded);
-      ByteData.sublistView(futureSchema).setUint32(12, 18, Endian.big);
+      ByteData.sublistView(
+        futureSchema,
+      ).setUint32(12, BackupArchiveCodec.latestSchemaVersion + 1, Endian.big);
       await expectLater(
         BackupArchiveCodec.decode(futureSchema),
         throwsA(isA<FormatException>()),

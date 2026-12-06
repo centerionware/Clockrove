@@ -17,7 +17,18 @@ internal const val FIRST_RESTORABLE_BACKUP_SCHEMA = 16
  */
 internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Handle) {
     if (handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION) return
-    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 17)
+    if (handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 18) {
+        migrateSchemaSixteen(handle)
+    }
+    if (handle.stagedSchemaVersion == 17 && BackupExportStore.CURRENT_SCHEMA_VERSION == 18) {
+        migrateSchemaSeventeen(handle)
+        handle.stagedSchemaVersion = 18
+    }
+    check(handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION)
+}
+
+private fun BackupImportStore.migrateSchemaSixteen(handle: BackupImportStore.Handle) {
+    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 18)
     val staging = handle.database
     var ordinal = handle.expected.recordCount
     var stagedBytes = handle.rawBytes
@@ -141,7 +152,63 @@ internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Han
     } finally {
         staging.endTransaction()
     }
-    handle.stagedSchemaVersion = BackupExportStore.CURRENT_SCHEMA_VERSION
+    handle.stagedSchemaVersion = 17
+}
+
+/**
+ * Schema 18 adds the default job billing mode. Older settings rows and their
+ * revision payloads must carry the same explicit default so import validation
+ * compares identical projections and merge keeps the new field.
+ */
+private fun BackupImportStore.migrateSchemaSeventeen(handle: BackupImportStore.Handle) {
+    val staging = handle.database
+    val settingsRows = mutableListOf<Pair<Long, String>>()
+    val revisionRows = mutableListOf<Pair<Long, String>>()
+    staging.rawQuery(
+        "SELECT ordinal,row_json FROM import_rows WHERE table_name IN ('app_settings','entity_revisions') ORDER BY ordinal",
+        null,
+    ).use { rows ->
+        while (rows.moveToNext()) {
+            val ordinal = rows.getLong(0)
+            val json = JSONObject(rows.getString(1))
+            val table = json.getString("table")
+            val values = json.getJSONObject("values")
+            var changed = false
+            if (table == "app_settings" && !values.has("default_billing_mode")) {
+                values.put("default_billing_mode", BillingMode.HOURLY)
+                changed = true
+            }
+            if (table == "entity_revisions" && values.optString("kind") == "settings" && !values.isNull("payload")) {
+                val payload = JSONObject(values.getString("payload"))
+                if (!payload.has("default_billing_mode")) {
+                    // Revision payloads are stored with sorted keys so returning
+                    // an old payload must reproduce that exact ordering.
+                    val sorted = (payload.keys().asSequence().toList() + "default_billing_mode").sorted()
+                    val rebuilt = JSONObject().apply {
+                        sorted.forEach { key ->
+                            put(key, if (key == "default_billing_mode") BillingMode.HOURLY else payload.get(key))
+                        }
+                    }
+                    values.put("payload", rebuilt.toString())
+                    changed = true
+                }
+            }
+            if (changed) {
+                json.put("values", values)
+                if (table == "app_settings") settingsRows.add(ordinal to json.toString())
+                else revisionRows.add(ordinal to json.toString())
+            }
+        }
+    }
+    staging.beginTransaction()
+    try {
+        (settingsRows + revisionRows).forEach { (ordinal, rowJson) ->
+            staging.execSQL("UPDATE import_rows SET row_json=? WHERE ordinal=?", arrayOf<Any>(rowJson, ordinal))
+        }
+        staging.setTransactionSuccessful()
+    } finally {
+        staging.endTransaction()
+    }
 }
 
 private fun BackupImportStore.stagedTaskOwner(handle: BackupImportStore.Handle, taskId: String): String =

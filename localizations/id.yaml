@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Batalkan arsip pekerjaan ini sebelum membuat atau menau
 quoteScopeCurrencyMismatch: "Mata uang atau presisi pekerjaan berbeda dari penawaran yang diterima. Pilih pekerjaan yang kompatibel."
 quoteScopeTaskRateJobRequired: "Pilih pekerjaan bertarif per tugas untuk grup ini."
 quoteScopeHourlyJobRequired: "Pilih pekerjaan per jam untuk grup ini."
+quoteScopeCombinedJobRequired: "Pilih pekerjaan gabungan per jam dan per tugas untuk grup ini."
 quoteScopeHourlyConflict: "Penawaran ini sudah memetakan grup per jam lain ke pekerjaan ini. Pilih pekerjaan kompatibel lain."
 quoteScopeTasksSuffix: "tugas"
 quoteScopeHourlySuffix: "pekerjaan per jam"

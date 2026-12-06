@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Planlanan kapsamı oluşturmadan veya bağlamadan önce
 quoteScopeCurrencyMismatch: "İşin para birimi veya hassasiyeti kabul edilen tekliften farklı. Uyumlu bir iş seçin."
 quoteScopeTaskRateJobRequired: "Bu grup için görev başı ücretli bir iş seçin."
 quoteScopeHourlyJobRequired: "Bu grup için saatlik bir iş seçin."
+quoteScopeCombinedJobRequired: "Bu grup için saatlik ve görev başı ücreti birleştiren bir iş seçin."
 quoteScopeHourlyConflict: "Bu teklif zaten bu işe farklı bir saatlik grup eşlemiş. Başka uyumlu bir iş seçin."
 quoteScopeTasksSuffix: "görevler"
 quoteScopeHourlySuffix: "saatlik iş"

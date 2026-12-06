@@ -57,3 +57,7 @@ businessLogoImpactHelp: "ロゴを変更または削除すると、今後の請�
 deleteCustomer: "顧客を削除"
 businessLogoSavedSemantic: "会社のロゴを保存しました"
 currencyCodeExample: "USD"
+billingCombined: "時間制 + タスク制"
+jobCombinedBillingHelp: "確定した作業時間 × 時間単価に、完了した請求対象タスクの価格を加えた金額が請求額になります。"
+defaultBillingMode: "既定の請求方法"
+defaultBillingModeHelp: "新しい仕事はこの方法で始まります。仕事ごとの設定で変更できます。"

@@ -57,3 +57,7 @@ businessLogoImpactHelp: "लोगो बदलने या हटाने स
 deleteCustomer: "ग्राहक हटाएँ"
 businessLogoSavedSemantic: "कंपनी का लोगो सहेजा गया"
 currencyCodeExample: "USD"
+billingCombined: "घंटेवार + प्रति कार्य"
+jobCombinedBillingHelp: "अंतिम रिपोर्ट समय प्रति घंटा दर पर और पूर्ण बिल-योग्य कार्यों की कीमतें मिलकर देय राशि तय करती हैं।"
+defaultBillingMode: "डिफ़ॉल्ट बिलिंग मोड"
+defaultBillingModeHelp: "नए कार्य इस मोड से शुरू होते हैं। आप इसे हर कार्य की सेटिंग में बदल सकते हैं।"

@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "建立或連結規劃範圍前，請先取消封存此�
 quoteScopeCurrencyMismatch: "工作幣別或精確度與已接受報價不同。請選擇相容的工作。"
 quoteScopeTaskRateJobRequired: "為此群組選擇按任務計價的工作。"
 quoteScopeHourlyJobRequired: "為此群組選擇按小時計價的工作。"
+quoteScopeCombinedJobRequired: "為此群組選擇按小時和按任務組合計價的工作。"
 quoteScopeHourlyConflict: "此報價已將另一個小時群組對應至此工作。請選擇其他相容的工作。"
 quoteScopeTasksSuffix: "任務"
 quoteScopeHourlySuffix: "按小時計價工作"

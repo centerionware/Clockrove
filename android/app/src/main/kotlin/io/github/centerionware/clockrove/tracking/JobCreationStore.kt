@@ -12,7 +12,7 @@ internal object JobCreationStore {
         if (customerId != null && !db.rawQuery(
             "SELECT 1 FROM customers WHERE id=? AND archived=0", arrayOf(customerId)
         ).use { it.moveToFirst() }) return "CUSTOMER_UNAVAILABLE"
-        db.execSQL("INSERT INTO jobs(id,name,customer_id,currency) SELECT ?,?,?,currency FROM app_settings WHERE id=1",
+        db.execSQL("INSERT INTO jobs(id,name,customer_id,currency,billing_mode) SELECT ?,?,?,currency,default_billing_mode FROM app_settings WHERE id=1",
             arrayOf<Any?>(id, name.trim(), customerId))
         BusinessSchema.seedBoard(db, id, at)
         RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, at,

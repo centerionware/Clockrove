@@ -150,11 +150,19 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
   bool get _missingSelections =>
       _tasks.any((id) => !_context!.tasks.any((task) => task.id == id)) ||
       _times.any((key) => !_context!.times.any((time) => time.key == key));
-  bool get _currentAvailable => _context!.mode == 'HOURLY'
-      ? _context!.currentRate != null
-      : _context!.tasks
-            .where((task) => _tasks.contains(task.id))
-            .every((task) => task.currentPrice != null);
+  bool get _currentAvailable {
+    final context = _context!;
+    final tasksPriced = context.tasks
+        .where((task) => _tasks.contains(task.id))
+        .every((task) => task.currentPrice != null);
+    return switch (context.mode) {
+      'HOURLY' => context.currentRate != null,
+      'COMBINED' =>
+        tasksPriced && (_times.isEmpty || context.currentRate != null),
+      _ => tasksPriced,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -337,7 +345,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
         AppMessage.quoteInvoiceSelectActualWork.of(context),
       );
     }
-    if (_context!.mode == 'HOURLY' && !_timeAllocation) {
+    if (_context!.mode != 'TASK' && _times.isNotEmpty && !_timeAllocation) {
       throw FormatException(
         AppMessage.quoteInvoiceConfirmTimeBelongs.of(context),
       );
@@ -676,7 +684,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text(AppMessage.quoteInvoiceActualWorkRules.of(context)),
-                if (data.mode == 'HOURLY') ...[
+                if (data.mode != 'TASK') ...[
                   Text(
                     AppMessage.quoteInvoiceEstimatedRate.format(context, {
                       'hours': localizedDecimalValue(
@@ -798,7 +806,7 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                       AppMessage.quoteInvoiceClearUnavailable.of(context),
                     ),
                   ),
-                if (data.mode == 'HOURLY')
+                if (data.mode != 'TASK')
                   CheckboxListTile(
                     value: _timeAllocation,
                     title: Text(

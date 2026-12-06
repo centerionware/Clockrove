@@ -18,7 +18,8 @@ internal object BusinessStore {
         val defaultLocationRecording: Boolean = true,
         val hourlyBillingMode: String = InvoiceBillingPolicy.MINIMUM_THEN_EXACT,
         val minimumBillableHours: String = "0",
-        val minimumTaskFeeMinor: BigInteger = BigInteger.ZERO) {
+        val minimumTaskFeeMinor: BigInteger = BigInteger.ZERO,
+        val defaultBillingMode: String = BillingMode.HOURLY) {
         fun storedValues(): List<Any?> = listOf(currency, MoneyMath.legacy(defaultHourlyMinor), companyName, companyEmail, companyPhone,
             companyAddress, companyWebsite, invoiceHeader, invoiceFooter, invoiceStyle, emailSubject, emailBody)
         // Omit default-valued fields so old command receipts remain replayable.
@@ -27,7 +28,8 @@ internal object BusinessStore {
             (if (defaultLocationRecording) emptyList() else listOf(false)) +
             (if (hourlyBillingMode == InvoiceBillingPolicy.MINIMUM_THEN_EXACT) emptyList() else listOf(hourlyBillingMode)) +
             (if (minimumBillableHours == "0") emptyList() else listOf(minimumBillableHours)) +
-            (if (minimumTaskFeeMinor.signum() == 0) emptyList() else listOf(MoneyMath.fingerprint(minimumTaskFeeMinor)))
+            (if (minimumTaskFeeMinor.signum() == 0) emptyList() else listOf(MoneyMath.fingerprint(minimumTaskFeeMinor))) +
+            (if (defaultBillingMode == BillingMode.HOURLY) emptyList() else listOf(defaultBillingMode))
     }
     data class Customer(val id: String, val name: String, val email: String = "", val phone: String = "",
         val address: String = "", val notes: String = "", val archived: Boolean = false) {
@@ -49,12 +51,12 @@ internal object BusinessStore {
         val effectiveMinimumBillableHours: String = "0", val effectiveMinimumTaskFeeMinor: BigInteger = BigInteger.ZERO)
     val customerColumns = listOf("id", "name", "email", "phone", "address", "notes", "archived")
 
-    fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${BusinessSchema.settingsColumns.drop(1).take(12).joinToString(",")} FROM app_settings WHERE id=1", null).use {
+    fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode").joinToString(",")} FROM app_settings WHERE id=1", null).use {
         check(it.moveToFirst())
         val billing = InvoiceBillingPolicyStore.defaults(db)
         Settings(it.getString(0), MoneyStore.read(db, "settings_money", "1", if (it.isNull(1)) null else it.getString(1)), it.getString(2), it.getString(3),
             it.getString(4), it.getString(5), it.getString(6), it.getString(7), it.getString(8), it.getString(9), it.getString(10), it.getString(11), BillingTaxStore.defaultUnits(db), InvoicePaymentStore.accountingEmail(db), LocationRecordingStore.defaultEnabled(db),
-            billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor)
+            billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor, it.getString(12))
     }
     fun customers(db: SQLiteDatabase): List<Customer> = db.rawQuery("SELECT ${customerColumns.joinToString(",")} FROM customers ORDER BY archived,name,id", null).use { rows ->
         buildList { while (rows.moveToNext()) add(Customer(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getString(4), rows.getString(5), rows.getInt(6) != 0)) }
@@ -84,6 +86,7 @@ internal object BusinessStore {
         if (!validEmail(value.receivablesEmail)) return "INVALID_ACCOUNTS_RECEIVABLE_EMAIL"
         if (!TaxRate.valid(value.defaultTaxUnits)) return "INVALID_TAX_RATE"
         if (!InvoiceBillingPolicy.validMode(value.hourlyBillingMode)) return "INVALID_HOURLY_BILLING_MODE"
+        if (!BillingMode.valid(value.defaultBillingMode)) return "INVALID_BILLING_MODE"
         if (!InvoiceBillingPolicy.validHours(value.minimumBillableHours)) return "INVALID_MINIMUM_HOURS"
         if (!MoneyMath.valid(value.minimumTaskFeeMinor)) return "INVALID_TASK_MINIMUM_FEE"
         if (!validCurrency(value.currency) || !MoneyMath.valid(value.defaultHourlyMinor) ||
@@ -93,9 +96,10 @@ internal object BusinessStore {
             value.invoiceStyle !in setOf("MINIMAL", "CLASSIC", "MODERN")) return "INVALID_SETTINGS"
         if (!InvoiceEmailTemplate.valid(value.emailSubject, subject = true)) return "INVALID_EMAIL_SUBJECT"
         if (!InvoiceEmailTemplate.valid(value.emailBody, subject = false)) return "INVALID_EMAIL_BODY"
-        val columns = BusinessSchema.settingsColumns.drop(1).take(12)
+        val columns = BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode"
         // Existing jobs keep their own currency; a new default never converts existing money.
-        db.execSQL("UPDATE app_settings SET ${columns.joinToString(",") { "$it=?" }} WHERE id=1", value.storedValues().toTypedArray())
+        db.execSQL("UPDATE app_settings SET ${columns.joinToString(",") { "$it=?" }} WHERE id=1",
+            (value.storedValues() + value.defaultBillingMode).toTypedArray())
         MoneyStore.save(db, "settings_money", "1", null, value.defaultHourlyMinor, at)
         BillingTaxStore.saveDefault(db, value.defaultTaxUnits, at)
         InvoicePaymentStore.saveAccountingEmail(db, value.receivablesEmail, at)
@@ -147,7 +151,7 @@ internal object BusinessStore {
         }
         if (previous.first) return "JOB_ARCHIVED"
         if (value.name.isBlank() || !bounded(value.name, 240) || value.colorArgb !in 0..0xffffffffL ||
-            value.billingMode !in setOf("HOURLY", "TASK") || !MoneyMath.valid(value.hourlyRateMinor) ||
+            !BillingMode.valid(value.billingMode) || !MoneyMath.valid(value.hourlyRateMinor) ||
             (value.customerEmailOverride != null && !validEmail(value.customerEmailOverride))) return "INVALID_JOB"
         // Job currency is fixed when created. Changing the global default affects new jobs only.
         if (value.currency != previous.second) return "CURRENCY_IMMUTABLE"

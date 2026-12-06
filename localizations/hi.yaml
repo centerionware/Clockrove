@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "योजना बनाने या जोड़न�
 quoteScopeCurrencyMismatch: "जॉब की मुद्रा या सटीकता स्वीकृत कोटेशन से अलग है। संगत जॉब चुनें।"
 quoteScopeTaskRateJobRequired: "इस समूह के लिए कार्य-दर वाला जॉब चुनें।"
 quoteScopeHourlyJobRequired: "इस समूह के लिए घंटे-दर वाला जॉब चुनें।"
+quoteScopeCombinedJobRequired: "इस समूह के लिए घंटे और कार्य-दर वाला संयुक्त जॉब चुनें।"
 quoteScopeHourlyConflict: "इस कोटेशन में पहले से इस जॉब के लिए अलग घंटे-दर समूह मैप है। कोई दूसरा संगत जॉब चुनें।"
 quoteScopeTasksSuffix: "कार्य"
 quoteScopeHourlySuffix: "घंटे का काम"

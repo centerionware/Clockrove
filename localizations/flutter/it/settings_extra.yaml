@@ -57,3 +57,7 @@ businessLogoImpactHelp: "La modifica o la rimozione del logo interessa le fattur
 deleteCustomer: "Elimina cliente"
 businessLogoSavedSemantic: "Logo aziendale salvato"
 currencyCodeExample: "USD"
+billingCombined: "Oraria + per attività"
+jobCombinedBillingHelp: "Il tempo finalizzato del rapporto alla tariffa oraria più i prezzi delle attività fatturabili completate determinano l'importo dovuto."
+defaultBillingMode: "Modalità di fatturazione predefinita"
+defaultBillingModeHelp: "I nuovi lavori iniziano con questa modalità. Puoi cambiarla nelle impostazioni di ogni lavoro."

@@ -15,6 +15,7 @@ import 'job_deletion_dialog.dart';
 import 'tax_rate.dart';
 import 'settings_validation_messages.dart';
 import 'invoice_billing_policy.dart';
+import 'billing_mode.dart';
 
 class JobSettingsScreen extends ConsumerWidget {
   const JobSettingsScreen({super.key, required this.jobId});
@@ -195,31 +196,36 @@ class _JobFormState extends ConsumerState<_JobForm> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (mode, message, icon) in [
-              ('HOURLY', AppMessage.quoteScopeHourlyMode, Icons.schedule),
-              ('TASK', AppMessage.billingPerTask, Icons.task_alt),
-            ])
-              LabeledChoiceButton(
-                label: message.of(context),
-                icon: icon,
-                selected: _mode == mode,
-                onPressed: data?.archived == false
-                    ? () => setState(() => _mode = mode)
-                    : null,
-              ),
-          ],
+        Semantics(
+          identifier: 'job-billing-mode',
+          container: true,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (mode, icon) in [
+                (hourlyBillingMode, Icons.schedule),
+                (taskBillingMode, Icons.task_alt),
+                (combinedBillingMode, Icons.merge_type),
+              ])
+                LabeledChoiceButton(
+                  label: billingModeLabel(mode).of(context),
+                  icon: icon,
+                  selected: _mode == mode,
+                  onPressed: data?.archived == false
+                      ? () => setState(() => _mode = mode)
+                      : null,
+                ),
+            ],
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Text(
-            _mode == 'TASK'
-                ? AppMessage.jobTaskBillingHelp.of(context)
-                : AppMessage.jobHourlyBillingHelp.of(context),
-          ),
+          child: Text(switch (_mode) {
+            'TASK' => AppMessage.jobTaskBillingHelp.of(context),
+            'COMBINED' => AppMessage.jobCombinedBillingHelp.of(context),
+            _ => AppMessage.jobHourlyBillingHelp.of(context),
+          }),
         ),
         TextField(
           controller: _rate,

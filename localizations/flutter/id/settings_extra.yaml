@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Mengganti atau menghapus logo memengaruhi faktur beriku
 deleteCustomer: "Hapus pelanggan"
 businessLogoSavedSemantic: "Logo perusahaan disimpan"
 currencyCodeExample: "USD"
+billingCombined: "Per jam + per tugas"
+jobCombinedBillingHelp: "Waktu laporan final pada tarif per jam ditambah harga tugas tagihan yang selesai menentukan jumlah terutang."
+defaultBillingMode: "Mode penagihan default"
+defaultBillingModeHelp: "Pekerjaan baru dimulai dengan mode ini. Anda dapat mengubahnya di pengaturan setiap pekerjaan."

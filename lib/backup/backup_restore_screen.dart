@@ -973,6 +973,7 @@ String _summaryValueText(BuildContext context, String field, Object? value) {
         'HOURS' => AppMessage.quoteChargeLabor,
         'HOURLY' => AppMessage.quoteScopeHourlyMode,
         'TASK' => AppMessage.billingPerTask,
+        'COMBINED' => AppMessage.billingCombined,
         _ => null,
       };
       if (message != null) return message.of(context);

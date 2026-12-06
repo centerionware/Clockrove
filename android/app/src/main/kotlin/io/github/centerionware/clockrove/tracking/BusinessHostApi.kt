@@ -363,7 +363,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "saveSettings" -> repository.saveBusinessSettings(id, version, BusinessStore.Settings(v.string("currency"), v.money("defaultHourlyMinor"), v.string("companyName"), v.string("companyEmail"), v.string("companyPhone"), v.string("companyAddress"), v.string("companyWebsite"), v.string("invoiceHeader"), v.string("invoiceFooter"), v.string("invoiceStyle"), v.string("emailSubject"), v.string("emailBody"), if (v.value.containsKey("defaultTaxUnits")) v.int("defaultTaxUnits") else 0, if (v.value.containsKey("receivablesEmail")) v.string("receivablesEmail") else "", if (v.value.containsKey("defaultLocationRecording")) v.bool("defaultLocationRecording") else true,
                 if (v.value.containsKey("hourlyBillingMode")) v.string("hourlyBillingMode") else InvoiceBillingPolicy.MINIMUM_THEN_EXACT,
                 if (v.value.containsKey("minimumBillableHours")) v.string("minimumBillableHours") else "0",
-                v.money("minimumTaskFeeMinor") ?: java.math.BigInteger.ZERO))
+                v.money("minimumTaskFeeMinor") ?: java.math.BigInteger.ZERO,
+                if (v.value.containsKey("defaultBillingMode")) v.string("defaultBillingMode") else BillingMode.HOURLY))
             "saveCustomer" -> repository.saveCustomer(id, version, BusinessStore.Customer(v.string("customerId"), v.string("name"), v.string("email"), v.string("phone"), v.string("address"), v.string("notes"), v.bool("archived")))
             "removeCustomer" -> repository.removeCustomer(id, version, v.string("customerId"))
             "archiveJob" -> repository.archiveJob(id, version, v.string("jobId"))
@@ -440,7 +441,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
         "companyAddress" to v.companyAddress, "companyWebsite" to v.companyWebsite, "invoiceHeader" to v.invoiceHeader, "invoiceFooter" to v.invoiceFooter,
         "invoiceStyle" to v.invoiceStyle, "emailSubject" to v.emailSubject, "emailBody" to v.emailBody, "defaultTaxUnits" to v.defaultTaxUnits, "receivablesEmail" to v.receivablesEmail,
         "defaultLocationRecording" to v.defaultLocationRecording, "hourlyBillingMode" to v.hourlyBillingMode,
-        "minimumBillableHours" to v.minimumBillableHours, "minimumTaskFeeMinor" to v.minimumTaskFeeMinor.toString())
+        "minimumBillableHours" to v.minimumBillableHours, "minimumTaskFeeMinor" to v.minimumTaskFeeMinor.toString(),
+        "defaultBillingMode" to v.defaultBillingMode)
     private fun customer(v: BusinessStore.Customer): Map<String, Any?> = mapOf("customerId" to v.id, "name" to v.name, "email" to v.email, "phone" to v.phone, "address" to v.address, "notes" to v.notes, "archived" to v.archived)
     private fun job(v: BusinessStore.JobSettings): Map<String, Any?> = mapOf("jobId" to v.id, "name" to v.name, "colorArgb" to v.colorArgb, "billingMode" to v.billingMode,
         "currency" to v.currency, "fractionDigits" to Currency.getInstance(v.currency).defaultFractionDigits, "hourlyRateMinor" to v.hourlyRateMinor?.toString(), "customerId" to v.customerId, "customerEmailOverride" to v.customerEmailOverride, "taxUnits" to v.taxUnits,

@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "أزل أرشفة هذه المهمة قبل إنشاء
 quoteScopeCurrencyMismatch: "تختلف عملة المهمة أو دقتها عن عرض السعر المقبول. اختر مهمة متوافقة."
 quoteScopeTaskRateJobRequired: "اختر مهمة بتسعير لكل مهمة لهذه المجموعة."
 quoteScopeHourlyJobRequired: "اختر مهمة بالساعة لهذه المجموعة."
+quoteScopeCombinedJobRequired: "اختر وظيفة مدمجة بالساعة ولكل مهمة لهذه المجموعة."
 quoteScopeHourlyConflict: "يربط عرض السعر بالفعل مجموعة ساعات مختلفة بهذه المهمة. اختر مهمة أخرى متوافقة."
 quoteScopeTasksSuffix: "المهام"
 quoteScopeHourlySuffix: "العمل بالساعة"

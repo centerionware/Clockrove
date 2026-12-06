@@ -103,6 +103,32 @@ class ReportingTest {
         assertNull(repository.saveJobSettings("hour-mode", version, repository.jobDetail(job).job.settings.copy(billingMode = "HOURLY")).conflict)
         assertEquals(BigInteger.valueOf(6000), repository.report(selection()).report.totals.single().amountMinor)
     }
+    @Test fun combinedModeReportsHourlyAndTaskComponentsTogether() {
+        val completion = at("2026-11-01T12:00:00.000Z")
+        repository.close(); repository = TimerRepository(RuntimeEnvironment.getApplication(), wallClock = { completion })
+        val board = repository.boardSnapshot(job).board
+        fun task(id: String, price: Long?) {
+            assertNull(repository.saveCard("combined-$id", version, BoardStore.Draft(id, job, board.columns.last().id, id,
+                billable = true, priceMinor = price?.let(java.math.BigInteger::valueOf), currency = board.currency)).conflict)
+        }
+        task("priced", 12345); task("free", 0)
+        session("2026-11-01T06:00:00.000Z", "2026-11-01T07:00:00.000Z")
+        assertNull(repository.saveJobSettings("combined-mode", version,
+            repository.jobDetail(job).job.settings.copy(billingMode = BillingMode.COMBINED)).conflict)
+        val total = repository.report(selection()).report.totals.single()
+        assertEquals(BillingMode.COMBINED, total.mode)
+        assertEquals(BigInteger.valueOf(6000), total.hourlyMinor)
+        assertEquals(BigInteger.valueOf(18345), total.amountMinor)
+        assertEquals(0, total.missingPrices)
+
+        task("missing", null)
+        val incomplete = repository.report(selection()).report.totals.single()
+        assertEquals(1, incomplete.missingPrices); assertNull(incomplete.amountMinor)
+        assertNull(repository.saveJobSettings("hour-mode", version,
+            repository.jobDetail(job).job.settings.copy(billingMode = BillingMode.HOURLY)).conflict)
+        assertEquals(BigInteger.valueOf(6000), repository.report(selection()).report.totals.single().amountMinor)
+    }
+
     @Test fun runningSessionSamplesAreViewableBeforeClockOutButStayOutOfFinalizedGps() {
         session("2026-11-01T03:00:00.000Z", null)
         val sessionId = repository.snapshot().running!!.id

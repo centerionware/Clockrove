@@ -25,6 +25,7 @@ class CompanySettings {
     this.hourlyBillingMode = 'MINIMUM_THEN_EXACT',
     this.minimumBillableHours = '0',
     this.minimumTaskFeeMinor = '0',
+    this.defaultBillingMode = 'HOURLY',
   });
   final String currency,
       companyName,
@@ -42,6 +43,7 @@ class CompanySettings {
   final String receivablesEmail;
   final bool defaultLocationRecording;
   final String hourlyBillingMode, minimumBillableHours, minimumTaskFeeMinor;
+  final String defaultBillingMode;
   final String? defaultHourlyMinor;
   factory CompanySettings.decode(Map<Object?, Object?> v) => CompanySettings(
     currency: v['currency'] as String,
@@ -64,6 +66,7 @@ class CompanySettings {
         v['hourlyBillingMode'] as String? ?? 'MINIMUM_THEN_EXACT',
     minimumBillableHours: v['minimumBillableHours'] as String? ?? '0',
     minimumTaskFeeMinor: v['minimumTaskFeeMinor'] as String? ?? '0',
+    defaultBillingMode: v['defaultBillingMode'] as String? ?? 'HOURLY',
   );
   CompanySettings withLocationRecording(bool enabled) =>
       CompanySettings.decode({
@@ -91,6 +94,7 @@ class CompanySettings {
     'hourlyBillingMode': hourlyBillingMode,
     'minimumBillableHours': minimumBillableHours,
     'minimumTaskFeeMinor': minimumTaskFeeMinor,
+    'defaultBillingMode': defaultBillingMode,
   };
 }
 

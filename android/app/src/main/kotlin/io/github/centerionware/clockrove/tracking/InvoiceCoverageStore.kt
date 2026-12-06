@@ -67,7 +67,7 @@ internal object InvoiceCoverageStore {
                     if (claim.start > cursor) intervals.add(interval.copy(start = cursor, end = minOf(claim.start, interval.end)))
                     val start = maxOf(cursor, claim.start)
                     val end = minOf(interval.end, claim.end)
-                    if (start < end && total.mode == "HOURLY") excluded.add(Exclusion(claim.invoiceId, claim.number, sessionId = interval.sessionId, start = start, end = end))
+                    if (start < end && BillingMode.billsTime(total.mode)) excluded.add(Exclusion(claim.invoiceId, claim.number, sessionId = interval.sessionId, start = start, end = end))
                     cursor = maxOf(cursor, end)
                     if (cursor >= interval.end) break
                 }
@@ -78,7 +78,7 @@ internal object InvoiceCoverageStore {
             }
             source.tasks.filter { it.jobId == job }.forEach { task ->
                 val owner = taskClaims[task.id]
-                if (owner == null) tasks.add(task) else if (total.mode == "TASK") excluded.add(Exclusion(owner.first, owner.second, taskId = task.id, title = task.title))
+                if (owner == null) tasks.add(task) else if (BillingMode.billsTasks(total.mode)) excluded.add(Exclusion(owner.first, owner.second, taskId = task.id, title = task.title))
             }
         }
         val defaultCurrency = BusinessStore.settings(db).currency
@@ -87,26 +87,47 @@ internal object InvoiceCoverageStore {
             val selected = tasks.filter { it.jobId == total.jobId }
             val missing = selected.count { it.priceMinor == null || it.currency != total.currency }
             val policy = InvoiceBillingPolicyStore.effective(db, total.jobId, total.currency, defaultCurrency)
-            if (total.mode == "HOURLY") {
+            if (total.mode == BillingMode.HOURLY) {
                 val charge = InvoiceBillingPolicy.hourlyCharge(duration, total.hourlyMinor ?: BigInteger.ZERO,
                     policy.hourlyMode, policy.minimumHours)
                 val rule = if (policy.hourlyMode == InvoiceBillingPolicy.ROUND_TOTAL_UP) "Round total time to the nearest hour" else "Minimum hours, then exact time"
                 total.copy(durationMillis = duration, amountMinor = charge.amountMinor.takeIf { total.hourlyMinor != null }, missingPrices = missing,
-                    billedHours = charge.billedHours, billingRule = rule, policyHourlyMode = policy.hourlyMode,
+                    billedHours = charge.billedHours, hourlyAmountMinor = charge.amountMinor.takeIf { total.hourlyMinor != null },
+                    billingRule = rule, policyHourlyMode = policy.hourlyMode,
                     policyMinimumHours = policy.minimumHours, policyTaskMinimumMinor = policy.taskMinimumMinor)
             } else {
-                val base = if (missing > 0) null else selected.fold(BigInteger.ZERO) { sum, task -> sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
+                val base = if (selected.isEmpty()) BigInteger.ZERO else if (missing > 0) null else
+                    selected.fold(BigInteger.ZERO) { sum, task -> sum.add(TaskQuantityStore.amount(requireNotNull(task.priceMinor), task.quantityUnits)) }
                 val adjustment = if (base != null && selected.isNotEmpty()) InvoiceBillingPolicy.taskMinimumAdjustment(base, policy.taskMinimumMinor) else BigInteger.ZERO
-                total.copy(durationMillis = duration, amountMinor = base?.add(adjustment), missingPrices = missing,
-                    minimumTaskAdjustmentMinor = adjustment, billingRule = if (adjustment.signum() > 0) "Minimum task fee" else null,
-                    policyHourlyMode = policy.hourlyMode, policyMinimumHours = policy.minimumHours,
-                    policyTaskMinimumMinor = policy.taskMinimumMinor)
+                val taskAmount = base?.add(adjustment)
+                if (total.mode == BillingMode.TASK) {
+                    total.copy(durationMillis = duration, amountMinor = taskAmount, missingPrices = missing,
+                        minimumTaskAdjustmentMinor = adjustment, billingRule = if (adjustment.signum() > 0) "Minimum task fee" else null,
+                        policyHourlyMode = policy.hourlyMode, policyMinimumHours = policy.minimumHours,
+                        policyTaskMinimumMinor = policy.taskMinimumMinor)
+                } else {
+                    // The hourly minimum applies only when time was actually worked.
+                    val charge = if (duration.signum() > 0) InvoiceBillingPolicy.hourlyCharge(duration,
+                        total.hourlyMinor ?: BigInteger.ZERO, policy.hourlyMode, policy.minimumHours)
+                        .takeIf { total.hourlyMinor != null } else null
+                    val amount = if ((duration.signum() > 0 && charge == null) || taskAmount == null) null else
+                        (charge?.amountMinor ?: BigInteger.ZERO).add(taskAmount)
+                    val rules = listOfNotNull(
+                        charge?.let { if (policy.hourlyMode == InvoiceBillingPolicy.ROUND_TOTAL_UP)
+                            "Round total time to the nearest hour" else "Minimum hours, then exact time" },
+                        "Minimum task fee".takeIf { adjustment.signum() > 0 },
+                    )
+                    total.copy(durationMillis = duration, amountMinor = amount, missingPrices = missing,
+                        billedHours = charge?.billedHours, hourlyAmountMinor = charge?.amountMinor, minimumTaskAdjustmentMinor = adjustment,
+                        billingRule = rules.joinToString(" · ").takeIf { it.isNotEmpty() }, policyHourlyMode = policy.hourlyMode,
+                        policyMinimumHours = policy.minimumHours, policyTaskMinimumMinor = policy.taskMinimumMinor)
+                }
             }
         }
         // One active invoice can own several claim segments for the same selected
         // work. Present it once, spanning every segment, so review screens do
         // not repeat the same invoice for each reserved interval.
-        val uniqueExcluded = excluded.groupBy { it.invoiceId }.map { (_, rows) ->
+        val uniqueExcluded = excluded.groupBy { it.invoiceId to it.taskId }.map { (_, rows) ->
             val first = rows.first()
             first.copy(
                 sessionId = rows.mapNotNull { it.sessionId }.distinct().singleOrNull(),
@@ -121,9 +142,10 @@ internal object InvoiceCoverageStore {
     fun reserve(db: SQLiteDatabase, invoiceId: String, report: ReportStore.Report, at: Long) {
         db.execSQL("INSERT INTO invoice_coverage(invoice_id,state) VALUES(?,'COMPLETE')", arrayOf(invoiceId))
         val total = report.totals.single()
-        if (total.mode == "TASK") report.tasks.forEach { task ->
+        if (BillingMode.billsTasks(total.mode)) report.tasks.forEach { task ->
             reserveTask(db, invoiceId, total.jobId, task.id, at)
-        } else report.intervals.forEach { interval ->
+        }
+        if (BillingMode.billsTime(total.mode)) report.intervals.forEach { interval ->
             reserveTime(db, invoiceId, total.jobId, interval.sessionId, interval.start, interval.end, report.selection.timezone, at)
         }
         RevisionStore.record(db, "invoice_coverage", invoiceId, total.jobId, mapOf("invoice_id" to invoiceId, "state" to "COMPLETE", "reviewed_ms" to null, "review_note" to ""), at)

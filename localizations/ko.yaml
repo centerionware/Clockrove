@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "계획된 범위를 만들거나 연결하기 전에 �
 quoteScopeCurrencyMismatch: "작업의 통화 또는 정밀도가 수락된 견적서와 다릅니다. 호환되는 작업을 선택하세요."
 quoteScopeTaskRateJobRequired: "이 그룹에 작업별 요금 작업을 선택하세요."
 quoteScopeHourlyJobRequired: "이 그룹에 시간당 작업을 선택하세요."
+quoteScopeCombinedJobRequired: "이 그룹에 시간당 및 작업별 요금을 결합한 작업을 선택하세요."
 quoteScopeHourlyConflict: "이 견적서는 이미 이 작업에 다른 시간당 그룹을 연결했습니다. 호환되는 다른 작업을 선택하세요."
 quoteScopeTasksSuffix: "작업"
 quoteScopeHourlySuffix: "시간제 작업"

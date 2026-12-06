@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "পরিকল্পিত পরিধি তৈর�
 quoteScopeCurrencyMismatch: "কাজের মুদ্রা বা নির্ভুলতা গৃহীত মূল্যপ্রস্তাবের সঙ্গে মেলে না। সামঞ্জস্যপূর্ণ কাজ বেছে নিন।"
 quoteScopeTaskRateJobRequired: "এই দলের জন্য কাজভিত্তিক মূল্যযুক্ত কাজ বেছে নিন।"
 quoteScopeHourlyJobRequired: "এই দলের জন্য ঘণ্টাভিত্তিক কাজ বেছে নিন।"
+quoteScopeCombinedJobRequired: "এই দলের জন্য ঘণ্টা ও কাজভিত্তিক মূল্যযুক্ত মিলিত কাজ বেছে নিন।"
 quoteScopeHourlyConflict: "এই মূল্যপ্রস্তাব ইতিমধ্যে এই কাজে ভিন্ন ঘণ্টাভিত্তিক দল যুক্ত করেছে। অন্য সামঞ্জস্যপূর্ণ কাজ বেছে নিন।"
 quoteScopeTasksSuffix: "কাজ"
 quoteScopeHourlySuffix: "ঘণ্টাভিত্তিক কাজ"

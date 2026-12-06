@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Désarchivez ce travail avant de créer ou d’associer
 quoteScopeCurrencyMismatch: "La devise ou la précision du travail diffère de ce devis accepté. Choisissez un travail compatible."
 quoteScopeTaskRateJobRequired: "Choisissez un travail tarifé par tâche pour ce groupe."
 quoteScopeHourlyJobRequired: "Choisissez un travail horaire pour ce groupe."
+quoteScopeCombinedJobRequired: "Choisissez pour ce groupe un travail combiné horaire et à la tâche."
 quoteScopeHourlyConflict: "Ce devis associe déjà un autre groupe horaire à ce travail. Choisissez un autre travail compatible."
 quoteScopeTasksSuffix: "tâches"
 quoteScopeHourlySuffix: "travail horaire"

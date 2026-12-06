@@ -57,3 +57,7 @@ businessLogoImpactHelp: "Logoyu değiştirmek veya kaldırmak gelecekteki fatura
 deleteCustomer: "Müşteriyi sil"
 businessLogoSavedSemantic: "Şirket logosu kaydedildi"
 currencyCodeExample: "USD"
+billingCombined: "Saatlik + görev başına"
+jobCombinedBillingHelp: "Kesinleşen rapor süresi saatlik ücretle ve tamamlanan faturalanabilir görev fiyatlarıyla birlikte ödenecek tutarı belirler."
+defaultBillingMode: "Varsayılan faturalama modu"
+defaultBillingModeHelp: "Yeni işler bu modla başlar. Her işin ayarlarından değiştirebilirsiniz."

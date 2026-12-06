@@ -62,10 +62,8 @@ internal object InvoiceStore {
         R.string.invoice_duration_minutes,
         value.add(BigInteger.valueOf(30_000)).divide(BigInteger.valueOf(60_000)).toString(),
     )
-    fun billableLines(report: ReportStore.Report, strings: Context): List<Line> {
-        val total = report.totals.single()
-        val digits = Currency.getInstance(total.currency).defaultFractionDigits
-        return if (total.mode == "TASK") report.tasks.map { task ->
+    private fun taskLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int): List<Line> =
+        report.tasks.map { task ->
             val price = task.priceMinor?.takeIf { task.currency == total.currency }
             val unitPrice = price?.let { strings.getString(
                 R.string.invoice_unit_price_each,
@@ -90,10 +88,11 @@ internal object InvoiceStore {
                 amount(fee, digits),
             )
         })
-        else if (total.policyHourlyMode == InvoiceBillingPolicy.ROUND_TOTAL_UP) listOf(Line(
+    private fun timeLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int): List<Line> =
+        if (total.policyHourlyMode == InvoiceBillingPolicy.ROUND_TOTAL_UP) listOf(Line(
             strings.getString(R.string.invoice_finalized_work),
             strings.getString(R.string.invoice_hours_count, total.billedHours ?: "0"),
-            total.amountMinor?.let { amount(it, digits) }.orEmpty(), chargeType = TaskClassification.LABOR,
+            (total.hourlyAmountMinor ?: total.amountMinor)?.let { amount(it, digits) }.orEmpty(), chargeType = TaskClassification.LABOR,
         ))
         else listOf(Line(strings.getString(R.string.invoice_finalized_work), listOf(
             strings.getString(
@@ -113,7 +112,7 @@ internal object InvoiceStore {
                 } ?: strings.getString(R.string.invoice_hourly_rate_unset),
             ),
         ).joinToString("\n"),
-            total.amountMinor?.let { amount(it, digits) }.orEmpty(), chargeType = TaskClassification.LABOR)) + report.intervals.map {
+            (total.hourlyAmountMinor ?: total.amountMinor)?.let { amount(it, digits) }.orEmpty(), chargeType = TaskClassification.LABOR)) + report.intervals.map {
                 Line(it.date, strings.getString(
                     R.string.invoice_interval_detail,
                     instant(it.start, report.selection.timezone),
@@ -121,12 +120,28 @@ internal object InvoiceStore {
                     duration(BigInteger.valueOf(it.end - it.start), strings),
                 ), "")
             }
+    fun billableLines(report: ReportStore.Report, strings: Context): List<Line> {
+        val total = report.totals.single()
+        val digits = Currency.getInstance(total.currency).defaultFractionDigits
+        return when (total.mode) {
+            BillingMode.TASK -> taskLines(report, total, strings, digits)
+            BillingMode.HOURLY -> timeLines(report, total, strings, digits)
+            else -> (if (report.intervals.isEmpty()) emptyList()
+                else timeLines(report, total, strings, digits)) + taskLines(report, total, strings, digits)
+        }
     }
     fun coverageProblem(preview: InvoiceCoverageStore.Preview): String? {
         val report = preview.report; val total = report.totals.single()
         if (preview.legacy.isNotEmpty()) return "LEGACY_INVOICE_REVIEW_REQUIRED"
-        if (total.mode == "HOURLY" && report.intervals.isEmpty() || total.mode == "TASK" && report.tasks.isEmpty()) return "NO_BILLABLE_ITEMS"
-        if (total.amountMinor == null) return if (total.mode == "HOURLY") "HOURLY_RATE_REQUIRED" else "TASK_PRICES_REQUIRED"
+        val billsTime = BillingMode.billsTime(total.mode)
+        val billsTasks = BillingMode.billsTasks(total.mode)
+        if ((billsTime && report.intervals.isEmpty()) && (billsTasks && report.tasks.isEmpty()) ||
+            (total.mode == BillingMode.HOURLY && report.intervals.isEmpty()) ||
+            (total.mode == BillingMode.TASK && report.tasks.isEmpty())) return "NO_BILLABLE_ITEMS"
+        if (total.amountMinor == null) {
+            return if (billsTime && report.intervals.isNotEmpty() && total.hourlyMinor == null)
+                "HOURLY_RATE_REQUIRED" else "TASK_PRICES_REQUIRED"
+        }
         if (report.intervals.size > 5000 || report.tasks.size > 2000) return "INVOICE_TOO_LARGE"
         return null
     }
@@ -185,8 +200,25 @@ internal object InvoiceStore {
                 selection.lastDate,
                 selection.timezone,
             ),
-            (if (total.mode == "TASK") listOfNotNull(
+            (if (total.mode == BillingMode.TASK) listOfNotNull(
                 quoteCaption,
+                strings.getString(R.string.invoice_task_basis),
+                if (total.minimumTaskAdjustmentMinor.signum() > 0)
+                    strings.getString(
+                        R.string.invoice_minimum_fee_adjustment,
+                        amount(total.minimumTaskAdjustmentMinor, digits),
+                        total.currency,
+                    )
+                else null,
+                strings.getString(R.string.invoice_currency_rounding, digits.toString()),
+            ) else if (total.mode == BillingMode.COMBINED) listOfNotNull(
+                quoteCaption,
+                total.billedHours?.let { strings.getString(
+                    R.string.invoice_time_basis,
+                    strings.getString(R.string.invoice_minimum_then_exact),
+                    duration(total.durationMillis, strings),
+                    it,
+                ) },
                 strings.getString(R.string.invoice_task_basis),
                 if (total.minimumTaskAdjustmentMinor.signum() > 0)
                     strings.getString(

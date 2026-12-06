@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "Снимите архивирование задани�
 quoteScopeCurrencyMismatch: "Валюта или точность задания отличается от принятого предложения. Выберите совместимое задание."
 quoteScopeTaskRateJobRequired: "Выберите для группы задание с оплатой за задачу."
 quoteScopeHourlyJobRequired: "Выберите для группы почасовое задание."
+quoteScopeCombinedJobRequired: "Выберите для группы комбинированное задание с оплатой по часам и за задачу."
 quoteScopeHourlyConflict: "К этому заданию уже привязана другая почасовая группа предложения. Выберите другое совместимое задание."
 quoteScopeTasksSuffix: "задачи"
 quoteScopeHourlySuffix: "почасовая работа"

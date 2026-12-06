@@ -40,7 +40,28 @@ void main() {
     expect(groups[1].mode, 'HOURLY');
     expect(groups[2].rate, wide);
     expect(groups.expand((group) => group.lines).length, draft.lines.length);
+    expect(groups.where((group) => group.kind == 'COMBINED'), isEmpty);
     expect(() => groups[0].lines.clear(), throwsUnsupportedError);
+  });
+  test('one agreed hourly rate offers a combined plan with fixed items', () {
+    final draft = QuoteDraft(
+      id: 'quote',
+      title: 'Combined estimate',
+      currency: 'USD',
+      taxUnits: 75000,
+      lines: const [
+        QuoteLine('tile', 'Tile', '', 'ITEM', '260000', '1250'),
+        QuoteLine('preparation', 'Preparation', '', 'HOURS', '15000', '4000'),
+      ],
+    );
+    final groups = quoteScopeGroups(draft);
+    expect(groups, hasLength(3));
+    final combined = groups.singleWhere((group) => group.kind == 'COMBINED');
+    expect(combined.mode, 'COMBINED');
+    expect(combined.rate, '4000');
+    expect(combined.lines.map((line) => line.id), ['tile', 'preparation']);
+    expect(combined.hasHours, isTrue);
+    expect(combined.hasItems, isTrue);
   });
   test('scope command captures immutable identities and explicit review flags without sending money or worked hours', () async {
     final items = [const QuoteScopeItem('tile', 'task', 'Plan installation')];

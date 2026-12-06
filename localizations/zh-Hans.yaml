@@ -855,6 +855,7 @@ quoteScopeUnarchiveJob: "创建或关联规划范围前，请先取消归档此�
 quoteScopeCurrencyMismatch: "工作币种或精度与已接受报价不同。请选择兼容的工作。"
 quoteScopeTaskRateJobRequired: "为此分组选按任务计价的工作。"
 quoteScopeHourlyJobRequired: "为此分组选按小时计价的工作。"
+quoteScopeCombinedJobRequired: "为此分组选择按小时和按任务组合计价的工作。"
 quoteScopeHourlyConflict: "此报价已将另一个小时分组映射到此工作。请选择其他兼容工作。"
 quoteScopeTasksSuffix: "任务"
 quoteScopeHourlySuffix: "按小时工作"

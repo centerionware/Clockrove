@@ -4,8 +4,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 17) {
-    override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
+internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 18) {
+    override fun onConfigure(db: SQLiteDatabase) {
+        // Old-version upgrades rebuild the jobs parent. Keep child rows intact
+        // while foreign keys are off, then re-enable enforcement in onOpen.
+        db.setForeignKeyConstraintsEnabled(db.version !in 1..17)
+    }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL)")
         db.execSQL("INSERT INTO state VALUES(1,0)")
@@ -37,6 +41,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         db.execSQL("CREATE UNIQUE INDEX one_departure_candidate ON pending_departure((1))")
     }
     override fun onOpen(db: SQLiteDatabase) {
+        db.setForeignKeyConstraintsEnabled(true)
         // Repair stale or damaged revision heads before an export can copy an
         // inconsistent graph into a backup.
         if (!db.isReadOnly) {
@@ -46,7 +51,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..16 && newVersion == 17) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
+        check(oldVersion in 1..17 && newVersion == 18) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
         if (oldVersion < 2) createLocationTable(db)
         if (oldVersion < 3) createDepartureTable(db)
         if (oldVersion < 4) GeofenceStore.createTables(db)
@@ -67,5 +72,8 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         if (oldVersion >= 4) GeofenceStore.migrateSmallSiteRadius(db)
         GpsDeletionStore.migrate(db, now())
         TaskConversationStore.backfillEntityRevisions(db, now())
+        // Run after every child-table installer so the cascade-preservation
+        // tables exist on all supported upgrades.
+        if (oldVersion in 5..17) BusinessSchema.migrateCombinedBilling(db)
     }
 }

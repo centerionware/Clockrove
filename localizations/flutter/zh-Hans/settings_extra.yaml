@@ -57,3 +57,7 @@ businessLogoImpactHelp: "更改或移除徽标会影响之后的发票。已准�
 deleteCustomer: "删除客户"
 businessLogoSavedSemantic: "公司徽标已保存"
 currencyCodeExample: "USD"
+billingCombined: "按小时 + 按任务"
+jobCombinedBillingHelp: "已定稿的报表时间按小时费率计费，加上已完成的可计费任务价格，共同决定应付金额。"
+defaultBillingMode: "默认计费方式"
+defaultBillingModeHelp: "新工作将以此方式开始。你可以在每个工作的设置中更改。"

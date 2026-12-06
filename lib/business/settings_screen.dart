@@ -16,6 +16,7 @@ import 'tax_rate.dart';
 import 'settings_validation_messages.dart';
 import 'invoice_style_preview_screen.dart';
 import 'invoice_billing_policy.dart';
+import 'billing_mode.dart';
 import '../help/help_screen.dart';
 import '../navigation/destination_row.dart';
 import '../l10n/app_localizations.dart';
@@ -168,6 +169,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   late String _currency = widget.initial.currency,
       _style = widget.initial.invoiceStyle;
   late String _hourlyBillingMode = widget.initial.hourlyBillingMode;
+  late String _defaultBillingMode = widget.initial.defaultBillingMode;
   late int _digits = widget.initial.digits;
   late bool _defaultLocationRecording = widget.initial.defaultLocationRecording;
   @override
@@ -439,6 +441,43 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                           AppMessage.settingsCurrencyChangeHelp.of(context),
                         ),
                       ),
+                      Semantics(
+                        identifier: 'default-billing-mode',
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          itemHeight: null,
+                          initialValue: _defaultBillingMode,
+                          decoration: InputDecoration(
+                            labelText: AppMessage.defaultBillingMode.of(
+                              context,
+                            ),
+                            helperText: AppMessage.defaultBillingModeHelp.of(
+                              context,
+                            ),
+                            helperMaxLines: 3,
+                          ),
+                          items: [
+                            for (final mode in [
+                              hourlyBillingMode,
+                              taskBillingMode,
+                              combinedBillingMode,
+                            ])
+                              DropdownMenuItem(
+                                value: mode,
+                                child: Text(billingModeLabel(mode).of(context)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _dirty = true;
+                                _defaultBillingMode = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       TextField(
                         controller: _rate,
                         focusNode: _fieldFocus.putIfAbsent(
@@ -795,6 +834,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                             : _body.text,
                         defaultLocationRecording: _defaultLocationRecording,
                         hourlyBillingMode: _hourlyBillingMode,
+                        defaultBillingMode: _defaultBillingMode,
                         minimumBillableHours: canonicalMinimumHours(
                           _minimumHours.text.trim().isEmpty
                               ? '0'

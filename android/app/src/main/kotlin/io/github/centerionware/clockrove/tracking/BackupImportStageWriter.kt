@@ -113,7 +113,9 @@ internal fun BackupImportStore.normalizeRecord(handle: StageWriterHandle, input:
         }
         val blobColumnsWithData = blobs.map { it.column }.toSet()
         val requiredValueColumns = spec.valueColumns + (spec.blobColumns - blobColumnsWithData)
-        if (values.keys != requiredValueColumns ||
+        val legacyValueColumns = if (handle.expected.schemaVersion < 18 && table == "app_settings")
+            requiredValueColumns - "default_billing_mode" else requiredValueColumns
+        if (values.keys != requiredValueColumns && values.keys != legacyValueColumns ||
             blobs.any { it.column in values && values[it.column] != null } ||
             spec.primaryKey.any { it !in values || values[it] == null }) {
             throw StageWriterFailure("INVALID_ARCHIVE", "A backup row does not match its table schema.")

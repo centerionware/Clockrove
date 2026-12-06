@@ -174,7 +174,7 @@ class TimerRepository internal constructor(context: Context,
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
-            db.execSQL("INSERT INTO jobs(id,name,currency) SELECT ?,?,currency FROM app_settings WHERE id=1", arrayOf(id, name))
+            db.execSQL("INSERT INTO jobs(id,name,currency,billing_mode) SELECT ?,?,currency,default_billing_mode FROM app_settings WHERE id=1", arrayOf(id, name))
             BusinessSchema.seedBoard(db, id, wallClock())
             RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, wallClock(), where = "id=?", args = arrayOf(id))
             db.execSQL("UPDATE state SET version=version+1 WHERE id=1")
