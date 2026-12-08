@@ -4,6 +4,7 @@ import 'package:clockrove/main.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:clockrove/widgets/widget_configuration_screen.dart';
+import 'package:clockrove/navigation/workspace_tabs.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,6 +134,7 @@ void main() {
       route.builder(tester.element(find.byType(MaterialApp))),
       isA<WidgetConfigurationScreen>(),
     );
+    expect(find.byType(WorkspaceNavigation), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets(

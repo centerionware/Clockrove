@@ -1,4 +1,6 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#123B36" />
+    <!-- Keep the launcher wallpaper visible; the border is the widget surface. -->
+    <solid android:color="@android:color/transparent" />
+    <stroke android:width="1dp" android:color="#99FFFFFF" />
     <corners android:radius="16dp" />
 </shape>

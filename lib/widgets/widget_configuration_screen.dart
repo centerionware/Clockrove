@@ -80,7 +80,14 @@ class _WidgetConfigurationScreenState
               final missing =
                   _job != null && !snapshot.jobs.any((job) => job.id == _job);
               return ListView(
-                padding: const EdgeInsets.all(24),
+                // Widget setup has no workspace navigation bar to reserve the
+                // bottom system inset for it.
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  24,
+                  24,
+                  24 + MediaQuery.paddingOf(context).bottom,
+                ),
                 children: [
                   if (state.hasError) ...[
                     Text(AppMessage.widgetRefreshJobsFailed.of(context)),
