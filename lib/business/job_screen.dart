@@ -9,6 +9,7 @@ import '../tracking/history_screen.dart';
 import 'board/board_view.dart';
 import 'business_api.dart';
 import 'invoice_history_screen.dart';
+import 'job_credits_screen.dart';
 import 'job_settings_screen.dart';
 import 'quote_screens.dart';
 import 'report_screen.dart';
@@ -87,6 +88,11 @@ class JobDestinations extends StatelessWidget {
           Icons.receipt_long,
           AppMessage.invoices,
           InvoiceHistory(jobId: jobId),
+        ),
+        destination(
+          Icons.account_balance_wallet_outlined,
+          AppMessage.jobCredits,
+          JobCreditsScreen(jobId: jobId, jobName: name),
         ),
         destination(
           Icons.location_on_outlined,

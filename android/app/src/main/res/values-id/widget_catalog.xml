@@ -311,4 +311,5 @@
     <string name="document_host_no_photos_selected">"Tidak ada foto yang dipilih"</string>
     <string name="document_host_photo_selection_limit">"Pilih hingga 10 foto sekaligus"</string>
     <string name="document_host_photo_batch_size_limit">"Pilih kelompok foto yang lebih kecil (maksimal 30 MB per pilihan)"</string>
+    <string name="pdf_credit_applied">"Kredit diterapkan"</string>
 </resources>

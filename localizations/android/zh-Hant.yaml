@@ -308,3 +308,4 @@ document_host_invoice_activity_unavailable: "重新開啟應用程式以儲存�
 document_host_no_photos_selected: "未選擇任何照片"
 document_host_photo_selection_limit: "每次最多選擇 10 張照片"
 document_host_photo_batch_size_limit: "請選擇較少的照片（每次最多 30 MB）"
+pdf_credit_applied: "@flutter:creditApplied"

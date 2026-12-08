@@ -308,3 +308,4 @@ document_host_invoice_activity_unavailable: "أعد فتح التطبيق لحف
 document_host_no_photos_selected: "لم يتم اختيار أي صور"
 document_host_photo_selection_limit: "اختر ما يصل إلى 10 صور في المرة الواحدة"
 document_host_photo_batch_size_limit: "اختر مجموعة أصغر من الصور (بحد أقصى 30 ميغابايت لكل عملية اختيار)"
+pdf_credit_applied: "@flutter:creditApplied"

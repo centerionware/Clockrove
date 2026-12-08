@@ -311,4 +311,5 @@
     <string name="document_host_no_photos_selected">"Фотографии не выбраны"</string>
     <string name="document_host_photo_selection_limit">"Выберите не более 10 фотографий за раз"</string>
     <string name="document_host_photo_batch_size_limit">"Выберите меньше фотографий (не более 30 МБ за один выбор)"</string>
+    <string name="pdf_credit_applied">"Применённый кредит"</string>
 </resources>

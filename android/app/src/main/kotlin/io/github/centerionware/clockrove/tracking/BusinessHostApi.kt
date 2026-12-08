@@ -271,6 +271,20 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             )))
             "companyLogo" -> { val s = repository.logo(); return mapOf("version" to s.version, "id" to s.id, "width" to s.width, "height" to s.height, "png" to s.bytes) }
             "business" -> { val s = repository.businessSnapshot(); return mapOf("version" to s.version, "settings" to settings(s.settings), "customers" to s.customers.map(::customer)) }
+            "jobCredits" -> {
+                val state = repository.jobCredits(input.string("jobId"))
+                val context = state.context
+                return mapOf("version" to state.version, "jobId" to context.jobId, "jobName" to context.jobName,
+                    "currency" to context.currency, "digits" to context.digits, "timezone" to context.timezone,
+                    "now" to context.now, "localNow" to context.localNow.localTime,
+                    "nowOffsetSeconds" to context.localNow.offsetSeconds, "nowLabel" to context.localNow.label,
+                    "availableMinor" to context.availableMinor.toString(), "appliedMinor" to context.appliedMinor.toString(),
+                    "entries" to context.entries.map { entry -> mapOf("id" to entry.id,
+                        "amountMinor" to entry.amountMinor.toString(), "currency" to entry.currency,
+                        "received" to entry.received, "timezone" to entry.timezone,
+                        "offsetSeconds" to entry.offsetSeconds, "receivedLabel" to entry.receivedLabel,
+                        "method" to entry.method, "note" to entry.note, "recorded" to entry.recorded) })
+            }
             "actualCosts" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
                 val before = raw?.let { Input(it).let { cursor -> ActualCostStore.Cursor(cursor.integer("occurred"), cursor.string("id")) } }
@@ -294,7 +308,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                 "effectiveLocationRecording" to repository.locationRecordingEnabled(s.job.settings.id)) }
             "report" -> { val s = repository.report(ReportStore.Selection(input.string("firstDate"), input.string("lastDate"), input.string("timezone"), input.strings("jobIds"))); return report(s) }
         }
-        val supported = setOf("prepareQuoteInvoice", "applyQuoteScope", "saveQuote", "issueQuote", "decideQuote", "saveColumn", "reorderColumns", "removeColumn", "saveCard", "moveCard", "removeCard", "copyTemplate", "removeTemplate", "saveSettings", "saveCustomer", "removeCustomer", "saveJob", "archiveJob", "restoreJob", "deleteJob", "prepareInvoice", "reconcileInvoiceCoverage", "applyLogo", "removeLogo", "createManualSession", "correctSession", "deleteSession", "recordInvoicePayment", "reverseInvoicePayment", "prepareInvoiceBalanceCopy", "voidInvoice", "replaceInvoice", "saveTaskComment", "removeTaskComment", "attachTaskImage", "attachTaskImages", "removeTaskImage", "saveActualCost", "removeActualCost")
+        val supported = setOf("prepareQuoteInvoice", "applyQuoteScope", "saveQuote", "issueQuote", "decideQuote", "saveColumn", "reorderColumns", "removeColumn", "saveCard", "moveCard", "removeCard", "copyTemplate", "removeTemplate", "saveSettings", "saveCustomer", "removeCustomer", "saveJob", "archiveJob", "restoreJob", "deleteJob", "prepareInvoice", "reconcileInvoiceCoverage", "applyLogo", "removeLogo", "createManualSession", "correctSession", "deleteSession", "recordInvoicePayment", "reverseInvoicePayment", "prepareInvoiceBalanceCopy", "voidInvoice", "replaceInvoice", "saveTaskComment", "removeTaskComment", "attachTaskImage", "attachTaskImages", "removeTaskImage", "saveActualCost", "removeActualCost", "recordJobCredit")
         val supportedMutations = supported + "deleteLocationRange"
         if (call.method !in supportedMutations) return null
         val id = input.string("id"); val version = input.integer("version"); require(version >= 0)
@@ -358,6 +372,9 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                 v.string("vendor"), v.string("reference"), v.string("note"),
             ))
             "removeActualCost" -> repository.removeActualCost(id, version, v.string("costId"))
+            "recordJobCredit" -> repository.recordJobCredit(id, version, JobCreditStore.Draft(
+                v.string("creditId"), v.string("jobId"), v.string("amountMinor"), v.integer("received"),
+                v.string("timezone"), v.string("method"), v.string("note")))
             "copyTemplate" -> repository.copyTaskTemplate(id, version, v.string("templateId"), v.string("cardId"), v.string("jobId"), v.string("columnId"), v.bool("copyPrice"))
             "removeTemplate" -> repository.removeTaskTemplate(id, version, v.string("templateId"))
             "saveSettings" -> repository.saveBusinessSettings(id, version, BusinessStore.Settings(v.string("currency"), v.money("defaultHourlyMinor"), v.string("companyName"), v.string("companyEmail"), v.string("companyPhone"), v.string("companyAddress"), v.string("companyWebsite"), v.string("invoiceHeader"), v.string("invoiceFooter"), v.string("invoiceStyle"), v.string("emailSubject"), v.string("emailBody"), if (v.value.containsKey("defaultTaxUnits")) v.int("defaultTaxUnits") else 0, if (v.value.containsKey("receivablesEmail")) v.string("receivablesEmail") else "", if (v.value.containsKey("defaultLocationRecording")) v.bool("defaultLocationRecording") else true,
@@ -421,7 +438,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
         return mapOf("version" to context.version, "invoiceId" to ledger.invoice.id, "number" to document.number,
             "jobId" to ledger.invoice.jobId, "jobName" to document.job, "customer" to document.customer,
             "currency" to document.currency, "digits" to document.digits, "totalMinor" to ledger.balance.total.toString(),
-            "paidMinor" to ledger.balance.paid.toString(), "dueMinor" to ledger.balance.due.toString(), "status" to ledger.balance.status,
+            "paidMinor" to ledger.balance.paid.toString(), "creditAppliedMinor" to ledger.balance.credited.toString(),
+            "dueMinor" to ledger.balance.due.toString(), "status" to ledger.balance.status,
             "collectedTaxMinor" to ledger.collectedTax?.toString(),
             "replacesInvoiceId" to context.replacesInvoiceId,
             "void" to context.voidInfo?.let { mapOf("replacementId" to it.replacementId, "creditedMinor" to it.credited, "cancelledMinor" to it.cancelled,

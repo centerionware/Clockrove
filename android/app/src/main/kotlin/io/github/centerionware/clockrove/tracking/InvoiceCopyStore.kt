@@ -71,7 +71,8 @@ internal object InvoiceCopyStore {
         val total = PaymentMath.parseMajor(document.total, document.digits)
         if (row.kind == "VOID") {
             val cancelled = PaymentMath.parseMinor(row.metadata.getString("cancelled_minor"))
-            require(due == BigInteger.ZERO && paid.add(cancelled) == total) { "INVALID_INVOICE_COPY" }
+            val credited = document.creditApplied?.let { PaymentMath.parseMajor(it, document.digits) } ?: BigInteger.ZERO
+            require(due == BigInteger.ZERO && paid.add(cancelled).add(credited) == total) { "INVALID_INVOICE_COPY" }
             val replacementId = if (row.metadata.isNull("replacement_id")) null else row.metadata.getString("replacement_id")
             val replacementNumber = replacementId?.let { InvoiceStore.read(db, it).number }
             val detail = replacementNumber?.let {
@@ -98,7 +99,8 @@ internal object InvoiceCopyStore {
             )
             return original.copy(payload = copy.encode(), pdf = cachedPdf, copyId = copyId, documentKind = "VOID")
         }
-        val balance = PaymentMath.balance(total, paid)
+        val credited = document.creditApplied?.let { PaymentMath.parseMajor(it, document.digits) } ?: BigInteger.ZERO
+        val balance = PaymentMath.balance(total, paid, credited)
         require(balance.due == due) { "INVALID_INVOICE_COPY" }
         val eventId = if (row.metadata.isNull("event_id")) null else row.metadata.getString("event_id")
         require((row.kind == "BALANCE") == (eventId == null)) { "INVALID_INVOICE_COPY" }

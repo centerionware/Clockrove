@@ -65,7 +65,7 @@ class SchemaMigrationTest {
             null,
             SQLiteDatabase.OPEN_READONLY,
         ).use { db ->
-            assertEquals(18, db.version)
+            assertEquals(19, db.version)
             assertEquals(
                 1,
                 db.rawQuery(

@@ -308,3 +308,4 @@ document_host_invoice_activity_unavailable: "Buka kembali aplikasi untuk menyimp
 document_host_no_photos_selected: "Tidak ada foto yang dipilih"
 document_host_photo_selection_limit: "Pilih hingga 10 foto sekaligus"
 document_host_photo_batch_size_limit: "Pilih kelompok foto yang lebih kecil (maksimal 30 MB per pilihan)"
+pdf_credit_applied: "@flutter:creditApplied"

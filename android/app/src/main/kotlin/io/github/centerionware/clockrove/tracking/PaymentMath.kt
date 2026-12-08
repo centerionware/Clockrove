@@ -24,7 +24,8 @@ internal object PaymentMath {
         return parseMinor(minor)
     }
 
-    data class Balance(val total: BigInteger, val paid: BigInteger, private val unallocated: BigInteger, val voided: Boolean = false) {
+    data class Balance(val total: BigInteger, val paid: BigInteger, val credited: BigInteger,
+        private val unallocated: BigInteger, val voided: Boolean = false) {
         // The original total remains historical. A cancelled invoice is not collectible;
         // its credited/cancelled split is retained in the immutable lifecycle record.
         val due: BigInteger get() = if (voided) BigInteger.ZERO else unallocated
@@ -32,20 +33,22 @@ internal object PaymentMath {
             voided -> "VOID"
             total.signum() == 0 -> "NOTHING_DUE"
             due.signum() == 0 -> "PAID"
-            paid.signum() == 0 -> "UNPAID"
+            paid.signum() == 0 && credited.signum() == 0 -> "UNPAID"
             else -> "PARTIALLY_PAID"
         }
     }
 
-    fun balance(total: BigInteger, paid: BigInteger): Balance {
-        require(total.signum() >= 0 && paid.signum() >= 0 && paid <= total) { "INVALID_PAYMENT_BALANCE" }
-        return Balance(total, paid, total.subtract(paid))
+    fun balance(total: BigInteger, paid: BigInteger, credited: BigInteger = BigInteger.ZERO): Balance {
+        require(total.signum() >= 0 && paid.signum() >= 0 && credited.signum() >= 0 && paid.add(credited) <= total) {
+            "INVALID_PAYMENT_BALANCE"
+        }
+        return Balance(total, paid, credited, total.subtract(paid).subtract(credited))
     }
 
-    fun receive(total: BigInteger, paid: BigInteger, amount: BigInteger): Balance {
-        val before = balance(total, paid)
+    fun receive(total: BigInteger, paid: BigInteger, amount: BigInteger, credited: BigInteger = BigInteger.ZERO): Balance {
+        val before = balance(total, paid, credited)
         require(amount.signum() > 0 && amount <= before.due) { "PAYMENT_EXCEEDS_BALANCE" }
-        return balance(total, paid.add(amount))
+        return balance(total, paid.add(amount), credited)
     }
 
     /**

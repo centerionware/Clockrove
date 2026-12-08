@@ -153,7 +153,7 @@ class ActualCostStoreTest {
         )).conflict)
         assertNull(repository.actualCosts().page.entries.single().customerId)
         SQLiteDatabase.openDatabase(app.getDatabasePath("clockrove.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(18, db.version)
+            assertEquals(19, db.version)
             assertEquals(1, db.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='actual_costs_customer_date'", null).use { it.moveToFirst(); it.getInt(0) })
             db.rawQuery(
                 "SELECT r.payload,r.deleted FROM entity_heads h JOIN entity_revisions r ON r.id=h.revision_id " +
@@ -203,7 +203,7 @@ class ActualCostStoreTest {
         assertTrue(repository.actualCosts().page.entries.isEmpty())
         assertEquals(beforeBoard.cards.map { it.id }, repository.boardSnapshot(jobId).board.cards.map { it.id })
         SQLiteDatabase.openDatabase(app.getDatabasePath("clockrove.db").path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(18, db.version)
+            assertEquals(19, db.version)
             assertEquals(0, db.rawQuery("SELECT COUNT(*) FROM actual_costs", null).use { it.moveToFirst(); it.getInt(0) })
         }
     }

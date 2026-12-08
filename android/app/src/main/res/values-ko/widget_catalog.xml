@@ -311,4 +311,5 @@
     <string name="document_host_no_photos_selected">"선택한 사진이 없습니다"</string>
     <string name="document_host_photo_selection_limit">"한 번에 사진을 최대 10장까지 선택하세요"</string>
     <string name="document_host_photo_batch_size_limit">"더 적은 사진을 선택하세요 (한 번에 최대 30MB)"</string>
+    <string name="pdf_credit_applied">"적용된 크레딧"</string>
 </resources>

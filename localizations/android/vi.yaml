@@ -308,3 +308,4 @@ document_host_invoice_activity_unavailable: "Mở lại ứng dụng để lưu 
 document_host_no_photos_selected: "Chưa chọn ảnh nào"
 document_host_photo_selection_limit: "Chọn tối đa 10 ảnh mỗi lần"
 document_host_photo_batch_size_limit: "Chọn ít ảnh hơn (tối đa 30 MB mỗi lần chọn)"
+pdf_credit_applied: "@flutter:creditApplied"

@@ -32,7 +32,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
             importStore.apply(database, first.importId, "unissued-token", before.version)
         }
         val review = importStore.finish(database, first.importId)
-        assertEquals(18, review.schemaVersion)
+        assertEquals(19, review.schemaVersion)
         assertEquals(records.size.toLong(), review.recordCount)
         assertEquals(fixturePng.size.toLong(), review.mediaBytes)
         assertEquals(1L, review.deletedCount)
@@ -79,7 +79,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
     @Test
     fun legacyMigrationDoesNotRepairInvalidHeadsAndCurrentSchemaRequiresItsOwnHeads() {
         val records = schema16Rows()
-        val current = stage(18, records)
+        val current = stage(19, records)
         assertFailure("INVALID_REVISION_GRAPH") { importStore.finish(database, current.importId) }
         assertTrue(importStore.close(current.importId))
 
@@ -118,7 +118,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
 
     @Test
     fun futureAndUnsupportedAncientSchemasAreRejectedBeforeStaging() {
-        for (version in listOf(15, 19)) {
+        for (version in listOf(15, 20)) {
             assertFailure("SCHEMA_UNSUPPORTED") {
                 importStore.begin(database, 1, version, "e".repeat(64), 0, 0, 0)
             }
@@ -149,7 +149,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
         }
         val started = stage(17, schema17)
         val review = importStore.finish(database, started.importId)
-        assertEquals(18, review.schemaVersion)
+        assertEquals(19, review.schemaVersion)
         assertEquals(0L, review.conflictCount)
         assertTrue(review.applyReady)
         importStore.apply(database, started.importId, review.previewToken, review.localStateVersion)

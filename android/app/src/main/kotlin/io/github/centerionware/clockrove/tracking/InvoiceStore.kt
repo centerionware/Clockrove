@@ -35,13 +35,13 @@ internal object InvoiceStore {
         val job: String, val period: String, val basis: String, val header: String, val footer: String,
         val total: String, val email: String, val subject: String, val body: String, val lines: List<Line>,
         val subtotal: String? = null, val taxRateUnits: Int? = null, val taxAmount: String? = null, val statement: Statement? = null,
-        val billingPolicy: String? = null) {
+        val billingPolicy: String? = null, val creditApplied: String? = null) {
         fun encode(): String = JSONObject(mapOf("number" to number, "created" to created, "style" to style, "currency" to currency, "digits" to digits,
             "company" to company, "companyContact" to companyContact, "customer" to customer, "customerContact" to customerContact,
             "job" to job, "period" to period, "basis" to basis, "header" to header, "footer" to footer, "total" to total, "email" to email,
             "subject" to subject, "body" to body, "lines" to JSONArray(lines.map { JSONObject(mapOf("title" to it.title, "detail" to it.detail, "amount" to it.amount, "quantityUnits" to it.quantityUnits, "unitPriceMinor" to it.unitPriceMinor, "chargeType" to it.chargeType)) }),
             "subtotal" to subtotal, "taxRateUnits" to taxRateUnits, "taxAmount" to taxAmount, "statement" to statement?.encode(),
-            "billingPolicy" to billingPolicy)).toString()
+            "billingPolicy" to billingPolicy, "creditApplied" to creditApplied)).toString()
         companion object {
             fun decode(value: String): Snapshot { val v = JSONObject(value); val rows = v.getJSONArray("lines")
                 return Snapshot(v.getString("number"), v.getLong("created"), v.getString("style"), v.getString("currency"), v.getInt("digits"),
@@ -52,7 +52,8 @@ internal object InvoiceStore {
                     if (v.isNull("taxRateUnits")) null else v.getInt("taxRateUnits"),
                     if (v.isNull("taxAmount")) null else v.getString("taxAmount"),
                     if (v.isNull("statement")) null else Statement.decode(v.getJSONObject("statement")),
-                    if (v.isNull("billingPolicy")) null else v.getString("billingPolicy"))
+                    if (v.isNull("billingPolicy")) null else v.getString("billingPolicy"),
+                    if (v.isNull("creditApplied")) null else v.getString("creditApplied"))
             }
         }
     }
@@ -177,7 +178,9 @@ internal object InvoiceStore {
         val digits = Currency.getInstance(total.currency).defaultFractionDigits
         val tax = TaxRate.amount(amountMinor, taxUnits)
         val subtotal = amount(amountMinor, digits)
-        val formatted = amount(amountMinor.add(tax), digits)
+        val gross = amountMinor.add(tax)
+        val credited = JobCreditStore.available(db, total.jobId, total.currency).min(gross)
+        val formatted = amount(gross, digits)
         val quoteCaption = agreement?.let {
             strings.getString(
                 R.string.quote_email_reference,
@@ -257,7 +260,8 @@ internal object InvoiceStore {
             subtotal, taxUnits, amount(tax, digits), billingPolicy = JSONObject(mapOf(
                 "mode" to total.mode, "hourlyMode" to total.policyHourlyMode, "minimumHours" to total.policyMinimumHours,
                 "minimumTaskFeeMinor" to total.policyTaskMinimumMinor?.toString(), "exactDurationMillis" to total.durationMillis.toString(),
-                "billedHours" to total.billedHours, "taskMinimumAdjustmentMinor" to total.minimumTaskAdjustmentMinor.toString())).toString())
+                "billedHours" to total.billedHours, "taskMinimumAdjustmentMinor" to total.minimumTaskAdjustmentMinor.toString())).toString(),
+            creditApplied = credited.takeIf { it.signum() > 0 }?.let { amount(it, digits) })
         // A single SQLite cursor row must remain readable even when exact prices
         // or repeated template substitutions are very large. Reject before any
         // number, source claim or immutable document is committed; never truncate.
@@ -266,6 +270,10 @@ internal object InvoiceStore {
         val logoId = db.rawQuery("SELECT logo_id FROM app_settings WHERE id=1", null).use { it.moveToFirst(); if (it.isNull(0)) null else it.getString(0) }
         db.execSQL("INSERT INTO invoices(id,job_id,customer_id,number,created_ms,payload,logo_id) VALUES(?,?,?,?,?,?,?)", arrayOf<Any?>(id, total.jobId, if (accepted == null) job.customer?.id else agreement.context.agreement.customerId, number, at, payload, logoId))
         InvoiceCoverageStore.reserve(db, id, report, at)
+        if (credited.signum() > 0) {
+            val applied = JobCreditStore.apply(db, id, total.jobId, total.currency, at)
+            check(applied == credited) { "Credit application mismatch" }
+        }
         db.execSQL("UPDATE app_settings SET next_invoice_number=? WHERE id=1", arrayOf<Any?>(sequence + 1))
         RevisionStore.snapshotRows(db, "invoices", "invoice", listOf("id", "job_id", "customer_id", "number", "created_ms", "payload", "logo_id"), at, "job_id", "id=?", arrayOf(id))
         RevisionStore.snapshotRows(db, "app_settings", "settings", BusinessSchema.settingsColumns, at)

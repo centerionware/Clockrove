@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 18) {
+internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 19) {
     override fun onConfigure(db: SQLiteDatabase) {
         // Old-version upgrades rebuild the jobs parent. Keep child rows intact
         // while foreign keys are off, then re-enable enforcement in onOpen.
@@ -24,6 +24,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         BusinessSchema.install(db, now())
         WidgetConfigurationStore.install(db)
         InvoiceCoverageStore.install(db, now())
+        JobCreditStore.install(db)
         InvoicePaymentStore.install(db, now())
         QuoteStore.install(db)
         LocationRecordingStore.install(db, now())
@@ -51,7 +52,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..17 && newVersion == 18) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
+        check(oldVersion in 1..18 && newVersion == 19) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
         if (oldVersion < 2) createLocationTable(db)
         if (oldVersion < 3) createDepartureTable(db)
         if (oldVersion < 4) GeofenceStore.createTables(db)
@@ -69,6 +70,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         if (oldVersion < 13) TaskConversationStore.migrateImageByteLimit(db)
         if (oldVersion < 14) ActualCostStore.install(db)
         if (oldVersion == 14) ActualCostStore.migrateCustomerSnapshot(db, now())
+        if (oldVersion < 19) JobCreditStore.install(db)
         if (oldVersion >= 4) GeofenceStore.migrateSmallSiteRadius(db)
         GpsDeletionStore.migrate(db, now())
         TaskConversationStore.backfillEntityRevisions(db, now())

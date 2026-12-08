@@ -451,7 +451,8 @@ internal object BusinessReportStore {
             val documentTotal = optionalMinor(record.document.total, record.document.digits) ?: return@forEach
             val allocated = eventsByInvoice[record.id].orEmpty().asSequence()
                 .fold(BigInteger.ZERO) { value, event -> value.add(event.cash).add(event.credit) }
-            val due = documentTotal.subtract(allocated)
+            val credited = optionalMinor(record.document.creditApplied, record.document.digits) ?: BigInteger.ZERO
+            val due = documentTotal.subtract(allocated).subtract(credited)
             totals[record.document.currency] = (totals[record.document.currency] ?: BigInteger.ZERO).add(due)
             if (due.signum() != 0) openInvoiceIds += record.id
         }
