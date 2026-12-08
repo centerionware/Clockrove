@@ -1,8 +1,17 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-06. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-08. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 8 edge-to-edge and widget reliability
+
+Code PR [#137](https://github.com/centerionware/Clockrove/pull/137) enables
+edge-to-edge on API 24–34, fixes stale combined-widget timer rows, removes the
+workspace navigation from widget setup, and makes widget surfaces transparent.
+Exact-head Validate run 47995739527 on `a458460` passed, including 31 actual
+Android tests on each API and the new cross-widget checks. Details:
+[December 8 evidence](docs/plan/evidence/dec8-edge-to-edge-widgets.md).
 
 ## December 6 combined hourly and per-task billing
 
