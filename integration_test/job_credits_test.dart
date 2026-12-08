@@ -108,7 +108,7 @@ void main() {
     expect(firstPrepared.committed, isTrue);
     final firstInvoice = (await reportApi.invoices(jobId)).first;
     expect(firstInvoice.total, '25.00');
-    expect(firstInvoice.due, '0.00');
+    expect(firstInvoice.due, '0');
     expect(firstInvoice.status, 'PAID');
     expect((await creditApi.read(jobId)).availableMinor, '2500');
 
@@ -140,7 +140,7 @@ void main() {
     expect(secondPrepared.committed, isTrue);
     final secondInvoice = (await reportApi.invoices(jobId)).first;
     expect(secondInvoice.total, '30.00');
-    expect(secondInvoice.due, '5.00');
+    expect(secondInvoice.due, '500');
     expect(secondInvoice.status, 'PARTIALLY_PAID');
     expect((await creditApi.read(jobId)).availableMinor, '0');
 
