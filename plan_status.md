@@ -13,6 +13,25 @@ Exact-head Validate run 47995739527 on `a458460` passed, including 31 actual
 Android tests on each API and the new cross-widget checks. Details:
 [December 8 evidence](docs/plan/evidence/dec8-edge-to-edge-widgets.md).
 
+## December 8 per-job credits
+
+Code PR [#139](https://github.com/centerionware/Clockrove/pull/139) at exact head
+`8d8a659` adds append-only per-job credits with a job navigation entry and a
+credits screen, applies available credits after subtotal and tax on newly
+prepared invoices, and carries the remainder forward. A $50.00 credit against a
+$25.00 invoice leaves $25.00 available; the next $30.00 invoice uses $25.00 and
+shows $5.00 due. Invoice PDFs and details show the applied credit, and report
+outstanding uses the credit-adjusted balance. Schema 19 adds the credit ledger
+and invoice applications with idempotent migration and backup/restore wiring.
+Exact-head Validate run
+[48127228541](https://github.com/centerionware/Clockrove/actions/runs/48127228541)
+passed 421 Flutter tests, 862 native tests, all API 24/35 journeys including
+`job-credits`, 31 native instrumentation tests on each API, actual-document
+checks and release tooling. The PR remains open and unmerged. Physical-device
+acceptance and owner translation review remain open.
+
+Details: [December 8 credits evidence](docs/plan/evidence/dec8-job-credits.md).
+
 ## December 6 combined hourly and per-task billing
 
 Code PR [#135](https://github.com/centerionware/Clockrove/pull/135) at final head
