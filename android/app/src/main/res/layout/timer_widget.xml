@@ -8,19 +8,19 @@
         android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="4dp">
         <TextView android:id="@+id/widget_job" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="14sp"
-            android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1"
+            android:shadowColor="#E6000000" android:shadowRadius="6" android:shadowDy="1"
             android:maxLines="1" android:ellipsize="end" />
         <Chronometer android:id="@+id/widget_elapsed" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp"
-            android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1"
+            android:shadowColor="#E6000000" android:shadowRadius="6" android:shadowDy="1"
             android:maxLines="1" android:ellipsize="end" />
         <TextView android:id="@+id/widget_departure" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="#FDE68A" android:textSize="11sp"
-            android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1"
+            android:shadowColor="#E6000000" android:shadowRadius="6" android:shadowDy="1"
             android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
     </LinearLayout>
     <ImageButton android:id="@+id/widget_action" android:layout_width="48dp"
         android:layout_height="48dp" android:minWidth="48dp" android:minHeight="48dp"
-        android:padding="12dp" android:background="@android:color/transparent"
+        android:padding="12dp" android:background="@drawable/widget_action_background"
         android:contentDescription="@string/widget_open" android:scaleType="centerInside" android:importantForAccessibility="yes" />
 </LinearLayout>
