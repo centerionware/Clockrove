@@ -345,7 +345,7 @@ class WidgetHostDeviceTest {
             until("Combined clock-out must stop work without Flutter or GPS") { repository.snapshot().running == null }
             until("Combined clock-out must refresh every widget") {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
-                    view.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
+                    view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
             instrumentation.runOnMainSync { assertTrue(taskView!!.findViewById<View>(R.id.widget_action).performClick()) }
@@ -360,8 +360,8 @@ class WidgetHostDeviceTest {
             until("Single-widget clock-out must refresh every widget") {
                 repository.snapshot().running == null &&
                     taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
-                    view.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
-                    secondView.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
+                    view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
+                    secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
             val entries = repository.sessionHistory(job).page.entries
             assertEquals(2, entries.size)
