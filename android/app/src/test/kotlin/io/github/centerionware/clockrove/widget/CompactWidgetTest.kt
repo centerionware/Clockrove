@@ -1,6 +1,8 @@
 package io.github.centerionware.clockrove.widget
 
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.Chronometer
 import android.widget.FrameLayout
@@ -38,6 +40,18 @@ class CompactWidgetTest {
             assertNotNull(action.drawable)
             assertEquals(if (running) View.VISIBLE else View.GONE, root.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
             assertEquals(if (running) state.running!!.jobName else app.getString(R.string.widget_idle), root.findViewById<TextView>(R.id.widget_job).text)
+        }
+    }
+    @Test fun everyWidgetSurfaceKeepsTheWallpaperVisibleAndDrawsABorder() {
+        val app = RuntimeEnvironment.getApplication()
+        val state = TimerRepository.Snapshot(version = 7, jobs = emptyList(), running = null)
+        val compact = TimerWidget.viewsFor(app, state, 100).apply(app, FrameLayout(app))
+        val combined = TimerWidget.viewsForSize(app, TimerRepository.WidgetSnapshot(state,
+            io.github.centerionware.clockrove.tracking.WidgetConfigurationStore.Configuration(100, null, null)),
+            100, TimerWidget::class.java, 300, 340).apply(app, FrameLayout(app))
+        for (root in listOf(compact, combined)) {
+            val background = root.background as GradientDrawable
+            assertEquals(Color.TRANSPARENT, background.color?.defaultColor)
         }
     }
     @Test fun pendingDepartureShowsTheGraceEndOnRunningWidgetsOnly() {

@@ -256,6 +256,7 @@ for clockrove_api in 24 35; do
   # Flutter engine diagnostics even when a process crash prevents JUnit output.
   # The continuous stream above already contains the full synthetic test trace.
   # Do not replace it with a second, potentially blocking logcat attachment.
+  timeout 30 adb -s emulator-5554 pull /sdcard/Android/data/io.github.centerionware.clockrove/files/edge-to-edge.png "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/edge-to-edge.png" || true
   timeout 30 adb -s emulator-5554 pull /sdcard/Android/data/io.github.centerionware.clockrove/files/settings-accessibility.txt "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/settings-accessibility.txt" || true
   timeout 30 adb -s emulator-5554 pull /sdcard/Android/data/io.github.centerionware.clockrove/files/settings-screen.png "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/settings-screen.png" || true
   mkdir -p "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/settings-captures"
@@ -301,6 +302,7 @@ expected = {
     'io.github.centerionware.clockrove.tracking.SessionTimeDeviceTest': 4,
     'io.github.centerionware.clockrove.settings.SettingsSaveDeviceTest': 4,
     'io.github.centerionware.clockrove.widget.WidgetHostDeviceTest': 4,
+    'io.github.centerionware.clockrove.EdgeToEdgeDeviceTest': 1,
 }
 for classname, count in expected.items():
     actual = sum(case.attrib['classname'] == classname for case in root.findall('testcase'))
@@ -311,6 +313,8 @@ PY_DEVICE
     clockrove_record_validation_failure "$clockrove_api" native-test-results-validation 1 \
       "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/instrumentation.txt"
   fi
+clockrove_require_files "$clockrove_api" edge-to-edge \
+  "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/edge-to-edge.png"
 for clockrove_settings_capture in location-recording-global-off location-recording-global-on; do
   clockrove_require_files "$clockrove_api" settings-captures \
     "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/settings-captures/$clockrove_settings_capture.png"

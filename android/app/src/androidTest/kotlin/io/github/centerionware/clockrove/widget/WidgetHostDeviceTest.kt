@@ -281,16 +281,20 @@ class WidgetHostDeviceTest {
         val host = AppWidgetHost(app, 916)
         val id = host.allocateAppWidgetId()
         val taskWidgetId = host.allocateAppWidgetId()
+        val secondWidgetId = host.allocateAppWidgetId()
         val activity = instrumentation.startActivitySync(Intent(app, WidgetTestHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as WidgetTestHostActivity
         val picker = instrumentation.addMonitor(WidgetPickerActivity::class.java.name, null, false)
         val start = instrumentation.addMonitor(WidgetStartActivity::class.java.name, null, false)
         var view: AppWidgetHostView? = null
         var taskView: AppWidgetHostView? = null
+        var secondView: AppWidgetHostView? = null
         try {
             assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(app, TimerOnlyWidget::class.java), options(132, 56)))
             assertNull(repository.saveWidgetConfiguration("native-timer-binding", repository.snapshot().version, id, job).conflict)
             assertTrue(manager.bindAppWidgetIdIfAllowed(taskWidgetId, ComponentName(app, TimerWidget::class.java), options(300, 340)))
             assertNull(repository.saveWidgetConfiguration("native-task-scope-binding", repository.snapshot().version, taskWidgetId, taskJob).conflict)
+            assertTrue(manager.bindAppWidgetIdIfAllowed(secondWidgetId, ComponentName(app, TimerOnlyWidget::class.java), options(132, 56)))
+            assertNull(repository.saveWidgetConfiguration("native-timer-second-binding", repository.snapshot().version, secondWidgetId, job).conflict)
             // Publish the final configuration version before creating host views;
             // a cached earlier binding must not be the action this test clicks.
             TimerWidget.refreshAll(app)
@@ -302,6 +306,8 @@ class WidgetHostDeviceTest {
                 container.addView(view, FrameLayout.LayoutParams((132 * density).toInt(), (56 * density).toInt()))
                 taskView = host.createView(activity, taskWidgetId, manager.getAppWidgetInfo(taskWidgetId))
                 container.addView(taskView, FrameLayout.LayoutParams((300 * density).toInt(), (340 * density).toInt()).apply { topMargin = (72 * density).toInt() })
+                secondView = host.createView(activity, secondWidgetId, manager.getAppWidgetInfo(secondWidgetId))
+                container.addView(secondView, FrameLayout.LayoutParams((132 * density).toInt(), (56 * density).toInt()).apply { topMargin = (420 * density).toInt() })
                 activity.setContentView(container)
             }
             repeat(3) { TimerWidget.refreshAll(app) }
@@ -322,35 +328,75 @@ class WidgetHostDeviceTest {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
                     taskView.findViewById<android.widget.TextView>(R.id.widget_tasks_title)?.text == "Due soon · Synthetic task scope"
             }
+            until("Every widget must refresh when one single widget clocks in") {
+                view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
+                    secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
+            }
             instrumentation.runOnMainSync {
                 assertEquals("Repeated updates must keep exactly one timer row", 1,
                     taskView!!.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container).childCount)
-            }
-            until("Clock-in must refresh the widget to clock-out") {
-                view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
-            }
-            instrumentation.runOnMainSync {
                 val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
                 view.draw(android.graphics.Canvas(bitmap))
                 File(app.getExternalFilesDir(null), "widget-timer-running.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 bitmap.recycle()
             }
             SystemClock.sleep(10)
-            instrumentation.runOnMainSync { assertTrue(view!!.findViewById<View>(R.id.widget_action).performClick()) }
-            until("Actual widget broadcast must clock out without Flutter or GPS") { repository.snapshot().running == null }
-            until("Clock-out must refresh both widget defaults without appending rows") {
+            instrumentation.runOnMainSync { assertTrue(taskView!!.findViewById<View>(R.id.widget_action).performClick()) }
+            until("Combined clock-out must stop work without Flutter or GPS") { repository.snapshot().running == null }
+            until("Combined clock-out must refresh every widget") {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
-                    taskView.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container)?.childCount == 1
+                    view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
+                    secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
-            val entry = repository.sessionHistory(job).page.entries.single()
-            assertEquals("WIDGET", entry.origin)
-            assertTrue((entry.end ?: entry.start) > entry.start)
-            assertTrue(repository.locationPoints(entry.id).isEmpty())
+            // waitForMonitorWithTimeout removes its monitor after the first hit,
+            // so the second launch needs a fresh monitor.
+            val combinedStartMonitor = instrumentation.addMonitor(WidgetStartActivity::class.java.name, null, false)
+            instrumentation.runOnMainSync { assertTrue(taskView!!.findViewById<View>(R.id.widget_action).performClick()) }
+            val combinedStart = instrumentation.waitForMonitorWithTimeout(combinedStartMonitor, 30000)
+            assertTrue("Combined clock-in must launch the native start activity", combinedStart is WidgetStartActivity)
+            until("Combined clock-in must refresh every widget") {
+                taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                    view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
+                    secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
+            }
+            instrumentation.runOnMainSync { assertTrue(secondView!!.findViewById<View>(R.id.widget_action).performClick()) }
+            until("Single-widget clock-out must refresh every widget") {
+                repository.snapshot().running == null &&
+                    taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                    view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
+                    secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
+            }
+            val entries = listOf(
+                repository.sessionHistory(job).page.entries.single(),
+                repository.sessionHistory(taskJob).page.entries.single(),
+            )
+            entries.forEach { entry ->
+                assertEquals("WIDGET", entry.origin)
+                assertTrue((entry.end ?: entry.start) > entry.start)
+                assertTrue(repository.locationPoints(entry.id).isEmpty())
+            }
             assertNull(picker.waitForActivityWithTimeout(100))
+            repeat(2) { cycle ->
+                val timerName = "Synthetic native timer $cycle"
+                val taskName = "Synthetic task scope $cycle"
+                val timerSettings = repository.jobDetail(job).job.settings
+                val taskSettings = repository.jobDetail(taskJob).job.settings
+                assertNull(repository.saveJobSettings("widget-rename-timer-$cycle", repository.snapshot().version,
+                    timerSettings.copy(name = timerName)).conflict)
+                assertNull(repository.saveJobSettings("widget-rename-task-$cycle", repository.snapshot().version,
+                    taskSettings.copy(name = taskName)).conflict)
+                TimerWidget.refreshAll(app)
+                until("Renaming jobs must refresh every widget label, cycle $cycle") {
+                    view!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == timerName &&
+                        secondView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == timerName &&
+                        taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == taskName &&
+                        taskView.findViewById<android.widget.TextView>(R.id.widget_tasks_title)?.text == "Due soon · $taskName"
+                }
+            }
         } finally {
             val current = repository.snapshot()
-            if (current.running?.jobId == job) repository.executeFromSurface("native-widget-test-cleanup-$job", current.version, TimerRepository.Action.STOP, null, TimerRepository.Origin.MANUAL)
-            repository.removeWidgetConfigurations(listOf(id, taskWidgetId))
+            if (current.running != null) repository.executeFromSurface("native-widget-test-cleanup-$job", current.version, TimerRepository.Action.STOP, null, TimerRepository.Origin.MANUAL)
+            repository.removeWidgetConfigurations(listOf(id, taskWidgetId, secondWidgetId))
             instrumentation.runOnMainSync { host.stopListening(); host.deleteHost(); activity.finish() }
             instrumentation.removeMonitor(picker); instrumentation.removeMonitor(start)
         }

@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <!-- The widget surface stays transparent; this scrim keeps the white icon
+         readable over a light launcher wallpaper. -->
+    <solid android:color="#59000000" />
+</shape>

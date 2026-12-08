@@ -60,6 +60,16 @@ class SystemBarSafeArea extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(top: false, child: child);
 }
 
+/// Widget setup is a launcher-owned modal flow. It must not expose the
+/// workspace tabs or their bottom system-inset handling.
+Widget _workspaceNavigationHost(Widget? child) {
+  final content = child ?? const SizedBox.shrink();
+  final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+  return Uri.parse(route).path == '/widget-configuration'
+      ? content
+      : WorkspaceNavigationHost(child: content);
+}
+
 class ClockroveApp extends ConsumerWidget {
   const ClockroveApp({super.key});
 
@@ -76,8 +86,7 @@ class ClockroveApp extends ConsumerWidget {
       ...GlobalMaterialLocalizations.delegates,
     ],
     debugShowCheckedModeBanner: false,
-    builder: (context, child) =>
-        WorkspaceNavigationHost(child: child ?? const SizedBox.shrink()),
+    builder: (context, child) => _workspaceNavigationHost(child),
     onGenerateTitle: AppMessage.appName.of,
     theme: ClockroveTheme.light(),
     darkTheme: ClockroveTheme.dark(),

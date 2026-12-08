@@ -101,11 +101,10 @@ open class TimerWidget : AppWidgetProvider() {
                 val strings = localizedContext(context)
                 val tasks = provider == TaskListWidget::class.java || (provider == TimerWidget::class.java && hasTaskRoom(width, height, context.resources.configuration.fontScale))
                 val views = if (!tasks) viewsFor(context, bound.state, id, bound) else RemoteViews(context.packageName, R.layout.tasks_widget).apply {
-                    // Reapply must replace its one timer row, never append to the
-                    // existing RemoteViews hierarchy on every committed update.
-                    removeAllViews(R.id.widget_timer_container)
-                    if (provider == TaskListWidget::class.java) setViewVisibility(R.id.widget_timer_container, View.GONE)
-                    else addView(R.id.widget_timer_container, viewsFor(context, bound.state, id, bound))
+                    // Bind the timer row directly. A nested timer RemoteViews could
+                    // keep an old running state after one host reapply.
+                    bindTimer(this, context, bound.state, id, bound)
+                    setViewVisibility(R.id.widget_timer_container, if (provider == TaskListWidget::class.java) View.GONE else View.VISIBLE)
                     val defaultJob = bound.defaultJob
                     val taskTitle = when {
                         defaultJob != null -> strings.getString(R.string.widget_due_job, defaultJob.name)
@@ -131,10 +130,6 @@ open class TimerWidget : AppWidgetProvider() {
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     setPendingIntentTemplate(R.id.widget_tasks, PendingIntent.getActivity(context, id, template, flags))
                 }
-                if (!tasks || provider != TaskListWidget::class.java) {
-                    // The timer's title also provides configuration on launchers without a reconfigure menu.
-                    if (!tasks) views.setOnClickPendingIntent(R.id.widget_job, configureIntent(context, id))
-                }
                 return views
         }
         // Android 7 can skip attaching a newly connected adapter when an early
@@ -147,10 +142,13 @@ open class TimerWidget : AppWidgetProvider() {
         internal fun configureIntent(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
             Intent(context, WidgetConfigurationActivity::class.java).setData(Uri.parse("clockrove://widget/$id/configure"))
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        internal fun viewsFor(context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot? = null): RemoteViews {
+        internal fun viewsFor(context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot? = null): RemoteViews =
+            RemoteViews(context.packageName, R.layout.timer_widget).also {
+                bindTimer(it, context, snapshot, id, bound)
+            }
+        private fun bindTimer(views: RemoteViews, context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot?) {
             val strings = localizedContext(context)
             val running = snapshot.running
-            val views = RemoteViews(context.packageName, R.layout.timer_widget)
             val defaultJob = bound?.defaultJob
             val emptyJob = if (bound?.missingDefault == true) R.string.widget_choose_unavailable
                 else R.string.widget_idle
@@ -189,8 +187,9 @@ open class TimerWidget : AppWidgetProvider() {
                 .setData(Uri.parse("clockrove://widget/$id/stop/${snapshot.version}"))
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("version", snapshot.version), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_action, tap)
+            // The timer's title also provides configuration on launchers without a
+            // reconfigure menu.
             views.setOnClickPendingIntent(R.id.widget_job, configureIntent(context, id))
-            return views
         }
     }
 }
