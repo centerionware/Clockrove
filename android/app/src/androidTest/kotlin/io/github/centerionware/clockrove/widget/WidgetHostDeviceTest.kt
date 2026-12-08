@@ -366,8 +366,10 @@ class WidgetHostDeviceTest {
                     view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
-            val entries = repository.sessionHistory(job).page.entries
-            assertEquals(2, entries.size)
+            val entries = listOf(
+                repository.sessionHistory(job).page.entries.single(),
+                repository.sessionHistory(taskJob).page.entries.single(),
+            )
             entries.forEach { entry ->
                 assertEquals("WIDGET", entry.origin)
                 assertTrue((entry.end ?: entry.start) > entry.start)
