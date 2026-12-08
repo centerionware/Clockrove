@@ -348,8 +348,11 @@ class WidgetHostDeviceTest {
                     view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
+            // waitForMonitorWithTimeout removes its monitor after the first hit,
+            // so the second launch needs a fresh monitor.
+            val combinedStartMonitor = instrumentation.addMonitor(WidgetStartActivity::class.java.name, null, false)
             instrumentation.runOnMainSync { assertTrue(taskView!!.findViewById<View>(R.id.widget_action).performClick()) }
-            val combinedStart = instrumentation.waitForMonitorWithTimeout(start, 30000)
+            val combinedStart = instrumentation.waitForMonitorWithTimeout(combinedStartMonitor, 30000)
             assertTrue("Combined clock-in must launch the native start activity", combinedStart is WidgetStartActivity)
             until("Combined clock-in must refresh every widget") {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
