@@ -216,32 +216,44 @@ emulator evidence.
   explicit 0%. Entering 7.5 adds 7.5% of subtotal, rounded once in minor units.
   Freeze subtotal/rate/tax/total on issued invoices and quotes; existing documents
   are unchanged by later settings. Separate tax collected from revenue/profit.
-- Main Settings also has invoice-only hourly billing policies with global defaults
-  and per-job inherit/override: a billing mode, plus a minimum billable-hours
-  amount (0 disables the minimum). Provide both **minimum hours, then exact time**
+- Main Settings has a **Default billing mode** used by newly created jobs, and
+  each job stores its own explicit mode: **Hourly**, **Per task**, or **Hourly +
+  per task** (`COMBINED`). Hourly remains the default. Changing the main default
+  never changes existing jobs or issued documents.
+- Hourly billing uses finalized selected time; per-task billing uses completed,
+  billable task quantities; combined billing uses both. A combined invoice total
+  is the hourly charge plus the task subtotal and any task minimum-fee
+  adjustment. Show finalized-work and task lines separately so the total is
+  transparent.
+- Main Settings also has invoice-only hourly billing policies with global
+  defaults and per-job inherit/override for a minimum billable-hours amount
+  (0 disables the minimum). Provide both **minimum hours, then exact time**
   (5 minutes with a 1-hour minimum bills as 1 hour; 1 hour 1 minute bills as
   1 hour 1 minute) and **round total time up to the next hour** (5 minutes bills
-  as 1 hour; 1 hour 1 minute bills as 2 hours). Apply these only when generating
-  hourly invoices. Recommended scope is to aggregate the exact, unbilled selected
-  seconds per job/rate on that invoice. In exact mode use `max(minimumHours,
-  exactSeconds / 3600)`; in round-up mode use
+  as 1 hour; 1 hour 1 minute bills as 2 hours). Apply these whenever time is
+  billed, including a combined invoice. Recommended scope is to aggregate the
+  exact, unbilled selected seconds per job/rate on that invoice. In exact mode
+  use `max(minimumHours, exactSeconds / 3600)`; in round-up mode use
   `max(minimumHours, ceil(exactSeconds / 3600))`. Show exact worked duration and
-  billed hours separately so the invoice is transparent.
-  Main Settings has a separate optional minimum fee for task-rate invoices, also
-  independently inherited/overridden per job; if a nonempty task invoice subtotal
-  is below it, add a clearly named adjustment line to reach the minimum. A zero
-  minimum disables it. Use exact decimal strings for settings and calculations,
-  apply the normal invoice tax policy to any fee adjustment, and do not alter task
-  prices or source claims. Keep all three controls out of quotes unless requested
-  separately. Session timestamps, actual hours, GPS, history, widgets and time
-  exports remain exact and unmodified; reports distinguish actual from billed
-  hours. Snapshot effective policies on each issued invoice so later setting
-  changes do not mutate documents; resending/receipts/balance copies reuse the
-  snapshot. A void/replacement flow must preview any changed billable quantities,
-  minimum-fee adjustment and paid credit before confirmation. Adopt the recommended
-  scope: aggregate selected unbilled work by job and effective hourly rate once
-  per invoice; apply task minimum fees per job per invoice. This keeps repeated
-  sessions from multiplying minimums or hour round-ups.
+  billed hours separately so the invoice is transparent. A combined invoice with
+  tasks but no selected time does not add an hourly minimum.
+- Main Settings has a separate optional minimum fee for task lines, also
+  independently inherited/overridden per job; apply it to the selected task
+  subtotal in per-task or combined invoices. If a nonempty task subtotal is below
+  it, add a clearly named adjustment line to reach the minimum. A zero minimum
+  disables it. Use exact decimal strings for settings and calculations, apply the
+  normal invoice tax policy to any fee adjustment, and do not alter task prices
+  or source claims. Quote documents remain unrounded estimates without invoice
+  minimum adjustments; an invoice prepared from accepted actual work uses the
+  current invoice policy. Session timestamps, actual hours, GPS, history, widgets
+  and time exports remain exact and unmodified; reports distinguish actual from
+  billed hours. Snapshot effective policies on each issued invoice so later
+  setting changes do not mutate documents; resending/receipts/balance copies
+  reuse the snapshot. A void/replacement flow must preview any changed billable
+  quantities, minimum-fee adjustment and paid credit before confirmation. Adopt
+  the recommended scope: aggregate selected unbilled work by job and effective
+  hourly rate once per invoice; apply task minimum fees per job per invoice. This
+  keeps repeated sessions from multiplying minimums or hour round-ups.
 - Main Settings has optional accounts-receivable email. Invoice/receipt/quote
   email drafts CC it when set, otherwise company primary email. Fill default-email
   To/CC/subject/body/PDF safely; the user sends. Keep both template guards.
@@ -259,8 +271,12 @@ emulator evidence.
   items, subtotal, tax, total, header and footer. Mark it clearly as sample data;
   preview must not save an invoice, reserve work, consume a number or open email.
 - Quotes have their own Q-1000 sequence, immutable issued revisions and explicit
-  local acceptance. Converting reviewed quote scope never fabricates work or
-  bypasses source coverage. Quotes/estimates are not revenue or invoice payments.
+  local acceptance. A quote with exactly one agreed hourly rate plus fixed-price
+  items may plan a combined job that bills both; multiple distinct hourly rates
+  remain split. Converting reviewed quote scope never fabricates work or bypasses
+  source coverage. A combined quote can bill selected finalized time and completed
+  mapped tasks once, using accepted or explicitly chosen current prices/tax.
+  Quotes/estimates are not revenue or invoice payments.
 - Task comments are private chronological records. A simple Supplies toggle
   classifies charges; actual costs are recorded separately. Labor revenue is
   not automatically profit; materials markup can contribute to profit.
@@ -303,9 +319,10 @@ emulator evidence.
 
 The binding additional contract is [docs/NEXT_TEST_RELEASE.md](../NEXT_TEST_RELEASE.md).
 It adds job detail/Kanban, reusable templates retained after job deletion, customer
-management, hourly or task billing, report amounts owed, PDF/email invoices and
-global company/contact/logo/email/header/footer settings with at least three
-invoice styles. This replaces the earlier exclusions of pricing and invoicing.
+management, hourly, per-task or combined billing, report amounts owed, PDF/email
+invoices and global company/contact/logo/email/header/footer settings with at
+least three invoice styles. This replaces the earlier exclusions of pricing and
+invoicing.
 The next internal test release must include all of these features together.
 Archive/unarchive and red confirmed deletion after 30 continuous archived days
 remain required. Reusable template/customer records are explicit independent

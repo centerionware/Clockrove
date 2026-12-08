@@ -60,19 +60,23 @@ Do not substitute a partial feature set for this contract.
   deleted job/card records or silently alter the original template.
 - Task prices are fixed task amounts (one card = one task), not task timers.
 
-## Main settings and hourly/task billing
+## Main settings and billing
 
-- Provide a main settings page for a default hourly rate and explicit currency.
-- Each job selects **hourly** or **fixed task** billing and may override the default
-  hourly rate. Retain recorded time and task prices when switching modes.
+- Provide a main settings page for a default hourly rate, explicit currency and
+  the billing mode used by new jobs.
+- Each job selects **hourly**, **fixed task** or **combined hourly plus per task**
+  billing and may override the default hourly rate. Retain recorded time and task
+  prices when switching modes.
 - Hourly report amount uses the effective current hourly rate times finalized
   selected work duration. State the rate and basis. Rate changes may update new
   report calculations, but must not rewrite already prepared invoice snapshots.
 - Task report amount uses completed/billable priced tasks, with clear selection
   and a line-item breakdown. Missing prices must be visible, never silently
   interpreted as zero. Permit explicit free tasks priced at zero.
-- Hourly and task amounts are alternative billing bases; do not double-charge by
-  automatically adding both. Time tracking remains usable for task-priced jobs.
+- Hourly and task amounts are alternative billing bases in hourly and task
+  modes; do not add both automatically. Combined mode intentionally bills both
+  only when the owner selects it explicitly. Time tracking remains usable for
+  task-priced jobs.
 - Use exact decimal/minor-unit arithmetic, explicit currency precision and a
   documented rounding rule. Do not round work intervals. Do not silently relabel
   or convert stored prices, or combine incompatible currencies.

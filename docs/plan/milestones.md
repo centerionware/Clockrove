@@ -63,9 +63,9 @@ do not satisfy acceptance.
 - After acceptance, offer a plainly labeled **Create job from quote** action.
   Pre-fill a new job's board with the accepted quote's task items, quantities and
   agreed prices, preserving quote/line provenance. Let the owner review job name,
-  customer, billing mode, tasks and destination before committing. Also retain an
-  explicit **Add to existing job** path for a deliberate destination. Repeating
-  either conversion reuses the existing mapping and cannot create duplicate
+  customer, billing mode (hourly, per task, or combined), tasks and destination
+  before committing. Also retain an explicit **Add to existing job** path for a
+  deliberate destination. Repeating either conversion reuses the existing mapping and cannot create duplicate
   jobs/tasks, worked time, completion, invoices or payments.
 - Add durable task comments and task/comment image attachments per section 3.4.
   Test adding, editing, deleting, empty/cancelled/error states, gallery selection,
