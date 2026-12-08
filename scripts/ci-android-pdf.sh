@@ -367,6 +367,13 @@ done
       -d emulator-5554 --reporter expanded
   cp "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/validation-combined-billing.log" \
     "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/combined-billing.txt"
+  clockrove_run_validation_suite "$clockrove_api" job-credits \
+    clockrove_run_flutter_integration_test "$clockrove_api" job-credits \
+    'CLOCKROVE_JOB_CREDITS credit=true invoice=true remainder=true' \
+    -- flutter test --no-uninstall --no-pub integration_test/job_credits_test.dart \
+      -d emulator-5554 --reporter expanded
+  cp "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/validation-job-credits.log" \
+    "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/job-credits.txt"
   timeout --kill-after=5s 15s adb -s emulator-5554 emu kill || true
   clockrove_cleanup_emulator
   trap - EXIT

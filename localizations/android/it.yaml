@@ -308,3 +308,4 @@ document_host_invoice_activity_unavailable: "Riapri l’app per salvare la fattu
 document_host_no_photos_selected: "Non è stata selezionata alcuna foto"
 document_host_photo_selection_limit: "Scegli fino a 10 foto alla volta"
 document_host_photo_batch_size_limit: "Seleziona un gruppo di foto più piccolo (massimo 30 MB per selezione)"
+pdf_credit_applied: "@flutter:creditApplied"

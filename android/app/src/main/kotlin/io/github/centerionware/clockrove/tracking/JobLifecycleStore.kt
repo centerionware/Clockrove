@@ -7,7 +7,7 @@ internal object JobLifecycleStore {
     internal val financialRevisionKinds = setOf(
         "actual_cost", "invoice", "invoice_coverage", "invoice_task_claim", "invoice_time_claim", "invoice_payment",
         "payment_destination", "invoice_payment_reversal", "invoice_payment_event", "invoice_copy",
-        "invoice_void", "quote_draft", "quote_revision", "quote_decision", "quote_scope_line",
+        "invoice_void", "job_credit", "invoice_credit_application", "quote_draft", "quote_revision", "quote_decision", "quote_scope_line",
         "quote_scope_revision", "quote_invoice_link",
     )
     data class Archived(val id: String, val name: String, val archivedMillis: Long?, val canDelete: Boolean)

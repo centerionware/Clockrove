@@ -131,13 +131,15 @@ internal object InvoiceLifecycleStore {
         val total = subtotal.add(tax)
         if (total.toString().length > PaymentMath.maxDigits) return "INVOICE_TOO_LARGE"
         if (total < before.balance.paid) return "REPLACEMENT_BELOW_CREDIT"
+        val sourceCredit = source.creditApplied?.let { PaymentMath.parseMajor(it, source.digits) } ?: BigInteger.ZERO
+        val credited = sourceCredit.min(total.subtract(before.balance.paid)).max(BigInteger.ZERO)
         val company = BusinessStore.settings(db)
         if (!InvoiceEmailTemplate.valid(company.emailSubject, true)) return "INVALID_EMAIL_SUBJECT"
         if (!InvoiceEmailTemplate.valid(company.emailBody, false)) return "INVALID_EMAIL_BODY"
         val sequence = db.rawQuery("SELECT next_invoice_number FROM app_settings WHERE id=1", null).use { check(it.moveToFirst()); it.getLong(0).coerceAtLeast(1000) }
         if (sequence == Long.MAX_VALUE) return "INVOICE_SEQUENCE_EXHAUSTED"
         val number = "INV-$sequence"
-        val balance = PaymentMath.balance(total, before.balance.paid)
+        val balance = PaymentMath.balance(total, before.balance.paid, credited)
         val formatted = InvoiceStore.amount(total, source.digits)
         val billingPolicy = org.json.JSONObject(mapOf(
             "kind" to "REPLACEMENT", "predecessorPolicy" to source.billingPolicy,
@@ -154,6 +156,7 @@ internal object InvoiceLifecycleStore {
             InvoiceStore.amount(balance.paid, source.digits), source.currency, InvoiceStore.amount(balance.due, source.digits))
         val replacement = source.copy(number = number, created = at, lines = edited,
             subtotal = InvoiceStore.amount(subtotal, source.digits), taxRateUnits = value.taxUnits, taxAmount = InvoiceStore.amount(tax, source.digits), total = formatted,
+            creditApplied = credited.takeIf { it.signum() > 0 }?.let { InvoiceStore.amount(it, source.digits) },
             subject = InvoiceEmailTemplate.renderDefaultAware(strings, company, tokens, true),
             body = InvoiceEmailTemplate.renderDefaultAware(strings, company, tokens, false) + "\n\n" + notice,
             basis = strings.getString(R.string.invoice_replacement_basis, source.number),
@@ -166,6 +169,8 @@ internal object InvoiceLifecycleStore {
         db.execSQL("INSERT INTO invoices(id,job_id,customer_id,number,created_ms,payload,logo_id) SELECT ?,job_id,customer_id,?,?,?,logo_id FROM invoices WHERE id=?",
             arrayOf<Any?>(value.replacementId, number, at, payload, value.invoiceId))
         QuoteInvoiceStore.copyOrigin(db, before.invoice, value.replacementId, at)
+        JobCreditStore.transfer(db, before.invoice.id, value.replacementId, before.invoice.jobId, source.currency, at,
+            total.subtract(before.balance.paid))
         transferCoverage(db, before.invoice, value.replacementId, held, value.releaseClaimIds.toSet(), added, at)
         transferPayments(db, before, InvoiceStore.read(db, value.replacementId), replacement, value.timezone, at)
         retainVoid(db, before, value.replacementId, value.reason, value.timezone, at)
@@ -204,11 +209,14 @@ internal object InvoiceLifecycleStore {
     private fun transferPayments(db: SQLiteDatabase, original: InvoicePaymentStore.Snapshot, successor: InvoiceStore.Record,
         document: InvoiceStore.Snapshot, timezone: String, at: Long) {
         var oldBalance = original.balance
-        var newBalance = PaymentMath.balance(PaymentMath.parseMajor(document.total, document.digits), BigInteger.ZERO)
+        var newBalance = PaymentMath.balance(
+            PaymentMath.parseMajor(document.total, document.digits), BigInteger.ZERO,
+            document.creditApplied?.let { PaymentMath.parseMajor(it, document.digits) } ?: BigInteger.ZERO,
+        )
         var ordinal = 0
         for (payment in original.payments.filter { it.reversalId == null && it.currentInvoiceId == original.invoice.id }) {
-            val oldAfter = PaymentMath.balance(oldBalance.total, oldBalance.paid.subtract(payment.amount))
-            val newAfter = PaymentMath.receive(newBalance.total, newBalance.paid, payment.amount)
+            val oldAfter = PaymentMath.balance(oldBalance.total, oldBalance.paid.subtract(payment.amount), oldBalance.credited)
+            val newAfter = PaymentMath.receive(newBalance.total, newBalance.paid, payment.amount, newBalance.credited)
             InvoicePaymentStore.event(db, "${successor.id}-out-${payment.id}", payment.id, original.copy(balance = oldBalance), oldAfter,
                 "TRANSFER", at, timezone, at, BigInteger.ZERO, ordinal++, payment.amount.negate(), successor.id)
             InvoicePaymentStore.event(db, "${successor.id}-in-${payment.id}", payment.id,

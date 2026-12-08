@@ -412,7 +412,7 @@ internal fun BackupImportStore.dependencyOrder(db: SQLiteDatabase, tables: List<
             foreignKeySpecs(db, table, emptyMap()).map { it.parentTable }.filter(included::contains).toSet() +
                 when (table) {
                     "invoice_task_claims", "invoice_time_claims", "invoice_copies", "invoice_payments",
-                    "invoice_payment_events", "invoice_payment_reversals", "invoice_voids" -> setOf("invoices").filter(included::contains)
+                    "invoice_credit_applications", "invoice_payment_events", "invoice_payment_reversals", "invoice_voids" -> setOf("invoices").filter(included::contains)
                     else -> emptySet()
                 }
         }
@@ -624,6 +624,11 @@ internal fun BackupImportStore.aggregateKeysForRow(
             "work_sites" -> add(key("site", values["id"]))
             "kanban_columns" -> add(key("column", values["id"]))
             "actual_costs" -> add(key("actual-cost", values["id"]))
+            "job_credits" -> add(key("job-credit", values["id"]))
+            "invoice_credit_applications" -> {
+                add(key("job-credit-application", values["invoice_id"]))
+                addInvoice(values["invoice_id"])
+            }
             "sessions" -> add(key("session", values["id"]))
             "invoice_task_claims", "invoice_time_claims" -> addInvoice(values["invoice_id"])
             "kanban_cards" -> {
@@ -754,6 +759,11 @@ internal fun BackupImportStore.revisionAggregateKeys(
             "site" -> add(key("site", entityId))
             "column" -> add(key("column", entityId))
             "actual_cost" -> add(key("actual-cost", entityId))
+            "job_credit" -> add(key("job-credit", entityId))
+            "invoice_credit_application" -> {
+                add(key("job-credit-application", entityId))
+                addInvoice(payload["invoice_id"] ?: entityId)
+            }
             "invoice", "invoice_coverage", "invoice_task_claim", "invoice_time_claim", "invoice_payment",
             "invoice_payment_event", "invoice_payment_reversal", "invoice_copy", "invoice_void",
             "payment_destination" -> {

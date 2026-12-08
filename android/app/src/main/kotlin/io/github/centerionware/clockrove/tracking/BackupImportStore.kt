@@ -231,8 +231,8 @@ internal class BackupImportStore(
         internal val immutableTables = setOf(
             "entity_revisions", "revision_parents", "job_deletions", "location_points",
             "location_deletion_ranges", "task_comment_events", "invoices", "invoice_copies",
-            "invoice_payments", "invoice_payment_events",
-            "invoice_payment_reversals", "invoice_voids", "quote_revisions", "quote_decisions",
+            "invoice_payments", "invoice_payment_events", "job_credits",
+            "invoice_credit_applications", "invoice_payment_reversals", "invoice_voids", "quote_revisions", "quote_decisions",
             "quote_pdfs", "quote_invoice_links", "quotes", "quote_scope_lines", "quote_scope_revisions",
         )
         internal val mergeOnlyTables = setOf("app_settings", "automation_policies", "entity_heads", "quote_counter")
@@ -263,6 +263,8 @@ internal class BackupImportStore(
             "task_comment" to "task_comments",
             "task_attachment" to "task_attachments",
             "actual_cost" to "actual_costs",
+            "job_credit" to "job_credits",
+            "invoice_credit_application" to "invoice_credit_applications",
             "settings" to "app_settings",
             "job_tax_rate" to "job_tax_rates",
             "billing_tax_settings" to "billing_tax_settings",
@@ -297,6 +299,8 @@ internal class BackupImportStore(
             "task_comment" to listOf("id", "task_id", "body", "created_ms", "updated_ms"),
             "task_attachment" to listOf("id", "task_id", "comment_id", "created_ms", "mime"),
             "actual_cost" to ActualCostStore.revisionColumns,
+            "job_credit" to JobCreditStore.entryColumns,
+            "invoice_credit_application" to JobCreditStore.applicationColumns,
             "settings" to BusinessSchema.settingsColumns,
             "job_tax_rate" to listOf("job_id", "tax_units"),
             "billing_tax_settings" to listOf("id", "default_tax_units"),
@@ -333,6 +337,7 @@ internal class BackupImportStore(
             "job_location_recording" to listOf("job_id"),
             "job_invoice_billing_policy" to listOf("job_id"),
             "invoice_coverage" to listOf("invoice_id"),
+            "invoice_credit_application" to listOf("invoice_id"),
             "template_quantity" to listOf("template_id"),
             "task_quantity" to listOf("card_id"),
             "payment_destination" to listOf("payment_id"),
@@ -354,6 +359,7 @@ internal class BackupImportStore(
         internal val supportedRevisionKinds = setOf(
             "actual_cost", "automation", "billing_tax_settings", "card", "card_money", "column",
             "customer", "invoice", "invoice_accounting_settings", "invoice_billing_defaults",
+            "job_credit", "invoice_credit_application",
             "invoice_copy", "invoice_coverage", "invoice_payment", "invoice_payment_event",
             "invoice_payment_reversal", "invoice_task_claim", "invoice_time_claim", "invoice_void",
             "job", "job_invoice_billing_policy", "job_location_recording", "job_money", "job_tax_rate",

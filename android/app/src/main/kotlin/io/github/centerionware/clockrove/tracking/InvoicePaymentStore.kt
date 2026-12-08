@@ -63,7 +63,9 @@ internal object InvoicePaymentStore {
                 paid = paid.add(PaymentMath.parseMinor(rows.getString(0)))
             }
         }
-        return PaymentMath.balance(PaymentMath.parseMajor(document.total, document.digits), paid).copy(voided = InvoiceLifecycleStore.voidInfo(db, invoiceId) != null)
+        val credited = JobCreditStore.credited(db, invoiceId)
+        return PaymentMath.balance(PaymentMath.parseMajor(document.total, document.digits), paid, credited)
+            .copy(voided = InvoiceLifecycleStore.voidInfo(db, invoiceId) != null)
     }
     fun read(db: SQLiteDatabase, invoiceId: String): Snapshot {
         val invoice = InvoiceStore.read(db, invoiceId)
@@ -87,7 +89,7 @@ internal object InvoicePaymentStore {
         if (before.balance.voided) return "INVOICE_VOID"
         if (value.currency != before.document.currency) return "PAYMENT_CURRENCY_MISMATCH"
         if (amount > before.balance.due) return "PAYMENT_EXCEEDS_BALANCE"
-        val after = PaymentMath.receive(before.balance.total, before.balance.paid, amount)
+        val after = PaymentMath.receive(before.balance.total, before.balance.paid, amount, before.balance.credited)
         db.execSQL("INSERT INTO invoice_payments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", arrayOf<Any?>(value.id, value.invoiceId, amount.toString(), value.currency, value.received, value.timezone, TimeZone.getTimeZone(value.timezone).getOffset(value.received) / 1000, timeLabel(value.received, value.timezone), value.method, value.reference, value.note, at))
         db.execSQL("INSERT INTO payment_destinations VALUES(?,?)", arrayOf(value.id, value.invoiceId))
         revision(db, "invoice_payments", "invoice_payment", value.id, before.invoice.jobId, at)
@@ -106,7 +108,7 @@ internal object InvoicePaymentStore {
         val payment = before.payments.singleOrNull { it.id == value.paymentId && it.currentInvoiceId == value.invoiceId } ?: return "PAYMENT_UNAVAILABLE_OR_MOVED"
         if (payment.reversalId != null) return "PAYMENT_ALREADY_REVERSED"
         if (value.effective < payment.received) return "REVERSAL_BEFORE_PAYMENT"
-        val after = PaymentMath.balance(before.balance.total, before.balance.paid.subtract(payment.amount))
+        val after = PaymentMath.balance(before.balance.total, before.balance.paid.subtract(payment.amount), before.balance.credited)
         db.execSQL("INSERT INTO invoice_payment_reversals VALUES(?,?,?,?,?,?,?,?)", arrayOf<Any?>(value.id, value.paymentId, value.effective, value.timezone, TimeZone.getTimeZone(value.timezone).getOffset(value.effective) / 1000, timeLabel(value.effective, value.timezone), value.note, at))
         revision(db, "invoice_payment_reversals", "invoice_payment_reversal", value.id, before.invoice.jobId, at)
         event(db, value.id, value.paymentId, before, after, "REVERSAL", value.effective, value.timezone, at, payment.amount.negate())

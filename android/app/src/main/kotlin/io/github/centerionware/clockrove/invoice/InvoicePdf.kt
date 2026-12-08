@@ -20,6 +20,7 @@ import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.localizedContext
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import io.github.centerionware.clockrove.tracking.ImageLimits
+import io.github.centerionware.clockrove.tracking.PaymentMath
 import io.github.centerionware.clockrove.tracking.TaxRate
 import io.github.centerionware.clockrove.tracking.ReportCsv
 import java.io.ByteArrayOutputStream
@@ -373,6 +374,8 @@ internal object InvoicePdf {
             space(if (compact) 6f else if (classic) 8f else 12f)
         }
         fun total() {
+            val credit = data.creditApplied?.let { PaymentMath.parseMajor(it, data.digits) } ?: java.math.BigInteger.ZERO
+            val due = PaymentMath.parseMajor(data.total, data.digits).subtract(credit)
             if (data.subtotal != null && data.taxRateUnits != null && data.taxAmount != null) {
                 ensure(145f)
                 space(8f)
@@ -383,6 +386,12 @@ internal object InvoicePdf {
                     strings.getString(taxLabel, TaxRate.format(data.taxRateUnits)),
                     requireNotNull(data.taxAmount),
                 )
+                if (credit.signum() > 0) {
+                    financialRow(
+                        strings.getString(R.string.pdf_credit_applied),
+                        "-" + InvoiceStore.amount(credit, data.digits),
+                    )
+                }
             }
             val value = "${data.currency} ${data.total}"
             val label = strings.getString(when {
@@ -401,6 +410,9 @@ internal object InvoicePdf {
                 space(12f)
                 text(stackedLabel, 12f, true)
                 text(value, 12f, true)
+                if (data.statement == null && credit.signum() > 0) {
+                    text(strings.getString(R.string.pdf_balance_due, data.currency, InvoiceStore.amount(due, data.digits)), 12f, true)
+                }
                 space(12f)
                 return
             }
@@ -414,6 +426,10 @@ internal object InvoicePdf {
             val amount = paint(size, true)
             canvas.drawText(value, width - margin - 12 - amount.measureText(value), y + 34, amount)
             y += 68
+            if (data.statement == null && credit.signum() > 0) {
+                text(strings.getString(R.string.pdf_balance_due, data.currency, InvoiceStore.amount(due, data.digits)), 13f, true)
+                space(8f)
+            }
         }
     }
 }

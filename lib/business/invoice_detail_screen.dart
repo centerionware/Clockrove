@@ -191,12 +191,17 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _amount(AppMessage.invoiceTotal.of(context), data.total),
-                    if (data.cancellation == null)
+                    if (data.cancellation == null) ...[
                       _amount(
                         AppMessage.invoicePaidToDate.of(context),
                         data.paid,
-                      )
-                    else ...[
+                      ),
+                      if (data.creditApplied != '0')
+                        _amount(
+                          AppMessage.creditApplied.of(context),
+                          data.creditApplied,
+                        ),
+                    ] else ...[
                       _amount(
                         AppMessage.invoiceCreditTransferred.of(context),
                         data.cancellation!.credit,

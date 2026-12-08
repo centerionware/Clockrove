@@ -575,6 +575,18 @@ class TimerRepository internal constructor(context: Context,
     @Synchronized
     internal fun actualCosts(before: ActualCostStore.Cursor? = null, limit: Int = 100): ActualCostsSnapshot =
         ActualCostsSnapshot(readSnapshot(helper.readableDatabase).version, ActualCostStore.list(helper.readableDatabase, before, limit))
+
+    internal data class JobCreditsSnapshot(val version: Long, val context: JobCreditStore.Context)
+    @Synchronized
+    internal fun jobCredits(jobId: String): JobCreditsSnapshot = JobCreditsSnapshot(
+        readSnapshot(helper.readableDatabase).version, JobCreditStore.context(helper.readableDatabase, jobId, wallClock()),
+    )
+    @Synchronized
+    internal fun recordJobCredit(id: String, version: Long, value: JobCreditStore.Draft): Outcome =
+        boardChange(id, version, "JOB_CREDIT", listOf(value.id, value.jobId, value.amountMinor,
+            value.received, value.timezone, value.method, value.note)) {
+            JobCreditStore.record(it, value, wallClock())
+        }
     @Synchronized
     internal fun saveActualCost(id: String, version: Long, value: ActualCostStore.Draft): Outcome =
         boardChange(id, version, "ACTUAL_COST_SAVE", listOf(value.id, value.jobId, value.taskId,
