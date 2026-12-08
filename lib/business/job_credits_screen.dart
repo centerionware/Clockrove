@@ -10,15 +10,20 @@ import 'business_api.dart';
 import 'business_command.dart';
 import 'job_credit_api.dart';
 
-String creditMethodLabel(BuildContext context, String method) => switch (method) {
-  'CASH' => AppMessage.creditMethodCash.of(context),
-  'CHECK' => AppMessage.creditMethodCheck.of(context),
-  'ELECTRONIC' => AppMessage.creditMethodElectronic.of(context),
-  _ => method,
-};
+String creditMethodLabel(BuildContext context, String method) =>
+    switch (method) {
+      'CASH' => AppMessage.creditMethodCash.of(context),
+      'CHECK' => AppMessage.creditMethodCheck.of(context),
+      'ELECTRONIC' => AppMessage.creditMethodElectronic.of(context),
+      _ => method,
+    };
 
 class JobCreditsScreen extends ConsumerWidget {
-  const JobCreditsScreen({super.key, required this.jobId, required this.jobName});
+  const JobCreditsScreen({
+    super.key,
+    required this.jobId,
+    required this.jobName,
+  });
   final String jobId, jobName;
 
   @override
@@ -274,9 +279,8 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
       return null;
     } on FormatException {
       return AppMessage.paymentAmountFormat.format(context, {
-        'digits': MaterialLocalizations.of(
-          context,
-        ).formatDecimal(widget.data.digits),
+        'digits': MaterialLocalizations.of(context)
+            .formatDecimal(widget.data.digits),
       });
     }
   }

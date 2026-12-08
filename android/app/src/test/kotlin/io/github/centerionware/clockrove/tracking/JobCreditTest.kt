@@ -33,9 +33,9 @@ class JobCreditTest {
 
     @After fun close() { repository.close() }
 
-    private fun credit(amount: String = "5000", id: String = "credit", method: String = "CASH", note: String = "Synthetic credit note") =
+    private fun credit(amount: String = "5000", id: String = "credit", method: String = "CASH", note: String = "Synthetic credit note", received: Long = at - 1000) =
         repository.recordJobCredit("command-$id", version,
-            JobCreditStore.Draft(id, job, amount, at - 1000, "UTC", method, note))
+            JobCreditStore.Draft(id, job, amount, received, "UTC", method, note))
 
     private fun addTask(id: String, price: Long) = repository.saveCard("task-$id", version,
         BoardStore.Draft(id, job, repository.boardSnapshot(job).board.columns.last().id,
@@ -43,7 +43,7 @@ class JobCreditTest {
 
     @Test fun creditsAreAppendOnlyPerJobAndDisplayedExactlyAsEntered() {
         assertNull(credit().conflict)
-        assertNull(credit("1250", "second", "CHECK", "  Check #42  ").conflict)
+        assertNull(credit("1250", "second", "CHECK", "  Check #42  ", received = at - 500).conflict)
         val context = repository.jobCredits(job).context
         assertEquals(n(6250), context.availableMinor)
         assertEquals(n(0), context.appliedMinor)
@@ -107,11 +107,11 @@ class JobCreditTest {
         assertNull(addTask("taxed", 2500).conflict)
         assertNull(repository.prepareInvoice("invoice", version, "invoice", selection).conflict)
         val ledger = repository.invoicePayments("invoice").second
-        assertEquals(n(4375), ledger.balance.total)
-        assertEquals(n(4375), ledger.balance.credited)
+        assertEquals(n(2688), ledger.balance.total)
+        assertEquals(n(2688), ledger.balance.credited)
         assertEquals(n(0), ledger.balance.due)
-        assertEquals("43.75", ledger.document.creditApplied)
-        assertEquals(n(625), repository.jobCredits(job).context.availableMinor)
+        assertEquals("26.88", ledger.document.creditApplied)
+        assertEquals(n(2312), repository.jobCredits(job).context.availableMinor)
         assertEquals("PAYMENT_EXCEEDS_BALANCE", repository.recordInvoicePayment("payment", version,
             InvoicePaymentStore.Draft("payment", "invoice", "1", "USD", at, "UTC", "Cash", "", "")).conflict)
     }

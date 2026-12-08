@@ -1,6 +1,7 @@
 import 'package:clockrove/business/job_credit_api.dart';
 import 'package:clockrove/business/job_credits_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
+import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,7 +143,10 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '0');
     await tester.tap(find.text('Record credit'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter a credit amount greater than zero.'), findsOneWidget);
+    expect(
+      find.text('Enter a credit amount greater than zero.'),
+      findsOneWidget,
+    );
     expect(api.saved, isNull);
   });
 }

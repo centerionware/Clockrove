@@ -28,13 +28,13 @@ internal object JobCreditStore {
     fun install(db: SQLiteDatabase) {
         val amount = amountColumn()
         // Credits are financial history: no FK so purging a job cannot erase them.
-        db.execSQL("CREATE TABLE job_credits(id TEXT PRIMARY KEY NOT NULL,job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),method TEXT NOT NULL CHECK(method IN('CASH','CHECK','ELECTRONIC')),note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0))")
-        db.execSQL("CREATE INDEX job_credits_job_date ON job_credits(job_id,received_ms,id)")
-        db.execSQL("CREATE TABLE invoice_credit_applications(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,applied_ms INTEGER NOT NULL CHECK(applied_ms>=0))")
-        db.execSQL("CREATE INDEX invoice_credit_applications_job ON invoice_credit_applications(job_id,invoice_id)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS job_credits(id TEXT PRIMARY KEY NOT NULL,job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),method TEXT NOT NULL CHECK(method IN('CASH','CHECK','ELECTRONIC')),note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS job_credits_job_date ON job_credits(job_id,received_ms,id)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS invoice_credit_applications(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,applied_ms INTEGER NOT NULL CHECK(applied_ms>=0))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS invoice_credit_applications_job ON invoice_credit_applications(job_id,invoice_id)")
         for (table in listOf("job_credits", "invoice_credit_applications")) {
             for (event in listOf("UPDATE", "DELETE")) {
-                db.execSQL("CREATE TRIGGER ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+                db.execSQL("CREATE TRIGGER IF NOT EXISTS ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
             }
         }
     }
