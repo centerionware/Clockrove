@@ -3,7 +3,7 @@
 Product contract: [app_plan.md](../../../app_plan.md)
 
 - Code PR: [#137](https://github.com/centerionware/Clockrove/pull/137), branch
-  `fix/edge-to-edge`, exact code head `6716f09`, based on `main` after the
+  `fix/edge-to-edge`, exact code head `a458460`, based on `main` after the
   combined-billing merge `d5ef6bf`.
 - Scope: address Play's **Edge-to-edge may not display for all users** warning
   and the home-widget failures found in device testing. No database, command,
@@ -71,10 +71,24 @@ owner's VM.
   on API 24 and 35. That run included `EdgeToEdgeDeviceTest` passing on both
   APIs; its first attempt had failed on API 24 because Flutter cleared the
   legacy navigation flag, which led to the `onPostResume` reapplication.
-- Widget and navigation changes are at `6716f09`. Exact-head Validate run
-  [47983439661](https://github.com/centerionware/Clockrove/actions/runs/47983439661)
-  is in progress. This section must be updated with its final result before
-  merge.
+- Exact-head Validate run
+  [47995739527](https://github.com/centerionware/Clockrove/actions/runs/47995739527)
+  on `a458460` passed formatting, analysis, 419 Flutter behavior tests, the
+  Android debug/release builds, 850 native unit tests, and every API 24/35
+  journey. The actual Android JUnit result reports 31 tests per API with zero
+  failures, errors or skips, including four `WidgetHostDeviceTest` cases and
+  `EdgeToEdgeDeviceTest`. Both `edge-to-edge.png` and
+  `widget-timer-running.png` were pulled from each API.
+- The two earlier exact-head attempts failed in the new test harness before the
+  app behavior was established: one missed nullable assertions at Kotlin
+  compile time, the next reused an activity monitor that Android removes after
+  its first hit, and the last expected both widget starts under one job even
+  though the combined widget correctly used its configured task-scoped job.
+  Those corrections are in `a458460`.
+- The rendered composite and native previews were reviewed. The outer surface
+  is transparent with a border; a compact translucent panel behind the timer
+  labels and a neutral scrim behind the action icon keep white foregrounds
+  readable on a light background.
 
 ## Remaining gates
 
