@@ -1,8 +1,28 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-08. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-09. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 9 job credit corrections
+
+Code PR [#141](https://github.com/centerionware/Clockrove/pull/141) at exact head
+`28bab3e` lets an owner tap a credit row to edit or delete it. Editing records a
+replacement and voids the original instead of rewriting history; deletion
+writes an immutable void. An entry already applied to a live invoice is locked
+until that invoice is voided. Schema 20 adds `job_credit_voids`, with backup
+export/import, 19 → 20 archive migration, conflict grouping and purge
+retention. The invoice PDF balance due now sits right-aligned in the total's
+amount column, directly below the total. Exact-head Validate run
+[48199262173](https://github.com/centerionware/Clockrove/actions/runs/48199262173)
+passed 424 Flutter tests, 870 native tests, all API 24/35 journeys including
+`job-credits` (`edit=true delete=true`), 31 native instrumentation tests on each
+API, actual-document checks and release tooling. The owner also confirmed that
+voiding a credit-applied invoice releases the credit for the next invoice. The
+code PR merged into `main` as `e88b60d` on 2026-12-09. Physical-device visual
+review and owner translation review remain open.
+
+Details: [December 9 credit correction evidence](docs/plan/evidence/dec9-job-credits-edit-delete.md).
 
 ## December 8 edge-to-edge and widget reliability
 
