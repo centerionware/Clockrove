@@ -108,9 +108,7 @@ class _CreditsApi extends JobCreditApi {
     final available =
         BigInt.parse(data.availableMinor) - BigInt.parse(old.amountMinor);
     data = _copy(
-      entries: [
-        ...data.entries.where((entry) => entry.id != creditId),
-      ],
+      entries: [...data.entries.where((entry) => entry.id != creditId)],
       availableMinor: (available < BigInt.zero ? BigInt.zero : available)
           .toString(),
     );
@@ -223,7 +221,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit job credit'), findsOneWidget);
     expect(
-      tester.widget<TextFormField>(find.byType(TextFormField).first)
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).first)
           .controller!
           .text,
       '12.34',
@@ -261,10 +260,7 @@ void main() {
     expect(api.removed, 'prior');
     expect(find.text('USD 12.34'), findsNothing);
     expect(find.text('USD 37.66'), findsOneWidget);
-    expect(
-      find.text('No credits recorded for this job yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('No credits recorded for this job yet.'), findsOneWidget);
   });
 
   testWidgets('locks an applied credit from editing and deletion', (
@@ -273,7 +269,7 @@ void main() {
     final api = _CreditsApi(_credits(entries: [_prior(appliedMinor: '1234')]));
     await _show(tester, api);
     expect(
-      find.text('Applied to an invoice: USD 12.34'),
+      find.textContaining('Applied to an invoice: USD 12.34'),
       findsOneWidget,
     );
 

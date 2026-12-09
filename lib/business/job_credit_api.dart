@@ -133,11 +133,8 @@ class JobCreditApi {
     'originalCreditId': originalCreditId,
     ...replacement.encode(),
   });
-  Future<TimerOutcome> remove(
-    String commandId,
-    int version,
-    String creditId,
-  ) => _change('removeJobCredit', commandId, version, {'creditId': creditId});
+  Future<TimerOutcome> remove(String commandId, int version, String creditId) =>
+      _change('removeJobCredit', commandId, version, {'creditId': creditId});
 
   Future<TimerOutcome> _change(
     String method,
@@ -145,10 +142,11 @@ class JobCreditApi {
     int version,
     Map<String, Object?> value,
   ) async {
-    final result = (await _channel.invokeMapMethod<Object?, Object?>(
-      method,
-      {'id': commandId, 'version': version, 'value': value},
-    ))!;
+    final result = (await _channel.invokeMapMethod<Object?, Object?>(method, {
+      'id': commandId,
+      'version': version,
+      'value': value,
+    }))!;
     return TimerOutcome(
       result['version'] as int,
       result['conflict'] as String?,

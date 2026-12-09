@@ -282,8 +282,9 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   String _method = 'CASH';
-  late String _local =
-      widget.entry == null ? widget.data.localNow : _localTime(widget.entry!);
+  late String _local = widget.entry == null
+      ? widget.data.localNow
+      : _localTime(widget.entry!);
   late int _version = widget.data.version;
   late HistoryTimeChoice? _received = widget.entry == null
       ? HistoryTimeChoice(
@@ -564,12 +565,7 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
                 if (original == null) {
                   return () => api.record(commandId, version, draft);
                 }
-                return () => api.update(
-                  commandId,
-                  version,
-                  original.id,
-                  draft,
-                );
+                return () => api.update(commandId, version, original.id, draft);
               },
               onCommitted: () => Navigator.pop(context, true),
             ),

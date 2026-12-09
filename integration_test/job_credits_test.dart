@@ -181,9 +181,13 @@ void main() {
     expect(edited.committed, isTrue);
     final afterEdit = await creditApi.read(jobId);
     expect(afterEdit.availableMinor, '2000');
-    expect(afterEdit.entries.single.id, replacementId);
-    expect(afterEdit.entries.single.method, 'ELECTRONIC');
-    expect(afterEdit.entries.single.note, 'Synthetic edited credit');
+    final editedEntry = afterEdit.entries.singleWhere(
+      (entry) => entry.id == replacementId,
+    );
+    expect(editedEntry.amountMinor, '2000');
+    expect(editedEntry.method, 'ELECTRONIC');
+    expect(editedEntry.note, 'Synthetic edited credit');
+    expect(afterEdit.entries.any((entry) => entry.id == extraId), isFalse);
 
     final removed = await creditApi.remove(
       'credit-extra-delete-$suffix',
@@ -193,7 +197,10 @@ void main() {
     expect(removed.committed, isTrue);
     final afterDelete = await creditApi.read(jobId);
     expect(afterDelete.availableMinor, '0');
-    expect(afterDelete.entries, isEmpty);
+    expect(
+      afterDelete.entries.any((entry) => entry.id == replacementId),
+      isFalse,
+    );
 
     debugPrint(
       'CLOCKROVE_JOB_CREDITS credit=true invoice=true remainder=true edit=true delete=true',

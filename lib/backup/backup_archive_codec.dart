@@ -71,11 +71,7 @@ abstract final class BackupArchiveCodec {
     BackupTableSchema('invoice_time_claims', ['id']),
     BackupTableSchema('invoice_voids', ['invoice_id']),
     BackupTableSchema('invoices', ['id'], blobColumns: {'pdf'}),
-    BackupTableSchema(
-      'job_credit_voids',
-      ['credit_id'],
-      minSchemaVersion: 20,
-    ),
+    BackupTableSchema('job_credit_voids', ['credit_id'], minSchemaVersion: 20),
     BackupTableSchema('job_credits', ['id'], minSchemaVersion: 19),
     BackupTableSchema('job_deletions', ['id']),
     BackupTableSchema('job_invoice_billing_policy', ['job_id']),
