@@ -2,6 +2,11 @@
 
 Product contract: [app_plan.md](../../../app_plan.md)
 
+> **December 9 update:** credits can now be edited or deleted before they are
+> applied, and the invoice PDF balance due is right-aligned with the total.
+> Schema 20 adds the immutable `job_credit_voids` ledger. See the
+> [December 9 correction evidence](dec9-job-credits-edit-delete.md).
+
 - Code PR: [#139](https://github.com/centerionware/Clockrove/pull/139), branch
   `feature/job-credits`, exact code head `8d8a659`, based on `main` after the
   edge-to-edge and widget merge `1e0847c`.
@@ -12,9 +17,9 @@ Product contract: [app_plan.md](../../../app_plan.md)
 ## What a credit is
 
 A credit is money a customer has already given a job before an invoice exists.
-It is not a payment against an invoice and it is not a discount. Credits are
-append-only per job, so editing or deleting a past entry is not part of the
-feature.
+It is not a payment against an invoice and it is not a discount. Credits were
+introduced as an append-only per-job ledger; the December 9 follow-up adds
+editing and deletion through immutable void rows rather than rewriting entries.
 
 Each entry records:
 
