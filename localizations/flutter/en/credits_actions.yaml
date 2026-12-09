@@ -1,0 +1,8 @@
+creditAppliedLocked: "This credit is applied to an invoice. Void that invoice before changing it."
+creditDelete: "Delete credit"
+creditDeleteHelp: "It will no longer count toward available credits. The record stays in your history."
+creditDeleteQuestion: "Delete this credit?"
+creditEdit: "Edit credit"
+creditEditTitle: "Edit job credit"
+creditEntryApplied: "Applied to an invoice: {currency} {amount}"
+creditSaveChanges: "Save changes"

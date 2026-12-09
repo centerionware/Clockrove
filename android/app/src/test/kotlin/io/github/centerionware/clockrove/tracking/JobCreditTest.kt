@@ -135,4 +135,85 @@ class JobCreditTest {
         assertEquals(1, repository.jobCredits(job).context.entries.size)
         assertEquals(n(5000), repository.jobCredits(job).context.availableMinor)
     }
+
+    @Test fun editingACreditVoidsTheOriginalWithoutRewritingIt() {
+        assertNull(credit().conflict)
+        val replacement = JobCreditStore.Draft("replacement", job, "7500", at - 1000, "UTC", "CHECK", "Corrected note")
+        assertNull(repository.updateJobCredit("edit", version, "credit", replacement).conflict)
+
+        val context = repository.jobCredits(job).context
+        assertEquals(listOf("replacement"), context.entries.map { it.id })
+        assertEquals(n(7500), context.entries.single().amountMinor)
+        assertEquals(n(7500), context.availableMinor)
+        inspect { db ->
+            assertEquals(2, count(db, "job_credits"))
+            assertEquals(1, count(db, "job_credit_voids"))
+            assertEquals(1, count(db, "entity_revisions", "kind='job_credit_void'"))
+            db.rawQuery("SELECT replacement_credit_id FROM job_credit_voids WHERE credit_id='credit'", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("replacement", it.getString(0))
+            }
+            db.rawQuery("SELECT amount_minor,method,note FROM job_credits WHERE id='credit'", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("5000", it.getString(0))
+                assertEquals("CASH", it.getString(1))
+                assertEquals("Synthetic credit note", it.getString(2))
+            }
+        }
+        assertEquals("CREDIT_UNAVAILABLE", repository.updateJobCredit("edit-again", version, "credit",
+            replacement.copy(id = "other")).conflict)
+        assertEquals("CREDIT_UNAVAILABLE", repository.removeJobCredit("remove-voided", version, "credit").conflict)
+    }
+
+    @Test fun deletingACreditVoidsItButRetainsTheFinancialRow() {
+        assertNull(credit().conflict)
+        assertNull(repository.removeJobCredit("delete", version, "credit").conflict)
+        assertEquals(emptyList<String>(), repository.jobCredits(job).context.entries.map { it.id })
+        assertEquals(n(0), repository.jobCredits(job).context.availableMinor)
+        assertEquals("CREDIT_UNAVAILABLE", repository.removeJobCredit("delete-again", version, "credit").conflict)
+        assertEquals("CREDIT_UNAVAILABLE", repository.updateJobCredit("edit-deleted", version, "credit",
+            JobCreditStore.Draft("replacement", job, "7500", at - 1000, "UTC", "CASH", "")).conflict)
+        inspect { db ->
+            assertEquals(1, count(db, "job_credits"))
+            assertEquals(1, count(db, "job_credit_voids"))
+            db.rawQuery("SELECT replacement_credit_id FROM job_credit_voids WHERE credit_id='credit'", null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("", it.getString(0))
+            }
+        }
+    }
+
+    @Test fun appliedCreditsAreLockedUntilTheInvoiceIsVoided() {
+        assertNull(credit("3000").conflict)
+        assertNull(addTask("locked", 5000).conflict)
+        assertNull(repository.prepareInvoice("locked-invoice", version, "locked-invoice", selection).conflict)
+        val applied = repository.jobCredits(job).context
+        assertEquals(n(3000), applied.entries.single().appliedMinor)
+        assertEquals(n(0), applied.availableMinor)
+
+        val replacement = JobCreditStore.Draft("replacement", job, "4500", at - 1000, "UTC", "CASH", "")
+        assertEquals("CREDIT_APPLIED", repository.updateJobCredit("edit-locked", version, "credit", replacement).conflict)
+        assertEquals("CREDIT_APPLIED", repository.removeJobCredit("remove-locked", version, "credit").conflict)
+        assertEquals(n(3000), repository.jobCredits(job).context.entries.single().amountMinor)
+
+        assertNull(repository.voidInvoice("void-locked", version,
+            InvoiceLifecycleStore.VoidDraft("locked-invoice", "Synthetic credit correction", "UTC", true)).conflict)
+        assertEquals(n(3000), repository.jobCredits(job).context.availableMinor)
+        assertEquals(n(0), repository.jobCredits(job).context.entries.single().appliedMinor)
+        assertNull(repository.updateJobCredit("edit-released", version, "credit", replacement).conflict)
+        assertEquals(n(4500), repository.jobCredits(job).context.availableMinor)
+    }
+
+    private fun inspect(block: (android.database.sqlite.SQLiteDatabase) -> Unit) {
+        android.database.sqlite.SQLiteDatabase.openDatabase(
+            app.getDatabasePath("clockrove.db").path, null,
+            android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+        ).use(block)
+    }
+
+    private fun count(db: android.database.sqlite.SQLiteDatabase, table: String, where: String? = null): Int =
+        db.rawQuery("SELECT COUNT(*) FROM $table" + if (where == null) "" else " WHERE $where", null).use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
 }

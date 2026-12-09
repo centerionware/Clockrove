@@ -128,7 +128,7 @@ internal class BackupExportStore(
 
     companion object {
         const val ARCHIVE_FORMAT_VERSION = 2
-        const val CURRENT_SCHEMA_VERSION = 19
+        const val CURRENT_SCHEMA_VERSION = 20
         const val MAX_SNAPSHOT_BYTES = 281_474_976_645_120L
         const val MAX_PAGE_BYTES = 256 * 1024
         const val MIN_PAGE_BYTES = 1024
@@ -164,6 +164,7 @@ internal class BackupExportStore(
             Dataset("invoice_time_claims"),
             Dataset("invoice_voids"),
             Dataset("invoices", blobFields = listOf(BlobField("pdf", "id"))),
+            Dataset("job_credit_voids"),
             Dataset("job_credits"),
             Dataset("job_deletions"),
             Dataset("job_invoice_billing_policy"),

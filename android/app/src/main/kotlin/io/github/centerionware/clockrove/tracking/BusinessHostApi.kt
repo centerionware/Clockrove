@@ -283,7 +283,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                         "amountMinor" to entry.amountMinor.toString(), "currency" to entry.currency,
                         "received" to entry.received, "timezone" to entry.timezone,
                         "offsetSeconds" to entry.offsetSeconds, "receivedLabel" to entry.receivedLabel,
-                        "method" to entry.method, "note" to entry.note, "recorded" to entry.recorded) })
+                        "method" to entry.method, "note" to entry.note, "recorded" to entry.recorded,
+                        "appliedMinor" to entry.appliedMinor.toString()) })
             }
             "actualCosts" -> {
                 val raw = input.value["before"]; require(raw == null || raw is Map<*, *>)
@@ -308,7 +309,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                 "effectiveLocationRecording" to repository.locationRecordingEnabled(s.job.settings.id)) }
             "report" -> { val s = repository.report(ReportStore.Selection(input.string("firstDate"), input.string("lastDate"), input.string("timezone"), input.strings("jobIds"))); return report(s) }
         }
-        val supported = setOf("prepareQuoteInvoice", "applyQuoteScope", "saveQuote", "issueQuote", "decideQuote", "saveColumn", "reorderColumns", "removeColumn", "saveCard", "moveCard", "removeCard", "copyTemplate", "removeTemplate", "saveSettings", "saveCustomer", "removeCustomer", "saveJob", "archiveJob", "restoreJob", "deleteJob", "prepareInvoice", "reconcileInvoiceCoverage", "applyLogo", "removeLogo", "createManualSession", "correctSession", "deleteSession", "recordInvoicePayment", "reverseInvoicePayment", "prepareInvoiceBalanceCopy", "voidInvoice", "replaceInvoice", "saveTaskComment", "removeTaskComment", "attachTaskImage", "attachTaskImages", "removeTaskImage", "saveActualCost", "removeActualCost", "recordJobCredit")
+        val supported = setOf("prepareQuoteInvoice", "applyQuoteScope", "saveQuote", "issueQuote", "decideQuote", "saveColumn", "reorderColumns", "removeColumn", "saveCard", "moveCard", "removeCard", "copyTemplate", "removeTemplate", "saveSettings", "saveCustomer", "removeCustomer", "saveJob", "archiveJob", "restoreJob", "deleteJob", "prepareInvoice", "reconcileInvoiceCoverage", "applyLogo", "removeLogo", "createManualSession", "correctSession", "deleteSession", "recordInvoicePayment", "reverseInvoicePayment", "prepareInvoiceBalanceCopy", "voidInvoice", "replaceInvoice", "saveTaskComment", "removeTaskComment", "attachTaskImage", "attachTaskImages", "removeTaskImage", "saveActualCost", "removeActualCost", "recordJobCredit", "updateJobCredit", "removeJobCredit")
         val supportedMutations = supported + "deleteLocationRange"
         if (call.method !in supportedMutations) return null
         val id = input.string("id"); val version = input.integer("version"); require(version >= 0)
@@ -375,6 +376,10 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "recordJobCredit" -> repository.recordJobCredit(id, version, JobCreditStore.Draft(
                 v.string("creditId"), v.string("jobId"), v.string("amountMinor"), v.integer("received"),
                 v.string("timezone"), v.string("method"), v.string("note")))
+            "updateJobCredit" -> repository.updateJobCredit(id, version, v.string("originalCreditId"), JobCreditStore.Draft(
+                v.string("creditId"), v.string("jobId"), v.string("amountMinor"), v.integer("received"),
+                v.string("timezone"), v.string("method"), v.string("note")))
+            "removeJobCredit" -> repository.removeJobCredit(id, version, v.string("creditId"))
             "copyTemplate" -> repository.copyTaskTemplate(id, version, v.string("templateId"), v.string("cardId"), v.string("jobId"), v.string("columnId"), v.bool("copyPrice"))
             "removeTemplate" -> repository.removeTaskTemplate(id, version, v.string("templateId"))
             "saveSettings" -> repository.saveBusinessSettings(id, version, BusinessStore.Settings(v.string("currency"), v.money("defaultHourlyMinor"), v.string("companyName"), v.string("companyEmail"), v.string("companyPhone"), v.string("companyAddress"), v.string("companyWebsite"), v.string("invoiceHeader"), v.string("invoiceFooter"), v.string("invoiceStyle"), v.string("emailSubject"), v.string("emailBody"), if (v.value.containsKey("defaultTaxUnits")) v.int("defaultTaxUnits") else 0, if (v.value.containsKey("receivablesEmail")) v.string("receivablesEmail") else "", if (v.value.containsKey("defaultLocationRecording")) v.bool("defaultLocationRecording") else true,

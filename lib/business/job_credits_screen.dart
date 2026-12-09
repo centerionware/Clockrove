@@ -18,6 +18,14 @@ String creditMethodLabel(BuildContext context, String method) =>
       _ => method,
     };
 
+String _localTime(JobCreditEntry entry) {
+  final local = DateTime.fromMillisecondsSinceEpoch(
+    entry.received + entry.offsetSeconds * 1000,
+    isUtc: true,
+  );
+  return local.toIso8601String().replaceFirst(RegExp(r'Z$'), '');
+}
+
 class JobCreditsScreen extends ConsumerWidget {
   const JobCreditsScreen({
     super.key,
@@ -85,12 +93,101 @@ class JobCreditsScreen extends ConsumerWidget {
   }
 }
 
-class _CreditsBody extends StatelessWidget {
+class _CreditsBody extends ConsumerWidget {
   const _CreditsBody({required this.data});
   final JobCredits data;
 
+  Future<void> _openActions(
+    BuildContext context,
+    WidgetRef ref,
+    JobCreditEntry entry,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (entry.applied)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(AppMessage.creditAppliedLocked.of(sheet)),
+              ),
+            ListTile(
+              enabled: !entry.applied,
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(AppMessage.creditEdit.of(sheet)),
+              onTap: () => Navigator.pop(sheet, 'edit'),
+            ),
+            ListTile(
+              enabled: !entry.applied,
+              leading: const Icon(Icons.delete_outline),
+              title: Text(AppMessage.creditDelete.of(sheet)),
+              onTap: () => Navigator.pop(sheet, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    if (action == 'edit') {
+      final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute<bool>(
+          builder: (_) => JobCreditEditor(data: data, entry: entry),
+        ),
+      );
+      if (saved == true && context.mounted) {
+        ref.invalidate(jobCreditsProvider(data.jobId));
+      }
+    } else if (action == 'delete') {
+      await _confirmDelete(context, ref, entry);
+    }
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    JobCreditEntry entry,
+  ) async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(AppMessage.creditDeleteQuestion.of(dialog)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(AppMessage.creditDeleteHelp.of(dialog)),
+            const SizedBox(height: 16),
+            BusinessCommand(
+              label: AppMessage.creditDelete.of(dialog),
+              create: () {
+                final commandId = newBusinessId();
+                return () => ref
+                    .read(jobCreditApiProvider)
+                    .remove(commandId, data.version, entry.id);
+              },
+              onCommitted: () => Navigator.pop(dialog, true),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(AppMessage.cancel.of(dialog)),
+          ),
+        ],
+      ),
+    );
+    if (deleted == true && context.mounted) {
+      ref.invalidate(jobCreditsProvider(data.jobId));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final currency = data.currency;
     final digits = data.digits;
     return ListView(
@@ -143,6 +240,7 @@ class _CreditsBody extends StatelessWidget {
               identifier: 'job-credit-entry-${entry.id}',
               child: Card(
                 child: ListTile(
+                  onTap: () => _openActions(context, ref, entry),
                   title: Text(
                     '${entry.currency} ${money(entry.amountMinor, digits)}',
                     style: Theme.of(context).textTheme.titleMedium,
@@ -153,10 +251,16 @@ class _CreditsBody extends StatelessWidget {
                         'method': creditMethodLabel(context, entry.method),
                         'date': entry.receivedLabel,
                       }),
+                      if (entry.applied)
+                        AppMessage.creditEntryApplied.format(context, {
+                          'amount': money(entry.appliedMinor, digits),
+                          'currency': entry.currency,
+                        }),
                       if (entry.note.isNotEmpty) entry.note,
                     ].join('\n'),
                   ),
-                  isThreeLine: entry.note.isNotEmpty,
+                  trailing: const Icon(Icons.more_vert),
+                  isThreeLine: entry.applied || entry.note.isNotEmpty,
                 ),
               ),
             ),
@@ -166,8 +270,9 @@ class _CreditsBody extends StatelessWidget {
 }
 
 class JobCreditEditor extends ConsumerStatefulWidget {
-  const JobCreditEditor({super.key, required this.data});
+  const JobCreditEditor({super.key, required this.data, this.entry});
   final JobCredits data;
+  final JobCreditEntry? entry;
   @override
   ConsumerState<JobCreditEditor> createState() => _JobCreditEditorState();
 }
@@ -177,15 +282,36 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   String _method = 'CASH';
-  late String _local = widget.data.localNow;
+  late String _local = widget.entry == null
+      ? widget.data.localNow
+      : _localTime(widget.entry!);
   late int _version = widget.data.version;
-  late HistoryTimeChoice? _received = HistoryTimeChoice(
-    widget.data.now,
-    widget.data.nowOffsetSeconds,
-    widget.data.nowLabel,
-  );
+  late HistoryTimeChoice? _received = widget.entry == null
+      ? HistoryTimeChoice(
+          widget.data.now,
+          widget.data.nowOffsetSeconds,
+          widget.data.nowLabel,
+        )
+      : HistoryTimeChoice(
+          widget.entry!.received,
+          widget.entry!.offsetSeconds,
+          widget.entry!.receivedLabel,
+        );
   String? _amountError, _timeError;
   bool _resolving = false;
+
+  bool get _editing => widget.entry != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final entry = widget.entry;
+    if (entry != null) {
+      _amount.text = money(entry.amountMinor, widget.data.digits);
+      _note.text = entry.note;
+      _method = entry.method;
+    }
+  }
 
   @override
   void dispose() {
@@ -299,7 +425,11 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
         '${localizations.formatMediumDate(calendar)} · ${localizations.formatTimeOfDay(TimeOfDay(hour: calendar.hour, minute: calendar.minute))}';
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppMessage.creditAddTitle.of(context)),
+        title: Text(
+          _editing
+              ? AppMessage.creditEditTitle.of(context)
+              : AppMessage.creditAddTitle.of(context),
+        ),
         actions: const [WorkspaceMenuButton()],
       ),
       body: Form(
@@ -388,7 +518,9 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
             const SizedBox(height: 20),
             BusinessCommand(
               key: const ValueKey('job-credit-command'),
-              label: AppMessage.creditSave.of(context),
+              label: _editing
+                  ? AppMessage.creditSaveChanges.of(context)
+                  : AppMessage.creditSave.of(context),
               enabled: !_resolving,
               create: () {
                 String? minor;
@@ -429,7 +561,11 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
                 );
                 final version = _version;
                 final api = ref.read(jobCreditApiProvider);
-                return () => api.record(commandId, version, draft);
+                final original = widget.entry;
+                if (original == null) {
+                  return () => api.record(commandId, version, draft);
+                }
+                return () => api.update(commandId, version, original.id, draft);
               },
               onCommitted: () => Navigator.pop(context, true),
             ),

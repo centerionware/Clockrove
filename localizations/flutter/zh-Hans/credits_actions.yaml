@@ -1,0 +1,8 @@
+creditAppliedLocked: "此抵扣金已应用到发票。请先作废该发票再更改。"
+creditDelete: "删除抵扣金"
+creditDeleteHelp: "它将不再计入可用抵扣金。记录仍保留在历史记录中。"
+creditDeleteQuestion: "删除此抵扣金？"
+creditEdit: "编辑抵扣金"
+creditEditTitle: "编辑工作抵扣金"
+creditEntryApplied: "已应用到发票：{currency} {amount}"
+creditSaveChanges: "保存更改"

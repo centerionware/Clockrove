@@ -265,7 +265,7 @@ class BackupImportStoreLifecycleTest : BackupImportStoreTestBase() {
         ).conflict)
 
         val source = exportStore.start(database)
-        assertEquals(19, source.schemaVersion)
+        assertEquals(20, source.schemaVersion)
         val exportedRecords = readAllRows(source.snapshotId)
         assertTrue(exportedRecords.any { it["table"] == "location_deletion_ranges" })
         val rangeRevision = exportedRecords.first {
@@ -291,11 +291,11 @@ class BackupImportStoreLifecycleTest : BackupImportStoreTestBase() {
             source.mediaCount,
             source.mediaBytes,
         )
-        assertEquals(19, started.schemaVersion)
+        assertEquals(20, started.schemaVersion)
         transferRows(source.snapshotId, started.importId)
         val preview = importStore.finish(database, started.importId)
 
-        assertEquals(19, preview.schemaVersion)
+        assertEquals(20, preview.schemaVersion)
         assertEquals(source.recordCount, preview.recordCount)
         assertEquals(source.recordCount, preview.unchangedCount)
         assertEquals(0L, preview.conflictCount)

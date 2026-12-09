@@ -411,7 +411,7 @@ internal object InvoicePdf {
                 text(stackedLabel, 12f, true)
                 text(value, 12f, true)
                 if (data.statement == null && credit.signum() > 0) {
-                    text(strings.getString(R.string.pdf_balance_due, data.currency, InvoiceStore.amount(due, data.digits)), 12f, true)
+                    balanceDue(InvoiceStore.amount(due, data.digits), 12f)
                 }
                 space(12f)
                 return
@@ -427,9 +427,20 @@ internal object InvoicePdf {
             canvas.drawText(value, width - margin - 12 - amount.measureText(value), y + 34, amount)
             y += 68
             if (data.statement == null && credit.signum() > 0) {
-                text(strings.getString(R.string.pdf_balance_due, data.currency, InvoiceStore.amount(due, data.digits)), 13f, true)
+                balanceDue(InvoiceStore.amount(due, data.digits), 13f)
                 space(8f)
             }
+        }
+
+        /** Keep the closing balance in the total's amount column, not below its label. */
+        private fun balanceDue(amount: String, size: Float) {
+            text(
+                strings.getString(R.string.pdf_balance_due, data.currency, amount),
+                size,
+                true,
+                available = (width - margin * 2 - 12).toInt(),
+                alignment = Layout.Alignment.ALIGN_OPPOSITE,
+            )
         }
     }
 }

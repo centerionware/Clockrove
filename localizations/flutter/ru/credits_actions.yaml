@@ -1,0 +1,8 @@
+creditAppliedLocked: "Этот кредит применён к счёту. Аннулируйте счёт, чтобы изменить его."
+creditDelete: "Удалить кредит"
+creditDeleteHelp: "Он перестанет учитываться в доступных кредитах. Запись останется в истории."
+creditDeleteQuestion: "Удалить этот кредит?"
+creditEdit: "Изменить кредит"
+creditEditTitle: "Изменить кредит по работе"
+creditEntryApplied: "Применено к счёту: {currency} {amount}"
+creditSaveChanges: "Сохранить изменения"

@@ -1,0 +1,8 @@
+creditAppliedLocked: "यह क्रेडिट एक इनवॉइस पर लागू है। बदलने से पहले उस इनवॉइस को रद्द करें।"
+creditDelete: "क्रेडिट हटाएँ"
+creditDeleteHelp: "यह अब उपलब्ध क्रेडिट में नहीं गिना जाएगा। रिकॉर्ड आपके इतिहास में रहेगा।"
+creditDeleteQuestion: "यह क्रेडिट हटाएँ?"
+creditEdit: "क्रेडिट संपादित करें"
+creditEditTitle: "कार्य क्रेडिट संपादित करें"
+creditEntryApplied: "इनवॉइस पर लागू: {currency} {amount}"
+creditSaveChanges: "परिवर्तन सहेजें"

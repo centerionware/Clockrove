@@ -1,0 +1,8 @@
+creditAppliedLocked: "Bu kredi bir faturaya uygulandı. Değiştirmeden önce faturayı iptal edin."
+creditDelete: "Krediyi sil"
+creditDeleteHelp: "Artık kullanılabilir kredilere sayılmaz. Kayıt geçmişinizde kalır."
+creditDeleteQuestion: "Bu kredi silinsin mi?"
+creditEdit: "Krediyi düzenle"
+creditEditTitle: "İş kredisini düzenle"
+creditEntryApplied: "Faturaya uygulandı: {currency} {amount}"
+creditSaveChanges: "Değişiklikleri kaydet"

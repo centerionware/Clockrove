@@ -625,6 +625,7 @@ internal fun BackupImportStore.aggregateKeysForRow(
             "kanban_columns" -> add(key("column", values["id"]))
             "actual_costs" -> add(key("actual-cost", values["id"]))
             "job_credits" -> add(key("job-credit", values["id"]))
+            "job_credit_voids" -> add(key("job-credit", values["credit_id"]))
             "invoice_credit_applications" -> {
                 add(key("job-credit-application", values["invoice_id"]))
                 addInvoice(values["invoice_id"])
@@ -759,7 +760,7 @@ internal fun BackupImportStore.revisionAggregateKeys(
             "site" -> add(key("site", entityId))
             "column" -> add(key("column", entityId))
             "actual_cost" -> add(key("actual-cost", entityId))
-            "job_credit" -> add(key("job-credit", entityId))
+            "job_credit", "job_credit_void" -> add(key("job-credit", entityId))
             "invoice_credit_application" -> {
                 add(key("job-credit-application", entityId))
                 addInvoice(payload["invoice_id"] ?: entityId)

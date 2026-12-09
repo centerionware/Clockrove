@@ -1,0 +1,8 @@
+creditAppliedLocked: "このクレジットは請求書に適用されています。変更するには先に請求書を無効にしてください。"
+creditDelete: "クレジットを削除"
+creditDeleteHelp: "利用可能なクレジットから除外されます。記録は履歴に残ります。"
+creditDeleteQuestion: "このクレジットを削除しますか？"
+creditEdit: "クレジットを編集"
+creditEditTitle: "工事のクレジットを編集"
+creditEntryApplied: "請求書に適用済み: {currency} {amount}"
+creditSaveChanges: "変更を保存"

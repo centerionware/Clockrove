@@ -16,9 +16,18 @@ class JobCreditEntry {
     required this.method,
     required this.note,
     required this.recorded,
+    required this.appliedMinor,
   });
-  final String id, amountMinor, currency, timezone, receivedLabel, method, note;
+  final String id,
+      amountMinor,
+      currency,
+      timezone,
+      receivedLabel,
+      method,
+      note,
+      appliedMinor;
   final int received, offsetSeconds, recorded;
+  bool get applied => appliedMinor != '0';
   factory JobCreditEntry.decode(Map<Object?, Object?> value) => JobCreditEntry(
     id: value['id'] as String,
     amountMinor: value['amountMinor'] as String,
@@ -30,6 +39,7 @@ class JobCreditEntry {
     method: value['method'] as String,
     note: value['note'] as String,
     recorded: value['recorded'] as int,
+    appliedMinor: value['appliedMinor'] as String,
   );
 }
 
@@ -113,11 +123,30 @@ class JobCreditApi {
     String commandId,
     int version,
     JobCreditDraft draft,
+  ) => _change('recordJobCredit', commandId, version, draft.encode());
+  Future<TimerOutcome> update(
+    String commandId,
+    int version,
+    String originalCreditId,
+    JobCreditDraft replacement,
+  ) => _change('updateJobCredit', commandId, version, {
+    'originalCreditId': originalCreditId,
+    ...replacement.encode(),
+  });
+  Future<TimerOutcome> remove(String commandId, int version, String creditId) =>
+      _change('removeJobCredit', commandId, version, {'creditId': creditId});
+
+  Future<TimerOutcome> _change(
+    String method,
+    String commandId,
+    int version,
+    Map<String, Object?> value,
   ) async {
-    final result = (await _channel.invokeMapMethod<Object?, Object?>(
-      'recordJobCredit',
-      {'id': commandId, 'version': version, 'value': draft.encode()},
-    ))!;
+    final result = (await _channel.invokeMapMethod<Object?, Object?>(method, {
+      'id': commandId,
+      'version': version,
+      'value': value,
+    }))!;
     return TimerOutcome(
       result['version'] as int,
       result['conflict'] as String?,

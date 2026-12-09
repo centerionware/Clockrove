@@ -114,7 +114,7 @@ class WorkspaceDatabaseCompatibilityTest {
             assertLegacyWork(repo)
         }
         SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(19, db.version)
+            assertEquals(20, db.version)
             db.rawQuery("PRAGMA foreign_key_check", null).use { assertFalse(it.moveToFirst()) }
         }
     }

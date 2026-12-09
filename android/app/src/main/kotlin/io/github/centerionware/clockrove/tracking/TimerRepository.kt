@@ -588,6 +588,17 @@ class TimerRepository internal constructor(context: Context,
             JobCreditStore.record(it, value, wallClock())
         }
     @Synchronized
+    internal fun updateJobCredit(id: String, version: Long, creditId: String, value: JobCreditStore.Draft): Outcome =
+        boardChange(id, version, "JOB_CREDIT_UPDATE", listOf(creditId, value.id, value.jobId,
+            value.amountMinor, value.received, value.timezone, value.method, value.note)) {
+            JobCreditStore.update(it, creditId, value, wallClock())
+        }
+    @Synchronized
+    internal fun removeJobCredit(id: String, version: Long, creditId: String): Outcome =
+        boardChange(id, version, "JOB_CREDIT_REMOVE", listOf(creditId)) {
+            JobCreditStore.remove(it, creditId, wallClock())
+        }
+    @Synchronized
     internal fun saveActualCost(id: String, version: Long, value: ActualCostStore.Draft): Outcome =
         boardChange(id, version, "ACTUAL_COST_SAVE", listOf(value.id, value.jobId, value.taskId,
             value.amountMinor, value.currency, value.category, value.occurred, value.timezone,
