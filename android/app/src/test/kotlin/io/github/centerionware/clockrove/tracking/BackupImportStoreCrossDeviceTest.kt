@@ -111,6 +111,42 @@ class BackupImportStoreCrossDeviceTest : BackupImportStoreTestBase() {
     }
 
     @Test
+    fun restoresCreditVoidsAndKeepsThemOutOfTheAvailableBalance() {
+        assertNull(
+            repository.saveBusinessSettings(
+                "credit-settings",
+                repository.snapshot().version,
+                repository.businessSnapshot().settings.copy(currency = "USD"),
+            ).conflict,
+        )
+        assertNull(
+            repository.recordJobCredit(
+                "credit-record",
+                repository.snapshot().version,
+                JobCreditStore.Draft("credit-entry", jobId, "5000", now - 1000, "UTC", "CASH", "Synthetic"),
+            ).conflict,
+        )
+        assertNull(
+            repository.removeJobCredit(
+                "credit-remove",
+                repository.snapshot().version,
+                "credit-entry",
+            ).conflict,
+        )
+        val snapshot = exportStore.start(database)
+        try {
+            restoreIntoFreshInstall(snapshot)
+
+            assertEquals(1L, number("SELECT COUNT(*) FROM job_credits"))
+            assertEquals(1L, number("SELECT COUNT(*) FROM job_credit_voids"))
+            assertEquals(BigInteger.ZERO, repository.jobCredits(jobId).context.availableMinor)
+            assertTrue(repository.jobCredits(jobId).context.entries.isEmpty())
+        } finally {
+            exportStore.close(snapshot.snapshotId)
+        }
+    }
+
+    @Test
     fun restoresABackupWhoseSessionEndPrunedASample() {
         assertNull(
             repository.execute(

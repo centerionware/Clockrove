@@ -144,6 +144,59 @@ void main() {
     expect(secondInvoice.status, 'PARTIALLY_PAID');
     expect((await creditApi.read(jobId)).availableMinor, '0');
 
-    debugPrint('CLOCKROVE_JOB_CREDITS credit=true invoice=true remainder=true');
+    final extraId = 'credit-extra-$suffix';
+    final beforeExtra = await creditApi.read(jobId);
+    final extra = await creditApi.record(
+      'credit-extra-add-$suffix',
+      beforeExtra.version,
+      JobCreditDraft(
+        creditId: extraId,
+        jobId: jobId,
+        amountMinor: '1000',
+        received: DateTime.now().millisecondsSinceEpoch,
+        timezone: 'UTC',
+        method: 'CASH',
+        note: 'Synthetic editable credit',
+      ),
+    );
+    expect(extra.committed, isTrue);
+    final editable = await creditApi.read(jobId);
+    expect(editable.availableMinor, '1000');
+
+    final replacementId = 'credit-extra-edited-$suffix';
+    final edited = await creditApi.update(
+      'credit-extra-edit-$suffix',
+      editable.version,
+      extraId,
+      JobCreditDraft(
+        creditId: replacementId,
+        jobId: jobId,
+        amountMinor: '2000',
+        received: DateTime.now().millisecondsSinceEpoch,
+        timezone: 'UTC',
+        method: 'ELECTRONIC',
+        note: 'Synthetic edited credit',
+      ),
+    );
+    expect(edited.committed, isTrue);
+    final afterEdit = await creditApi.read(jobId);
+    expect(afterEdit.availableMinor, '2000');
+    expect(afterEdit.entries.single.id, replacementId);
+    expect(afterEdit.entries.single.method, 'ELECTRONIC');
+    expect(afterEdit.entries.single.note, 'Synthetic edited credit');
+
+    final removed = await creditApi.remove(
+      'credit-extra-delete-$suffix',
+      afterEdit.version,
+      replacementId,
+    );
+    expect(removed.committed, isTrue);
+    final afterDelete = await creditApi.read(jobId);
+    expect(afterDelete.availableMinor, '0');
+    expect(afterDelete.entries, isEmpty);
+
+    debugPrint(
+      'CLOCKROVE_JOB_CREDITS credit=true invoice=true remainder=true edit=true delete=true',
+    );
   });
 }

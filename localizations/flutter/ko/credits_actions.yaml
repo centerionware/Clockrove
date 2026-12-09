@@ -1,0 +1,8 @@
+creditAppliedLocked: "이 크레딧은 인보이스에 적용되었습니다. 변경하려면 먼저 해당 인보이스를 무효화하세요."
+creditDelete: "크레딧 삭제"
+creditDeleteHelp: "사용 가능한 크레딧에서 제외됩니다. 기록은 내역에 남습니다."
+creditDeleteQuestion: "이 크레딧을 삭제할까요?"
+creditEdit: "크레딧 편집"
+creditEditTitle: "작업 크레딧 편집"
+creditEntryApplied: "인보이스에 적용됨: {currency} {amount}"
+creditSaveChanges: "변경 사항 저장"

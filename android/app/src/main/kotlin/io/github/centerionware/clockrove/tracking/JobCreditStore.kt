@@ -4,7 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import java.math.BigInteger
 import java.util.TimeZone
 
-/** Append-only job credit entries and the invoices that consumed them. */
+/** Append-only job credit entries, their immutable voids, and the invoices that consumed them. */
 internal object JobCreditStore {
     const val CASH = "CASH"
     const val CHECK = "CHECK"
@@ -19,6 +19,9 @@ internal object JobCreditStore {
     internal val applicationColumns = listOf(
         "invoice_id", "job_id", "amount_minor", "currency", "applied_ms",
     )
+    internal val voidColumns = listOf(
+        "credit_id", "job_id", "replacement_credit_id", "voided_ms", "timezone",
+    )
 
     private val idPattern = Regex("[A-Za-z0-9_-]{1,100}")
     private val zones = TimeZone.getAvailableIDs().toSet()
@@ -32,7 +35,11 @@ internal object JobCreditStore {
         db.execSQL("CREATE INDEX IF NOT EXISTS job_credits_job_date ON job_credits(job_id,received_ms,id)")
         db.execSQL("CREATE TABLE IF NOT EXISTS invoice_credit_applications(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,applied_ms INTEGER NOT NULL CHECK(applied_ms>=0))")
         db.execSQL("CREATE INDEX IF NOT EXISTS invoice_credit_applications_job ON invoice_credit_applications(job_id,invoice_id)")
-        for (table in listOf("job_credits", "invoice_credit_applications")) {
+        // A void supersedes one entry. The entry itself is never updated or deleted,
+        // and an edit is a void plus a replacement row.
+        db.execSQL("CREATE TABLE IF NOT EXISTS job_credit_voids(credit_id TEXT PRIMARY KEY NOT NULL REFERENCES job_credits(id),job_id TEXT NOT NULL,replacement_credit_id TEXT NOT NULL,voided_ms INTEGER NOT NULL CHECK(voided_ms>=0),timezone TEXT NOT NULL,CHECK(replacement_credit_id='' OR replacement_credit_id<>credit_id))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS job_credit_voids_job ON job_credit_voids(job_id,credit_id)")
+        for (table in listOf("job_credits", "invoice_credit_applications", "job_credit_voids")) {
             for (event in listOf("UPDATE", "DELETE")) {
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
             }
@@ -60,6 +67,8 @@ internal object JobCreditStore {
         val method: String,
         val note: String,
         val recorded: Long,
+        /** Applied to live invoices by oldest-first allocation; changing this credit is refused. */
+        val appliedMinor: BigInteger = BigInteger.ZERO,
     )
 
     data class Context(
@@ -75,6 +84,8 @@ internal object JobCreditStore {
         val appliedMinor: BigInteger,
     )
 
+    private data class LiveCredit(val jobId: String, val currency: String, val timezone: String)
+
     fun context(db: SQLiteDatabase, jobId: String, now: Long = System.currentTimeMillis()): Context {
         require(idPattern.matches(jobId)) { "INVALID_JOB_CREDIT" }
         val job = db.rawQuery("SELECT name,currency FROM jobs WHERE id=?", arrayOf(jobId)).use {
@@ -82,44 +93,23 @@ internal object JobCreditStore {
             it.getString(0) to it.getString(1)
         }
         val zone = TimeZone.getDefault()
-        val entries = db.rawQuery(
-            "SELECT id,amount_minor,currency,received_ms,timezone,offset_seconds,method,note,recorded_ms FROM job_credits WHERE job_id=? AND currency=? ORDER BY received_ms DESC,recorded_ms DESC,id",
-            arrayOf(jobId, job.second),
-        ).use { rows -> buildList {
-            while (rows.moveToNext()) add(
-                Entry(
-                    rows.getString(0), MoneyMath.parse(rows.getString(1)), rows.getString(2),
-                    rows.getLong(3), rows.getString(4), rows.getInt(5),
-                    ReportCsv.instant(rows.getLong(3), rows.getString(4)) + " · " + rows.getString(4),
-                    rows.getString(6), rows.getString(7), rows.getLong(8),
-                ),
-            )
-        } }
-        val available = available(db, jobId, job.second)
-        val recorded = entries.fold(BigInteger.ZERO) { sum, entry -> sum.add(entry.amountMinor) }
+        val entries = entries(db, jobId, job.second)
+        val applied = appliedTotal(db, jobId, job.second)
+        val allocations = allocate(entries, applied)
+        val available = liveCredits(db, jobId, job.second).subtract(applied).max(BigInteger.ZERO)
         return Context(
             jobId, job.first, job.second,
             java.util.Currency.getInstance(job.second).defaultFractionDigits,
-            zone.id, now, SessionTime.format(now, zone.id), entries, available,
-            recorded.subtract(available),
+            zone.id, now, SessionTime.format(now, zone.id),
+            entries.map { it.copy(appliedMinor = allocations[it.id] ?: BigInteger.ZERO) },
+            available, applied,
         )
     }
 
     /** Credits in this job/currency not yet consumed by a live invoice. */
     fun available(db: SQLiteDatabase, jobId: String, currency: String): BigInteger {
         require(idPattern.matches(jobId) && BusinessStore.validCurrency(currency)) { "INVALID_JOB_CREDIT" }
-        var credits = BigInteger.ZERO
-        db.rawQuery("SELECT amount_minor FROM job_credits WHERE job_id=? AND currency=?", arrayOf(jobId, currency)).use { rows ->
-            while (rows.moveToNext()) credits = credits.add(MoneyMath.parse(rows.getString(0)))
-        }
-        var applied = BigInteger.ZERO
-        db.rawQuery(
-            "SELECT a.amount_minor FROM invoice_credit_applications a WHERE a.job_id=? AND a.currency=? AND NOT EXISTS(SELECT 1 FROM invoice_voids v WHERE v.invoice_id=a.invoice_id)",
-            arrayOf(jobId, currency),
-        ).use { rows ->
-            while (rows.moveToNext()) applied = applied.add(MoneyMath.parse(rows.getString(0)))
-        }
-        return credits.subtract(applied).max(BigInteger.ZERO)
+        return liveCredits(db, jobId, currency).subtract(appliedTotal(db, jobId, currency)).max(BigInteger.ZERO)
     }
 
     fun credited(db: SQLiteDatabase, invoiceId: String): BigInteger {
@@ -155,6 +145,30 @@ internal object JobCreditStore {
         return null
     }
 
+    /**
+     * Editing writes a replacement and voids the original, so every amount ever
+     * recorded stays inspectable. An applied credit cannot be rewritten because
+     * that would silently change an issued document.
+     */
+    fun update(db: SQLiteDatabase, creditId: String, replacement: Draft, at: Long): String? {
+        if (!idPattern.matches(creditId) || replacement.id == creditId) return "INVALID_JOB_CREDIT"
+        val current = liveCredit(db, creditId) ?: return "CREDIT_UNAVAILABLE"
+        if (replacement.jobId != current.jobId) return "INVALID_JOB_CREDIT"
+        if (appliedFor(db, creditId, current) > BigInteger.ZERO) return "CREDIT_APPLIED"
+        val error = record(db, replacement, at)
+        if (error != null) return error
+        writeVoid(db, creditId, replacement.id, current, at)
+        return null
+    }
+
+    fun remove(db: SQLiteDatabase, creditId: String, at: Long): String? {
+        if (!idPattern.matches(creditId)) return "INVALID_JOB_CREDIT"
+        val current = liveCredit(db, creditId) ?: return "CREDIT_UNAVAILABLE"
+        if (appliedFor(db, creditId, current) > BigInteger.ZERO) return "CREDIT_APPLIED"
+        writeVoid(db, creditId, null, current, at)
+        return null
+    }
+
     /** Caller holds the invoice write transaction. Apply only up to the invoice total. */
     fun apply(db: SQLiteDatabase, invoiceId: String, jobId: String, currency: String, at: Long): BigInteger {
         val total = InvoiceStore.Snapshot.decode(InvoiceStore.read(db, invoiceId, includePdf = false).payload)
@@ -171,6 +185,88 @@ internal object JobCreditStore {
         if (source.signum() <= 0) return BigInteger.ZERO
         insertApplication(db, replacementId, jobId, currency, source, at)
         return source
+    }
+
+    private fun entries(db: SQLiteDatabase, jobId: String, currency: String): List<Entry> = db.rawQuery(
+        "SELECT c.id,c.amount_minor,c.currency,c.received_ms,c.timezone,c.offset_seconds,c.method,c.note,c.recorded_ms " +
+            "FROM job_credits c WHERE c.job_id=? AND c.currency=? " +
+            "AND NOT EXISTS(SELECT 1 FROM job_credit_voids v WHERE v.credit_id=c.id) " +
+            "ORDER BY c.received_ms DESC,c.recorded_ms DESC,c.id",
+        arrayOf(jobId, currency),
+    ).use { rows -> buildList {
+        while (rows.moveToNext()) add(
+            Entry(
+                rows.getString(0), MoneyMath.parse(rows.getString(1)), rows.getString(2),
+                rows.getLong(3), rows.getString(4), rows.getInt(5),
+                ReportCsv.instant(rows.getLong(3), rows.getString(4)) + " · " + rows.getString(4),
+                rows.getString(6), rows.getString(7), rows.getLong(8),
+            ),
+        )
+    } }
+
+    private fun liveCredits(db: SQLiteDatabase, jobId: String, currency: String): BigInteger {
+        var credits = BigInteger.ZERO
+        db.rawQuery(
+            "SELECT c.amount_minor FROM job_credits c WHERE c.job_id=? AND c.currency=? " +
+                "AND NOT EXISTS(SELECT 1 FROM job_credit_voids v WHERE v.credit_id=c.id)",
+            arrayOf(jobId, currency),
+        ).use { rows -> while (rows.moveToNext()) credits = credits.add(MoneyMath.parse(rows.getString(0))) }
+        return credits
+    }
+
+    private fun appliedTotal(db: SQLiteDatabase, jobId: String, currency: String): BigInteger {
+        var applied = BigInteger.ZERO
+        db.rawQuery(
+            "SELECT a.amount_minor FROM invoice_credit_applications a WHERE a.job_id=? AND a.currency=? " +
+                "AND NOT EXISTS(SELECT 1 FROM invoice_voids v WHERE v.invoice_id=a.invoice_id)",
+            arrayOf(jobId, currency),
+        ).use { rows -> while (rows.moveToNext()) applied = applied.add(MoneyMath.parse(rows.getString(0))) }
+        return applied
+    }
+
+    /**
+     * Invoices consume the job's credits oldest first. The ledger stores applications
+     * per job rather than per entry, so this projection is the stable, conservative
+     * way to know which entries an invoice has already used.
+     */
+    private fun allocate(entries: List<Entry>, applied: BigInteger): Map<String, BigInteger> {
+        if (applied.signum() <= 0) return emptyMap()
+        var remaining = applied
+        val allocations = mutableMapOf<String, BigInteger>()
+        entries.sortedWith(compareBy({ it.received }, { it.recorded }, { it.id })).forEach { entry ->
+            if (remaining.signum() <= 0) return@forEach
+            val used = remaining.min(entry.amountMinor)
+            allocations[entry.id] = used
+            remaining = remaining.subtract(used)
+        }
+        return allocations
+    }
+
+    private fun liveCredit(db: SQLiteDatabase, creditId: String): LiveCredit? = db.rawQuery(
+        "SELECT c.job_id,c.currency,c.timezone FROM job_credits c WHERE c.id=? " +
+            "AND NOT EXISTS(SELECT 1 FROM job_credit_voids v WHERE v.credit_id=c.id)",
+        arrayOf(creditId),
+    ).use { rows ->
+        if (rows.moveToFirst()) LiveCredit(rows.getString(0), rows.getString(1), rows.getString(2)) else null
+    }
+
+    private fun appliedFor(db: SQLiteDatabase, creditId: String, credit: LiveCredit): BigInteger =
+        allocate(entries(db, credit.jobId, credit.currency), appliedTotal(db, credit.jobId, credit.currency))[creditId]
+            ?: BigInteger.ZERO
+
+    private fun writeVoid(db: SQLiteDatabase, creditId: String, replacementId: String?, credit: LiveCredit, at: Long) {
+        // An empty replacement marks a plain delete; keep the payload complete so
+        // backup revision validation always sees every declared column.
+        val replacement = replacementId ?: ""
+        val values = mapOf(
+            "credit_id" to creditId, "job_id" to credit.jobId,
+            "replacement_credit_id" to replacement, "voided_ms" to at, "timezone" to credit.timezone,
+        )
+        db.execSQL(
+            "INSERT INTO job_credit_voids(credit_id,job_id,replacement_credit_id,voided_ms,timezone) VALUES(?,?,?,?,?)",
+            arrayOf<Any?>(creditId, credit.jobId, replacement, at, credit.timezone),
+        )
+        RevisionStore.record(db, "job_credit_void", creditId, credit.jobId, values, at)
     }
 
     private fun insertApplication(db: SQLiteDatabase, invoiceId: String, jobId: String, currency: String, amount: BigInteger, at: Long) {

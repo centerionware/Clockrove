@@ -1,0 +1,8 @@
+creditAppliedLocked: "هذا الرصيد الدائن مطبّق على فاتورة. ألغِ تلك الفاتورة قبل تغييره."
+creditDelete: "حذف الرصيد الدائن"
+creditDeleteHelp: "لن يُحتسب ضمن الأرصدة الدائنة المتاحة. سيبقى السجل في محفوظاتك."
+creditDeleteQuestion: "هل تريد حذف هذا الرصيد الدائن؟"
+creditEdit: "تعديل الرصيد الدائن"
+creditEditTitle: "تعديل رصيد العمل الدائن"
+creditEntryApplied: "مطبّق على فاتورة: {currency} {amount}"
+creditSaveChanges: "حفظ التغييرات"

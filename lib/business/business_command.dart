@@ -205,6 +205,9 @@ class _BusinessCommandState extends State<BusinessCommand>
     'COST_JOB_UNAVAILABLE' => AppMessage.commandJobUnavailable.of(context),
     'COST_TASK_UNAVAILABLE' ||
     'ACTUAL_COST_UNAVAILABLE' => AppMessage.commandChangeFailed.of(context),
+    'CREDIT_APPLIED' => AppMessage.creditAppliedLocked.of(context),
+    'CREDIT_ID_EXISTS' => AppMessage.commandStaleState.of(context),
+    'INVALID_JOB_CREDIT_AMOUNT' => AppMessage.creditAmountPositive.of(context),
     'PAYMENT_EXCEEDS_BALANCE' => AppMessage.paymentAboveBalance.of(context),
     'PAYMENT_CURRENCY_MISMATCH' => AppMessage.quoteInvoiceCurrencyMismatch.of(
       context,

@@ -1,0 +1,8 @@
+creditAppliedLocked: "Khoản tín dụng này đã được áp dụng cho hóa đơn. Hãy hủy hóa đơn đó trước khi thay đổi."
+creditDelete: "Xóa tín dụng"
+creditDeleteHelp: "Khoản này sẽ không còn được tính vào tín dụng khả dụng. Bản ghi vẫn được giữ trong lịch sử."
+creditDeleteQuestion: "Xóa tín dụng này?"
+creditEdit: "Chỉnh sửa tín dụng"
+creditEditTitle: "Chỉnh sửa tín dụng công việc"
+creditEntryApplied: "Đã áp dụng cho hóa đơn: {currency} {amount}"
+creditSaveChanges: "Lưu thay đổi"

@@ -377,6 +377,7 @@ internal fun BackupImportStore.revisionEntityDataKey(table: String, values: Map<
             "task_attachments" -> key("task_attachment")
             "actual_costs" -> key("actual_cost")
             "job_credits" -> key("job_credit")
+            "job_credit_voids" -> key("job_credit_void", "credit_id")
             "invoice_credit_applications" -> key("invoice_credit_application", "invoice_id")
             "location_points" -> key("location")
             "location_deletion_ranges" -> key("location_deletion_range")

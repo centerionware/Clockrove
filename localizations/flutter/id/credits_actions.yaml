@@ -1,0 +1,8 @@
+creditAppliedLocked: "Kredit ini diterapkan ke faktur. Batalkan faktur tersebut sebelum mengubahnya."
+creditDelete: "Hapus kredit"
+creditDeleteHelp: "Kredit ini tidak lagi dihitung dalam kredit tersedia. Catatannya tetap ada di riwayat Anda."
+creditDeleteQuestion: "Hapus kredit ini?"
+creditEdit: "Edit kredit"
+creditEditTitle: "Edit kredit pekerjaan"
+creditEntryApplied: "Diterapkan ke faktur: {currency} {amount}"
+creditSaveChanges: "Simpan perubahan"

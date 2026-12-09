@@ -1,0 +1,8 @@
+creditAppliedLocked: "Este crédito está aplicado a uma fatura. Anule essa fatura antes de alterá-lo."
+creditDelete: "Excluir crédito"
+creditDeleteHelp: "Ele deixará de contar nos créditos disponíveis. O registro permanece no seu histórico."
+creditDeleteQuestion: "Excluir este crédito?"
+creditEdit: "Editar crédito"
+creditEditTitle: "Editar crédito do trabalho"
+creditEntryApplied: "Aplicado a uma fatura: {currency} {amount}"
+creditSaveChanges: "Salvar alterações"

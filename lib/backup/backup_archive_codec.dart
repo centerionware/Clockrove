@@ -11,7 +11,7 @@ abstract final class BackupArchiveCodec {
   /// v2 widens the record and media section lengths to 64 bits. v1 remains
   /// readable so backups made before the widening still restore.
   static const int currentFormatVersion = 2;
-  static const int latestSchemaVersion = 19;
+  static const int latestSchemaVersion = 20;
   static const int maxArchiveBytes = 281474976645120;
   static const int maxRecordBytes = 256 * 1024;
   // Counts use the full 64-bit archive metadata range. There is no configured
@@ -71,6 +71,11 @@ abstract final class BackupArchiveCodec {
     BackupTableSchema('invoice_time_claims', ['id']),
     BackupTableSchema('invoice_voids', ['invoice_id']),
     BackupTableSchema('invoices', ['id'], blobColumns: {'pdf'}),
+    BackupTableSchema(
+      'job_credit_voids',
+      ['credit_id'],
+      minSchemaVersion: 20,
+    ),
     BackupTableSchema('job_credits', ['id'], minSchemaVersion: 19),
     BackupTableSchema('job_deletions', ['id']),
     BackupTableSchema('job_invoice_billing_policy', ['job_id']),

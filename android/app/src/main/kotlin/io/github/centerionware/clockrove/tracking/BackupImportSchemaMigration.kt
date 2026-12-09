@@ -17,20 +17,22 @@ internal const val FIRST_RESTORABLE_BACKUP_SCHEMA = 16
  */
 internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Handle) {
     if (handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION) return
-    if (handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 19) {
+    if (handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20) {
         migrateSchemaSixteen(handle)
     }
-    if (handle.stagedSchemaVersion == 17 && BackupExportStore.CURRENT_SCHEMA_VERSION == 19) {
+    if (handle.stagedSchemaVersion == 17 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20) {
         migrateSchemaSeventeen(handle)
         handle.stagedSchemaVersion = 18
     }
-    // Schema 19 adds job credit tables only; older archives need no row changes.
+    // Schema 19 adds job credit tables and schema 20 adds credit voids; neither
+    // needs row changes in older archives.
     if (handle.stagedSchemaVersion == 18) handle.stagedSchemaVersion = 19
+    if (handle.stagedSchemaVersion == 19) handle.stagedSchemaVersion = 20
     check(handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION)
 }
 
 private fun BackupImportStore.migrateSchemaSixteen(handle: BackupImportStore.Handle) {
-    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 19)
+    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20)
     val staging = handle.database
     var ordinal = handle.expected.recordCount
     var stagedBytes = handle.rawBytes

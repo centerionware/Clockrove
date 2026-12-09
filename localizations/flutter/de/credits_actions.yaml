@@ -1,0 +1,8 @@
+creditAppliedLocked: "Diese Gutschrift ist einer Rechnung zugeordnet. Storniere die Rechnung, bevor du sie änderst."
+creditDelete: "Gutschrift löschen"
+creditDeleteHelp: "Sie zählt nicht mehr zu den verfügbaren Gutschriften. Der Eintrag bleibt in deinem Verlauf."
+creditDeleteQuestion: "Diese Gutschrift löschen?"
+creditEdit: "Gutschrift bearbeiten"
+creditEditTitle: "Auftragsgutschrift bearbeiten"
+creditEntryApplied: "Einer Rechnung zugeordnet: {currency} {amount}"
+creditSaveChanges: "Änderungen speichern"
