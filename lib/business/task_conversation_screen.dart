@@ -77,6 +77,7 @@ class _TaskConversationScreenState
       if (!mounted || images == null || images.isEmpty) return;
       final selectedImages = images;
       var reviewIndex = 0;
+      var reviewZoomed = false;
       final reviewController = PageController();
       final decision = await showDialog<_PhotoReviewResult>(
         context: context,
@@ -115,10 +116,17 @@ class _TaskConversationScreenState
                     Expanded(
                       child: PageView.builder(
                         controller: reviewController,
+                        physics: reviewZoomed
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
                         itemCount: selectedImages.length,
-                        onPageChanged: (index) =>
-                            setDialogState(() => reviewIndex = index),
+                        onPageChanged: (index) => setDialogState(() {
+                          reviewIndex = index;
+                          reviewZoomed = false;
+                        }),
                         itemBuilder: (context, index) => ZoomableImage(
+                          onZoomChanged: (zoomed) =>
+                              setDialogState(() => reviewZoomed = zoomed),
                           child: Image.memory(
                             selectedImages[index],
                             fit: BoxFit.contain,
@@ -626,6 +634,7 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
   late final PageController _controller;
   final Map<String, Future<Uint8List?>> _images = {};
   late int _index;
+  bool _zoomed = false;
 
   @override
   void initState() {
@@ -667,8 +676,12 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
       ),
       body: PageView.builder(
         controller: _controller,
+        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
         itemCount: count,
-        onPageChanged: (index) => setState(() => _index = index),
+        onPageChanged: (index) => setState(() {
+          _index = index;
+          _zoomed = false;
+        }),
         itemBuilder: (context, index) {
           final attachment = widget.attachments[index];
           return FutureBuilder<Uint8List?>(
@@ -689,6 +702,7 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
                 );
               }
               return ZoomableImage(
+                onZoomChanged: (zoomed) => setState(() => _zoomed = zoomed),
                 child: Semantics(
                   image: true,
                   label: AppMessage.taskPhotoSemantics.format(context, {
