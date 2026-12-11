@@ -119,9 +119,7 @@ class _WorkspaceSectionScopeState extends ConsumerState<WorkspaceSectionScope> {
       // not outlive a widget test.
       final sections = _sections;
       final token = _token;
-      Future.microtask(() {
-        if (sections.ref.mounted) sections.remove(token);
-      });
+      Future.microtask(() => sections.remove(token));
     }
     super.dispose();
   }
