@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Uras minimalas, lura temp exact"
+billingModeRoundTotalUp: "Arrundar il temp total a l’ura la pli datiers"
+minimumHoursSummary: "{hours} uras"

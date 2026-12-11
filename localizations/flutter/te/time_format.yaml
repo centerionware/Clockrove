@@ -1,0 +1,3 @@
+durationHoursMinutes: "{hours}గం {minutes}ని"
+durationHoursMinutesSeconds: "{hours}గం {minutes}ని {seconds}సె"
+timeUtcOffset: " (UTC{offset})"
