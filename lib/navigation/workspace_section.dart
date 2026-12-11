@@ -110,10 +110,9 @@ class _WorkspaceSectionScopeState extends ConsumerState<WorkspaceSectionScope> {
   @override
   void dispose() {
     if (_registered) {
-      final token = _token;
-      // Deferred so removing an old level cannot rebuild routes while the
-      // navigator is still completing the pop.
-      Future<void>(() => _sections.remove(token));
+      // The notifier is captured before unmount, so removing the level here
+      // does not touch `ref` and cannot leave a pending test timer.
+      _sections.remove(_token);
     }
     super.dispose();
   }

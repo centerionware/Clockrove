@@ -21,14 +21,38 @@ ButtonStyle navigationMenuButtonStyle(ColorScheme colors) =>
 
 /// Opens the workspace tabs, plus the current job's or quote's destinations,
 /// from the top-right corner of a workspace screen.
-class WorkspaceMenuButton extends ConsumerWidget {
+class WorkspaceMenuButton extends StatelessWidget {
   const WorkspaceMenuButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final scope = WorkspaceNavigationScope.maybeOf(context);
     if (scope == null) return const SizedBox.shrink();
-    final section = ref.watch(currentWorkspaceSectionProvider);
+    // Standalone Help and integration screens render without an app-level
+    // ProviderScope. They still get the tab menu; only contextual destinations
+    // need provider state.
+    final hasProviders =
+        context.findAncestorWidgetOfExactType<ProviderScope>() != null ||
+        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+            null;
+    if (!hasProviders) return _MenuButton(scope: scope, section: null);
+    return Consumer(
+      builder: (context, ref, _) => _MenuButton(
+        scope: scope,
+        section: ref.watch(currentWorkspaceSectionProvider),
+      ),
+    );
+  }
+}
+
+class _MenuButton extends StatelessWidget {
+  const _MenuButton({required this.scope, required this.section});
+
+  final WorkspaceNavigationScope scope;
+  final WorkspaceSection? section;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 4),
@@ -52,13 +76,13 @@ class WorkspaceMenuButton extends ConsumerWidget {
             PopupMenuItem<Object>(
               enabled: false,
               child: Text(
-                section.title,
+                section!.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
-            for (final destination in section.destinations)
+            for (final destination in section!.destinations)
               PopupMenuItem<Object>(
                 value: destination,
                 child: Row(
