@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../widgets/zoomable_image.dart';
 
 enum _PhotoReviewResult { attached, retake, cancelled }
 
@@ -117,9 +118,11 @@ class _TaskConversationScreenState
                         itemCount: selectedImages.length,
                         onPageChanged: (index) =>
                             setDialogState(() => reviewIndex = index),
-                        itemBuilder: (context, index) => Image.memory(
-                          selectedImages[index],
-                          fit: BoxFit.contain,
+                        itemBuilder: (context, index) => ZoomableImage(
+                          child: Image.memory(
+                            selectedImages[index],
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                     ),
@@ -685,7 +688,7 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
                   child: CircularProgressIndicator(color: Colors.white),
                 );
               }
-              return Center(
+              return ZoomableImage(
                 child: Semantics(
                   image: true,
                   label: AppMessage.taskPhotoSemantics.format(context, {
