@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"每次最多選擇 10 張照片"</string>
     <string name="document_host_photo_batch_size_limit">"請選擇較少的照片（每次最多 30 MB）"</string>
     <string name="pdf_credit_applied">"已抵扣"</string>
+    <string name="pdf_credit_receipt_title">"抵扣收據"</string>
+    <string name="pdf_credit_receipt_title_sentence">"抵扣收據"</string>
+    <string name="pdf_amount_received">"已收金額"</string>
+    <string name="pdf_received_from">"收款方"</string>
+    <string name="pdf_credit_received_on">"接收於 %1$s"</string>
+    <string name="pdf_credit_method">"付款方式：%1$s"</string>
+    <string name="pdf_credit_method_note">"付款方式：%1$s\n備註：%2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"抵扣收據 %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"%1$s，您好：\n\n隨附 %3$s 的抵扣收據 %2$s。\n已收金額：%4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"您好：\n\n隨附 %2$s 的抵扣收據 %1$s。\n已收金額：%3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"抵扣收據 PDF"</string>
+    <string name="share_credit_receipt">"分享抵扣收據"</string>
+    <string name="credit_method_cash">"現金"</string>
+    <string name="credit_method_check">"支票"</string>
+    <string name="credit_method_electronic">"電子付款"</string>
 </resources>

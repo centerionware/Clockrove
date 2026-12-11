@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"Elige hasta 10 fotos a la vez"</string>
     <string name="document_host_photo_batch_size_limit">"Selecciona un grupo más pequeño de fotos (máximo 30 MB por selección)"</string>
     <string name="pdf_credit_applied">"Crédito aplicado"</string>
+    <string name="pdf_credit_receipt_title">"RECIBO DE CRÉDITO"</string>
+    <string name="pdf_credit_receipt_title_sentence">"Recibo de crédito"</string>
+    <string name="pdf_amount_received">"IMPORTE RECIBIDO"</string>
+    <string name="pdf_received_from">"RECIBIDO DE"</string>
+    <string name="pdf_credit_received_on">"Recibido el %1$s"</string>
+    <string name="pdf_credit_method">"Forma de pago: %1$s"</string>
+    <string name="pdf_credit_method_note">"Forma de pago: %1$s\nNota: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"Recibo de crédito %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"Hola %1$s:\n\nAdjuntamos el recibo de crédito %2$s de %3$s.\nImporte recibido: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"Hola:\n\nAdjuntamos el recibo de crédito %1$s de %2$s.\nImporte recibido: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"Recibo de crédito PDF"</string>
+    <string name="share_credit_receipt">"Compartir recibo de crédito"</string>
+    <string name="credit_method_cash">"Efectivo"</string>
+    <string name="credit_method_check">"Cheque"</string>
+    <string name="credit_method_electronic">"Pago electrónico"</string>
 </resources>

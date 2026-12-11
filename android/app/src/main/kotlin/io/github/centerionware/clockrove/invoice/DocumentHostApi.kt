@@ -70,6 +70,55 @@ internal class DocumentHostApi(
                             "notice" to InvoiceDocuments.historicalNotice(activity, repository, record, languageTag),
                         ))
                     }
+                    "creditReceiptPreview" -> {
+                        val record = InvoiceDocuments.ensureCredit(activity, repository,
+                            requireNotNull(call.argument<String>("jobId")), requireNotNull(call.argument<String>("creditId")),
+                            call.argument<String>("languageTag"))
+                        result.success(InvoiceDocuments.preview(activity, record, requireNotNull(call.argument<Int>("page"))) + mapOf("notice" to null))
+                    }
+                    "saveCreditReceipt" -> {
+                        val record = InvoiceDocuments.ensureCredit(activity, repository,
+                            requireNotNull(call.argument<String>("jobId")), requireNotNull(call.argument<String>("creditId")),
+                            call.argument<String>("languageTag"))
+                        val languageTag = call.argument<String>("languageTag")
+                        main.post {
+                            if (!attached || activity.isFinishing) result.error("ACTIVITY_UNAVAILABLE", "Reopen the app to save this receipt", null)
+                            else if (externalActionPending()) result.error("DOCUMENT_PICKER_OPEN", "Finish the open document or photo action first", null)
+                            else {
+                                save = Save(requireNotNull(record.pdf), result)
+                                try { activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE); type = "application/pdf"; putExtra(Intent.EXTRA_TITLE, InvoiceDocuments.filename(activity, record, languageTag))
+                                }, 0xcc42) }
+                                catch (_: ActivityNotFoundException) { save = null; result.error("NO_DOCUMENT_PICKER", "No document picker is installed", null) }
+                            }
+                        }
+                    }
+                    "emailCreditReceipt", "shareCreditReceipt" -> {
+                        val record = InvoiceDocuments.ensureCredit(activity, repository,
+                            requireNotNull(call.argument<String>("jobId")), requireNotNull(call.argument<String>("creditId")),
+                            call.argument<String>("languageTag"))
+                        val languageTag = call.argument<String>("languageTag")
+                        val snapshot = io.github.centerionware.clockrove.tracking.InvoiceStore.Snapshot.decode(record.payload)
+                        if (call.method == "emailCreditReceipt" && !io.github.centerionware.clockrove.tracking.BusinessStore.validEmail(snapshot.email)) {
+                            result.error("CUSTOMER_EMAIL_REQUIRED", "Add an email address for this customer before emailing a credit receipt.", null)
+                            return@setMethodCallHandler
+                        }
+                        val intent = if (call.method == "emailCreditReceipt") {
+                            InvoiceDocuments.email(activity, record, repository.businessSnapshot().settings, null, languageTag)
+                        } else {
+                            Intent.createChooser(
+                                InvoiceDocuments.share(activity, record, null, languageTag),
+                                localizedContext(activity, languageTag).getString(R.string.share_credit_receipt),
+                            )
+                        }
+                        main.post {
+                            if (!attached || activity.isFinishing) result.error("ACTIVITY_UNAVAILABLE", "Reopen the app to share your receipt", null)
+                            else try { activity.startActivity(intent); result.success(null) }
+                            catch (_: ActivityNotFoundException) { result.error("NO_COMPATIBLE_APP", "No compatible app is installed. Save or share the PDF instead.", null) }
+                            catch (_: SecurityException) { result.error("SHARE_UNAVAILABLE", "The receipt could not be shared", null) }
+                            catch (_: RuntimeException) { result.error("SHARE_UNAVAILABLE", "The email or share app could not accept this document. Save the PDF instead.", null) }
+                        }
+                    }
                     "saveReport" -> {
                         val selection = io.github.centerionware.clockrove.tracking.ReportStore.Selection(requireNotNull(call.argument<String>("firstDate")), requireNotNull(call.argument<String>("lastDate")), requireNotNull(call.argument<String>("timezone")), requireNotNull(call.argument<List<*>>("jobIds")).map { requireNotNull(it as? String) })
                         val snapshot = repository.report(selection)

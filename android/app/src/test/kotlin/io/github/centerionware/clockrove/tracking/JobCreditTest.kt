@@ -64,6 +64,23 @@ class JobCreditTest {
         assertEquals(n(6250), repository.jobCredits(job).context.availableMinor)
     }
 
+    @Test fun receiptUsesTheLiveCreditAndStopsAfterRemoval() {
+        assertNull(credit("1250", "receipt", "CHECK", "Check #42").conflict)
+        val receipt = repository.creditReceipt(job, "receipt")
+        assertEquals("receipt", receipt.entry.id)
+        assertEquals(n(1250), receipt.entry.amountMinor)
+        assertEquals("CHECK", receipt.entry.method)
+        assertEquals("USD", receipt.currency)
+        assertEquals(2, receipt.digits)
+        assertNull(receipt.customer)
+
+        assertNull(repository.removeJobCredit("remove-receipt", version, "receipt").conflict)
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            repository.creditReceipt(job, "receipt")
+        }
+        assertEquals("CREDIT_UNAVAILABLE", failure.message)
+    }
+
     @Test fun futureCreditsAndUnknownJobsAreRejected() {
         assertEquals("INVALID_JOB_CREDIT", repository.recordJobCredit("future", version,
             JobCreditStore.Draft("future", job, "5000", at + 1, "UTC", "CASH", "")).conflict)

@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"एक बार में अधिकतम 10 फ़ोटो चुनें"</string>
     <string name="document_host_photo_batch_size_limit">"फ़ोटो का छोटा समूह चुनें (हर चयन में अधिकतम 30 MB)"</string>
     <string name="pdf_credit_applied">"लागू क्रेडिट"</string>
+    <string name="pdf_credit_receipt_title">"क्रेडिट रसीद"</string>
+    <string name="pdf_credit_receipt_title_sentence">"क्रेडिट रसीद"</string>
+    <string name="pdf_amount_received">"प्राप्त राशि"</string>
+    <string name="pdf_received_from">"प्राप्तकर्ता"</string>
+    <string name="pdf_credit_received_on">"%1$s को प्राप्त"</string>
+    <string name="pdf_credit_method">"भुगतान का प्रकार: %1$s"</string>
+    <string name="pdf_credit_method_note">"भुगतान का प्रकार: %1$s\nटिप्पणी: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"क्रेडिट रसीद %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"नमस्ते %1$s,\n\n%3$s के लिए क्रेडिट रसीद %2$s संलग्न है।\nप्राप्त राशि: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"नमस्ते,\n\n%2$s के लिए क्रेडिट रसीद %1$s संलग्न है।\nप्राप्त राशि: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"क्रेडिट रसीद PDF"</string>
+    <string name="share_credit_receipt">"क्रेडिट रसीद साझा करें"</string>
+    <string name="credit_method_cash">"नकद"</string>
+    <string name="credit_method_check">"चेक"</string>
+    <string name="credit_method_electronic">"इलेक्ट्रॉनिक भुगतान"</string>
 </resources>

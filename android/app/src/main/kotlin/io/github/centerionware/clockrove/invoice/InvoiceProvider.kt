@@ -19,15 +19,18 @@ class InvoiceProvider() : ContentProvider() {
     override fun onCreate() = true
     private fun record(uri: Uri): InvoiceStore.Record {
         val parts = uri.pathSegments
-        val quote = parts.size == 3 && parts[0] == "quotes" && parts[1].matches(Regex("[A-Za-z0-9_-]{1,100}")) && parts[2].matches(Regex("[1-9][0-9]{0,9}")) && (parts[2].toIntOrNull() ?: 0) > 0
+        val idPattern = Regex("[A-Za-z0-9_-]{1,100}")
+        val credit = parts.size == 3 && parts[0] == "credits" && parts[1].matches(idPattern) && parts[2].matches(idPattern)
+        val quote = parts.size == 3 && parts[0] == "quotes" && parts[1].matches(idPattern) && parts[2].matches(Regex("[1-9][0-9]{0,9}")) && (parts[2].toIntOrNull() ?: 0) > 0
         val invoice = parts.size == 2 && parts[0] in setOf("invoices", "copies") && parts[1].matches(Regex("[A-Za-z0-9_-]{1,140}"))
-        if (uri.scheme != "content" || uri.authority != "${requireNotNull(context).packageName}.invoices" || (!quote && !invoice)) throw FileNotFoundException("Invoice unavailable")
+        if (uri.scheme != "content" || uri.authority != "${requireNotNull(context).packageName}.invoices" || (!credit && !quote && !invoice)) throw FileNotFoundException("Invoice unavailable")
         // The language travels in the URI so an attachment renders in the language it was shared from.
         val languageTag = uri.getQueryParameter("lang")?.takeIf { LANGUAGE_TAG.matches(it) }
         return try { val app = requireNotNull(context); val repository = injectedRepository ?: TimerRepository.get(app)
             // A shared or emailed attachment follows the language in the URI, not
             // whichever language happened to cache the PDF first.
-            if (quote) InvoiceDocuments.ensureQuote(app, repository, parts[1], parts[2].toInt(), languageTag)
+            if (credit) InvoiceDocuments.ensureCredit(app, repository, parts[1], parts[2], languageTag)
+            else if (quote) InvoiceDocuments.ensureQuote(app, repository, parts[1], parts[2].toInt(), languageTag)
             else if (parts[0] == "copies") InvoiceDocuments.ensureCopy(app, repository, parts[1], languageTag)
             else InvoiceDocuments.ensure(app, repository, parts[1], languageTag = languageTag) }
             catch (_: Exception) { throw FileNotFoundException("Invoice unavailable") }

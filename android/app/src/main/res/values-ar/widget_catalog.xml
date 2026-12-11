@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"اختر ما يصل إلى 10 صور في المرة الواحدة"</string>
     <string name="document_host_photo_batch_size_limit">"اختر مجموعة أصغر من الصور (بحد أقصى 30 ميغابايت لكل عملية اختيار)"</string>
     <string name="pdf_credit_applied">"الرصيد الدائن المطبق"</string>
+    <string name="pdf_credit_receipt_title">"إيصال رصيد دائن"</string>
+    <string name="pdf_credit_receipt_title_sentence">"إيصال رصيد دائن"</string>
+    <string name="pdf_amount_received">"المبلغ المستلم"</string>
+    <string name="pdf_received_from">"مستلم من"</string>
+    <string name="pdf_credit_received_on">"تم الاستلام في %1$s"</string>
+    <string name="pdf_credit_method">"طريقة الدفع: %1$s"</string>
+    <string name="pdf_credit_method_note">"طريقة الدفع: %1$s\nملاحظة: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"إيصال رصيد دائن %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"مرحبًا %1$s،\n\nتجد مرفقًا إيصال الرصيد الدائن %2$s الخاص بـ %3$s.\nالمبلغ المستلم: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"مرحبًا،\n\nتجد مرفقًا إيصال الرصيد الدائن %1$s الخاص بـ %2$s.\nالمبلغ المستلم: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"إيصال رصيد دائن PDF"</string>
+    <string name="share_credit_receipt">"مشاركة إيصال الرصيد الدائن"</string>
+    <string name="credit_method_cash">"نقدًا"</string>
+    <string name="credit_method_check">"شيك"</string>
+    <string name="credit_method_electronic">"دفع إلكتروني"</string>
 </resources>

@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"Wähle höchstens 10 Fotos auf einmal aus"</string>
     <string name="document_host_photo_batch_size_limit">"Wähle eine kleinere Gruppe von Fotos aus (maximal 30 MB pro Auswahl)"</string>
     <string name="pdf_credit_applied">"Angewendetes Guthaben"</string>
+    <string name="pdf_credit_receipt_title">"GUTHABENBELEG"</string>
+    <string name="pdf_credit_receipt_title_sentence">"Guthabenbeleg"</string>
+    <string name="pdf_amount_received">"ERHALTENER BETRAG"</string>
+    <string name="pdf_received_from">"ERHALTEN VON"</string>
+    <string name="pdf_credit_received_on">"Erhalten am %1$s"</string>
+    <string name="pdf_credit_method">"Zahlungsart: %1$s"</string>
+    <string name="pdf_credit_method_note">"Zahlungsart: %1$s\nHinweis: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"Guthabenbeleg %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"Hallo %1$s,\n\nanbei findest du den Guthabenbeleg %2$s für %3$s.\nErhaltener Betrag: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"Hallo,\n\nanbei findest du den Guthabenbeleg %1$s für %2$s.\nErhaltener Betrag: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"Guthabenbeleg (PDF)"</string>
+    <string name="share_credit_receipt">"Guthabenbeleg teilen"</string>
+    <string name="credit_method_cash">"Bar"</string>
+    <string name="credit_method_check">"Scheck"</string>
+    <string name="credit_method_electronic">"Elektronische Zahlung"</string>
 </resources>

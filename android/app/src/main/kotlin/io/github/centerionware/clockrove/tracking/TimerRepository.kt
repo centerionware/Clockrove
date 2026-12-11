@@ -677,6 +677,21 @@ class TimerRepository internal constructor(context: Context,
             range.endUtcMillis, range.timezoneId)) { GpsDeletionStore.delete(it, range, wallClock()) }
 
     @Synchronized
+    internal data class CreditReceipt(val entry: JobCreditStore.Entry, val jobName: String,
+        val currency: String, val digits: Int, val customer: BusinessStore.Customer?,
+        val company: BusinessStore.Settings, val logo: ByteArray?)
+    /** Live credit plus the customer/company context a receipt needs; never allocates a number. */
+    @Synchronized
+    internal fun creditReceipt(jobId: String, creditId: String): CreditReceipt {
+        val db = helper.readableDatabase
+        val job = BusinessStore.job(db, jobId)
+        return CreditReceipt(
+            JobCreditStore.entry(db, jobId, creditId), job.settings.name, job.settings.currency,
+            java.util.Currency.getInstance(job.settings.currency).defaultFractionDigits,
+            job.customer, BusinessStore.settings(db), logo().bytes,
+        )
+    }
+    @Synchronized
     internal fun quote(id: String): QuoteStore.QuoteContext {
         val db = helper.readableDatabase
         return QuoteStore.context(db, id, readSnapshot(db).version, wallClock())

@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"한 번에 사진을 최대 10장까지 선택하세요"</string>
     <string name="document_host_photo_batch_size_limit">"더 적은 사진을 선택하세요 (한 번에 최대 30MB)"</string>
     <string name="pdf_credit_applied">"적용된 크레딧"</string>
+    <string name="pdf_credit_receipt_title">"크레딧 영수증"</string>
+    <string name="pdf_credit_receipt_title_sentence">"크레딧 영수증"</string>
+    <string name="pdf_amount_received">"받은 금액"</string>
+    <string name="pdf_received_from">"받는 사람"</string>
+    <string name="pdf_credit_received_on">"%1$s에 받음"</string>
+    <string name="pdf_credit_method">"결제 방법: %1$s"</string>
+    <string name="pdf_credit_method_note">"결제 방법: %1$s\n메모: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"크레딧 영수증 %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"%1$s님,\n\n%3$s에 대한 크레딧 영수증 %2$s을 첨부합니다.\n받은 금액: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"안녕하세요,\n\n%2$s에 대한 크레딧 영수증 %1$s을 첨부합니다.\n받은 금액: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"크레딧 영수증 PDF"</string>
+    <string name="share_credit_receipt">"크레딧 영수증 공유"</string>
+    <string name="credit_method_cash">"현금"</string>
+    <string name="credit_method_check">"수표"</string>
+    <string name="credit_method_electronic">"전자 결제"</string>
 </resources>

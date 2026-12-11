@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"Pilih hingga 10 foto sekaligus"</string>
     <string name="document_host_photo_batch_size_limit">"Pilih kelompok foto yang lebih kecil (maksimal 30 MB per pilihan)"</string>
     <string name="pdf_credit_applied">"Kredit diterapkan"</string>
+    <string name="pdf_credit_receipt_title">"KUITANSI KREDIT"</string>
+    <string name="pdf_credit_receipt_title_sentence">"Kuitansi kredit"</string>
+    <string name="pdf_amount_received">"JUMLAH DITERIMA"</string>
+    <string name="pdf_received_from">"DITERIMA DARI"</string>
+    <string name="pdf_credit_received_on">"Diterima %1$s"</string>
+    <string name="pdf_credit_method">"Metode pembayaran: %1$s"</string>
+    <string name="pdf_credit_method_note">"Metode pembayaran: %1$s\nCatatan: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"Kuitansi kredit %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"Halo %1$s,\n\nTerlampir kuitansi kredit %2$s untuk %3$s.\nJumlah diterima: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"Halo,\n\nTerlampir kuitansi kredit %1$s untuk %2$s.\nJumlah diterima: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"Kuitansi kredit PDF"</string>
+    <string name="share_credit_receipt">"Bagikan kuitansi kredit"</string>
+    <string name="credit_method_cash">"Tunai"</string>
+    <string name="credit_method_check">"Cek"</string>
+    <string name="credit_method_electronic">"Pembayaran elektronik"</string>
 </resources>

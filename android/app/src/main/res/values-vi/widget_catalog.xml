@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"Chọn tối đa 10 ảnh mỗi lần"</string>
     <string name="document_host_photo_batch_size_limit">"Chọn ít ảnh hơn (tối đa 30 MB mỗi lần chọn)"</string>
     <string name="pdf_credit_applied">"Tín dụng đã áp dụng"</string>
+    <string name="pdf_credit_receipt_title">"BIÊN LAI TÍN DỤNG"</string>
+    <string name="pdf_credit_receipt_title_sentence">"Biên lai tín dụng"</string>
+    <string name="pdf_amount_received">"SỐ TIỀN ĐÃ NHẬN"</string>
+    <string name="pdf_received_from">"NHẬN TỪ"</string>
+    <string name="pdf_credit_received_on">"Nhận ngày %1$s"</string>
+    <string name="pdf_credit_method">"Phương thức thanh toán: %1$s"</string>
+    <string name="pdf_credit_method_note">"Phương thức thanh toán: %1$s\nGhi chú: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"Biên lai tín dụng %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"Xin chào %1$s,\n\nĐính kèm biên lai tín dụng %2$s cho %3$s.\nSố tiền đã nhận: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"Xin chào,\n\nĐính kèm biên lai tín dụng %1$s cho %2$s.\nSố tiền đã nhận: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"Biên lai tín dụng PDF"</string>
+    <string name="share_credit_receipt">"Chia sẻ biên lai tín dụng"</string>
+    <string name="credit_method_cash">"Tiền mặt"</string>
+    <string name="credit_method_check">"Séc"</string>
+    <string name="credit_method_electronic">"Thanh toán điện tử"</string>
 </resources>

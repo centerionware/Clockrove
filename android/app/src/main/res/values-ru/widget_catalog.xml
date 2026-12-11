@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"Выберите не более 10 фотографий за раз"</string>
     <string name="document_host_photo_batch_size_limit">"Выберите меньше фотографий (не более 30 МБ за один выбор)"</string>
     <string name="pdf_credit_applied">"Применённый кредит"</string>
+    <string name="pdf_credit_receipt_title">"КВИТАНЦИЯ О ЗАЧЁТЕ"</string>
+    <string name="pdf_credit_receipt_title_sentence">"Квитанция о зачёте"</string>
+    <string name="pdf_amount_received">"ПОЛУЧЕННАЯ СУММА"</string>
+    <string name="pdf_received_from">"ПОЛУЧЕНО ОТ"</string>
+    <string name="pdf_credit_received_on">"Получено %1$s"</string>
+    <string name="pdf_credit_method">"Способ оплаты: %1$s"</string>
+    <string name="pdf_credit_method_note">"Способ оплаты: %1$s\nПримечание: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"Квитанция о зачёте %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"Здравствуйте, %1$s!\n\nВо вложении квитанция о зачёте %2$s для %3$s.\nПолученная сумма: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"Здравствуйте!\n\nВо вложении квитанция о зачёте %1$s для %2$s.\nПолученная сумма: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"Квитанция о зачёте PDF"</string>
+    <string name="share_credit_receipt">"Поделиться квитанцией о зачёте"</string>
+    <string name="credit_method_cash">"Наличные"</string>
+    <string name="credit_method_check">"Чек"</string>
+    <string name="credit_method_electronic">"Электронный платёж"</string>
 </resources>
