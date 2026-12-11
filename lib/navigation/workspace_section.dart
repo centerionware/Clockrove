@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -83,18 +81,19 @@ class WorkspaceSectionScope extends ConsumerStatefulWidget {
       _WorkspaceSectionScopeState();
 }
 
-class _WorkspaceSectionScopeState
-    extends ConsumerState<WorkspaceSectionScope> {
+class _WorkspaceSectionScopeState extends ConsumerState<WorkspaceSectionScope> {
   final Object _token = Object();
+  late final WorkspaceSections _sections;
   bool _registered = false;
 
   @override
   void initState() {
     super.initState();
+    _sections = ref.read(workspaceSectionsProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _registered = true;
-      ref.read(workspaceSectionsProvider.notifier).push(_token, widget.section);
+      _sections.push(_token, widget.section);
     });
   }
 
@@ -102,9 +101,9 @@ class _WorkspaceSectionScopeState
   void didUpdateWidget(covariant WorkspaceSectionScope oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.section != widget.section && _registered) {
-      ref
-          .read(workspaceSectionsProvider.notifier)
-          .replace(_token, widget.section);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _sections.replace(_token, widget.section);
+      });
     }
   }
 
@@ -112,10 +111,9 @@ class _WorkspaceSectionScopeState
   void dispose() {
     if (_registered) {
       final token = _token;
-      final notifier = ref.read(workspaceSectionsProvider.notifier);
       // Deferred so removing an old level cannot rebuild routes while the
       // navigator is still completing the pop.
-      scheduleMicrotask(() => notifier.remove(token));
+      Future<void>(() => _sections.remove(token));
     }
     super.dispose();
   }

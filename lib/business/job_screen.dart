@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../navigation/destination_row.dart';
 import '../navigation/workspace_menu_button.dart';
 import '../navigation/workspace_section.dart';
-import 'board/board_view.dart';
 import 'business_api.dart';
 import 'job_navigation.dart';
 

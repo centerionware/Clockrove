@@ -676,7 +676,6 @@ class TimerRepository internal constructor(context: Context,
         boardChange(id, version, "GPS_RANGE_DELETE", listOf(range.jobId, range.startUtcMillis,
             range.endUtcMillis, range.timezoneId)) { GpsDeletionStore.delete(it, range, wallClock()) }
 
-    @Synchronized
     internal data class CreditReceipt(val entry: JobCreditStore.Entry, val jobName: String,
         val currency: String, val digits: Int, val customer: BusinessStore.Customer?,
         val company: BusinessStore.Settings, val logo: ByteArray?)

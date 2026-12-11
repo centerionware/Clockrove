@@ -31,16 +31,16 @@ class JobSettingsScreen extends ConsumerWidget {
       section: jobWorkspaceSection(context, jobId: jobId, name: name),
       child: Scaffold(
         appBar: AppBar(
-        title: Text(AppMessage.jobSettings.of(context)),
-        actions: [
-          IconButton(
-            tooltip: AppMessage.archiveRefresh.of(context),
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(jobPreferencesProvider(jobId)),
-          ),
-          const WorkspaceMenuButton(),
-        ],
-      ),
+          title: Text(AppMessage.jobSettings.of(context)),
+          actions: [
+            IconButton(
+              tooltip: AppMessage.archiveRefresh.of(context),
+              icon: const Icon(Icons.refresh),
+              onPressed: () => ref.invalidate(jobPreferencesProvider(jobId)),
+            ),
+            const WorkspaceMenuButton(),
+          ],
+        ),
         body: job.when(
           skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),

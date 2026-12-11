@@ -67,9 +67,5 @@ WorkspaceSection jobWorkspaceSection(
   required String name,
 }) => WorkspaceSection(
   title: AppMessage.workspaceJobSection.format(context, {'name': name}),
-  destinations: jobWorkspaceDestinations(
-    context,
-    jobId: jobId,
-    jobName: name,
-  ),
+  destinations: jobWorkspaceDestinations(context, jobId: jobId, jobName: name),
 );

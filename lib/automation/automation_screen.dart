@@ -375,287 +375,300 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
       ),
       child: Scaffold(
         appBar: AppBar(
-        title: Text(AppMessage.automationTitle.of(context)),
-        actions: [
-          IconButton(
-            onPressed: _busy ? null : _refresh,
-            tooltip: AppMessage.automationRefresh.of(context),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          const WorkspaceMenuButton(),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: state.when(
-            skipLoadingOnReload: true,
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(AppMessage.automationLoadFailed.of(context)),
-                  TextButton(
-                    onPressed: _refresh,
-                    child: Text(AppMessage.automationTryAgain.of(context)),
-                  ),
-                ],
-              ),
+          title: Text(AppMessage.automationTitle.of(context)),
+          actions: [
+            IconButton(
+              onPressed: _busy ? null : _refresh,
+              tooltip: AppMessage.automationRefresh.of(context),
+              icon: const Icon(Icons.refresh_rounded),
             ),
-            data: (value) => ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                Text(
-                  widget.jobName,
-                  style: Theme.of(context).textTheme.headlineSmall,
+            const WorkspaceMenuButton(),
+          ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: state.when(
+              skipLoadingOnReload: true,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(AppMessage.automationLoadFailed.of(context)),
+                    TextButton(
+                      onPressed: _refresh,
+                      child: Text(AppMessage.automationTryAgain.of(context)),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                if (_busy) const LinearProgressIndicator(),
-                if (_notice != null)
+              ),
+              data: (value) => ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                children: [
+                  Text(
+                    widget.jobName,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 20),
+                  if (_busy) const LinearProgressIndicator(),
+                  if (_notice != null)
+                    _group([
+                      Text(_notice!),
+                      if (_pending != null)
+                        TextButton(
+                          onPressed: _busy ? null : () => _write(_pending!),
+                          child: Text(
+                            AppMessage.automationRetryChange.of(context),
+                          ),
+                        ),
+                    ]),
                   _group([
-                    Text(_notice!),
-                    if (_pending != null)
+                    Icon(
+                      Icons.radar_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 28,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _health(context, value),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(AppMessage.automationManualSafety.of(context)),
+                    if (value.settings.enabled &&
+                        value.precise &&
+                        value.background &&
+                        value.sites.any((site) => site.enabled) &&
+                        value.health != 'REGISTERING')
                       TextButton(
-                        onPressed: _busy ? null : () => _write(_pending!),
+                        onPressed: _locked ? null : _retryMonitoring,
                         child: Text(
-                          AppMessage.automationRetryChange.of(context),
+                          value.health == 'READY'
+                              ? AppMessage.automationRefreshMonitoring.of(
+                                  context,
+                                )
+                              : AppMessage.automationRetryMonitoring.of(
+                                  context,
+                                ),
                         ),
                       ),
                   ]),
-                _group([
-                  Icon(
-                    Icons.radar_rounded,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 28,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _health(context, value),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(AppMessage.automationManualSafety.of(context)),
-                  if (value.settings.enabled &&
-                      value.precise &&
-                      value.background &&
-                      value.sites.any((site) => site.enabled) &&
-                      value.health != 'REGISTERING')
-                    TextButton(
-                      onPressed: _locked ? null : _retryMonitoring,
-                      child: Text(
-                        value.health == 'READY'
-                            ? AppMessage.automationRefreshMonitoring.of(context)
-                            : AppMessage.automationRetryMonitoring.of(context),
-                      ),
-                    ),
-                ]),
-                const SizedBox(height: 16),
-                if (value.departed != null) ...[
-                  _group([
-                    Text(
-                      AppMessage.automationDeparturePending.of(context),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      AppMessage.automationLeftSite.format(context, {
-                        'time': _time(value.departed!),
-                      }),
-                    ),
-                    Text(
-                      AppMessage.automationGraceEnds.format(context, {
-                        'time': _time(value.deadline!),
-                      }),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      value.reviews.any((review) => review.end == null)
-                          ? AppMessage.automationDeparturePausedReview.of(
-                              context,
-                            )
-                          : AppMessage.automationProvisionalDeparture.of(
-                              context,
-                            ),
-                    ),
-                  ]),
                   const SizedBox(height: 16),
-                ],
-                if (value.reviews.isNotEmpty) ...[
-                  _group([
-                    Text(
-                      AppMessage.automationReviewTitle.of(context),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(AppMessage.automationReviewIntro.of(context)),
-                    for (final review in value.reviews)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Text(
-                          AppMessage.automationReviewInterval.format(context, {
-                            'start': _time(review.start),
-                            'end': review.end == null
-                                ? AppMessage.automationStillRunning.of(context)
-                                : _time(review.end!),
-                          }),
-                        ),
+                  if (value.departed != null) ...[
+                    _group([
+                      Text(
+                        AppMessage.automationDeparturePending.of(context),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _locked ? null : () => _accept(value),
-                      child: Text(AppMessage.keepRecordedTimes.of(context)),
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
-                ],
-                if (!value.precise || !value.background) ...[
-                  _group([
-                    Text(
-                      AppMessage.automationBackgroundTitle.of(context),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(_backgroundHelp(context, value)),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: _locked ? null : () => _permission(value),
-                      child: Text(
-                        !value.precise
-                            ? AppMessage.automationGrantPrecise.of(context)
-                            : AppMessage.automationAllowBackground.of(context),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _locked ? null : _openSettings,
-                      child: Text(AppMessage.settings.of(context)),
-                    ),
-                  ]),
-                  const SizedBox(height: 16),
-                ],
-                _group([
-                  Text(
-                    AppMessage.automationPlaces.of(context),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (value.sites.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(
-                        AppMessage.automationAddPlacesHelp.of(context),
-                      ),
-                    ),
-                  for (final site in value.sites)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        site.enabled
-                            ? Icons.location_on_outlined
-                            : Icons.location_off_outlined,
-                      ),
-                      title: Text(site.name),
-                      subtitle: Text(_siteSubtitle(site)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      enabled: !_locked,
-                      onTap: () => _edit(value, site),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: _locked ? null : () => _edit(value),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(AppMessage.automationAddSite.of(context)),
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                _group([
-                  Text(
-                    AppMessage.automationSectionTitle.of(context),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      AppMessage.automationUseSiteAutomation.of(context),
-                    ),
-                    value: value.settings.enabled,
-                    onChanged: _locked
-                        ? null
-                        : (enabled) async {
-                            if (enabled &&
-                                value.sites.every((site) => !site.enabled)) {
-                              setState(
-                                () => _notice = AppMessage.automationNeedSite
-                                    .of(context),
-                              );
-                              return;
-                            }
-                            if (enabled &&
-                                (!value.precise || !value.background)) {
-                              await _permission(value);
-                              return;
-                            }
-                            await _saveSettings(
-                              value,
-                              value.settings.copyWith(enabled: enabled),
-                            );
-                          },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      AppMessage.automationClockInArrival.of(context),
-                    ),
-                    subtitle: Text(
-                      AppMessage.automationAfterExitEntry.of(context),
-                    ),
-                    value: value.settings.autoStart,
-                    onChanged: _locked || !value.settings.enabled
-                        ? null
-                        : (v) => _saveSettings(
-                            value,
-                            value.settings.copyWith(autoStart: v),
-                          ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      AppMessage.automationClockOutDeparture.of(context),
-                    ),
-                    subtitle: Text(
-                      value.settings.automaticDeparture
-                          ? AppMessage.automationUseGrace.of(context)
-                          : AppMessage.automationPaidTravel.of(context),
-                    ),
-                    value: value.settings.automaticDeparture,
-                    onChanged: _locked || !value.settings.enabled
-                        ? null
-                        : (v) => _saveSettings(
-                            value,
-                            value.settings.copyWith(automaticDeparture: v),
-                          ),
-                  ),
-                  if (value.settings.automaticDeparture)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(AppMessage.automationGraceTitle.of(context)),
-                      subtitle: Text(
-                        AppMessage.automationGraceMinutes.format(context, {
-                          'minutes': '${value.settings.graceMinutes}',
+                      const SizedBox(height: 8),
+                      Text(
+                        AppMessage.automationLeftSite.format(context, {
+                          'time': _time(value.departed!),
                         }),
                       ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      enabled: !_locked && value.settings.enabled,
-                      onTap: () => _grace(value),
+                      Text(
+                        AppMessage.automationGraceEnds.format(context, {
+                          'time': _time(value.deadline!),
+                        }),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        value.reviews.any((review) => review.end == null)
+                            ? AppMessage.automationDeparturePausedReview.of(
+                                context,
+                              )
+                            : AppMessage.automationProvisionalDeparture.of(
+                                context,
+                              ),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                  ],
+                  if (value.reviews.isNotEmpty) ...[
+                    _group([
+                      Text(
+                        AppMessage.automationReviewTitle.of(context),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(AppMessage.automationReviewIntro.of(context)),
+                      for (final review in value.reviews)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Text(
+                            AppMessage.automationReviewInterval.format(
+                              context,
+                              {
+                                'start': _time(review.start),
+                                'end': review.end == null
+                                    ? AppMessage.automationStillRunning.of(
+                                        context,
+                                      )
+                                    : _time(review.end!),
+                              },
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _locked ? null : () => _accept(value),
+                        child: Text(AppMessage.keepRecordedTimes.of(context)),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                  ],
+                  if (!value.precise || !value.background) ...[
+                    _group([
+                      Text(
+                        AppMessage.automationBackgroundTitle.of(context),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_backgroundHelp(context, value)),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _locked ? null : () => _permission(value),
+                        child: Text(
+                          !value.precise
+                              ? AppMessage.automationGrantPrecise.of(context)
+                              : AppMessage.automationAllowBackground.of(
+                                  context,
+                                ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _locked ? null : _openSettings,
+                        child: Text(AppMessage.settings.of(context)),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                  ],
+                  _group([
+                    Text(
+                      AppMessage.automationPlaces.of(context),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                  const SizedBox(height: 8),
-                  Text(AppMessage.automationResetHelp.of(context)),
-                ]),
-              ],
+                    if (value.sites.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          AppMessage.automationAddPlacesHelp.of(context),
+                        ),
+                      ),
+                    for (final site in value.sites)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          site.enabled
+                              ? Icons.location_on_outlined
+                              : Icons.location_off_outlined,
+                        ),
+                        title: Text(site.name),
+                        subtitle: Text(_siteSubtitle(site)),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        enabled: !_locked,
+                        onTap: () => _edit(value, site),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: _locked ? null : () => _edit(value),
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(AppMessage.automationAddSite.of(context)),
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
+                  _group([
+                    Text(
+                      AppMessage.automationSectionTitle.of(context),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        AppMessage.automationUseSiteAutomation.of(context),
+                      ),
+                      value: value.settings.enabled,
+                      onChanged: _locked
+                          ? null
+                          : (enabled) async {
+                              if (enabled &&
+                                  value.sites.every((site) => !site.enabled)) {
+                                setState(
+                                  () => _notice = AppMessage.automationNeedSite
+                                      .of(context),
+                                );
+                                return;
+                              }
+                              if (enabled &&
+                                  (!value.precise || !value.background)) {
+                                await _permission(value);
+                                return;
+                              }
+                              await _saveSettings(
+                                value,
+                                value.settings.copyWith(enabled: enabled),
+                              );
+                            },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        AppMessage.automationClockInArrival.of(context),
+                      ),
+                      subtitle: Text(
+                        AppMessage.automationAfterExitEntry.of(context),
+                      ),
+                      value: value.settings.autoStart,
+                      onChanged: _locked || !value.settings.enabled
+                          ? null
+                          : (v) => _saveSettings(
+                              value,
+                              value.settings.copyWith(autoStart: v),
+                            ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        AppMessage.automationClockOutDeparture.of(context),
+                      ),
+                      subtitle: Text(
+                        value.settings.automaticDeparture
+                            ? AppMessage.automationUseGrace.of(context)
+                            : AppMessage.automationPaidTravel.of(context),
+                      ),
+                      value: value.settings.automaticDeparture,
+                      onChanged: _locked || !value.settings.enabled
+                          ? null
+                          : (v) => _saveSettings(
+                              value,
+                              value.settings.copyWith(automaticDeparture: v),
+                            ),
+                    ),
+                    if (value.settings.automaticDeparture)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          AppMessage.automationGraceTitle.of(context),
+                        ),
+                        subtitle: Text(
+                          AppMessage.automationGraceMinutes.format(context, {
+                            'minutes': '${value.settings.graceMinutes}',
+                          }),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        enabled: !_locked && value.settings.enabled,
+                        onTap: () => _grace(value),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(AppMessage.automationResetHelp.of(context)),
+                  ]),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

@@ -46,33 +46,33 @@ class JobCreditsScreen extends ConsumerWidget {
       section: jobWorkspaceSection(context, jobId: jobId, name: name),
       child: Scaffold(
         appBar: AppBar(
-        title: Text(AppMessage.jobCreditsTitle.of(context)),
-        actions: [
-          IconButton(
-            tooltip: AppMessage.refresh.of(context),
-            onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
-            icon: const Icon(Icons.refresh),
-          ),
-          const WorkspaceMenuButton(),
-        ],
-      ),
-      floatingActionButton: data == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () async {
-                final saved = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute<bool>(
-                    builder: (_) => JobCreditEditor(data: data),
-                  ),
-                );
-                if (saved == true && context.mounted) {
-                  ref.invalidate(jobCreditsProvider(jobId));
-                }
-              },
-              icon: const Icon(Icons.add),
-              label: Text(AppMessage.creditsAdd.of(context)),
+          title: Text(AppMessage.jobCreditsTitle.of(context)),
+          actions: [
+            IconButton(
+              tooltip: AppMessage.refresh.of(context),
+              onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
+              icon: const Icon(Icons.refresh),
             ),
+            const WorkspaceMenuButton(),
+          ],
+        ),
+        floatingActionButton: data == null
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () async {
+                  final saved = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute<bool>(
+                      builder: (_) => JobCreditEditor(data: data),
+                    ),
+                  );
+                  if (saved == true && context.mounted) {
+                    ref.invalidate(jobCreditsProvider(jobId));
+                  }
+                },
+                icon: const Icon(Icons.add),
+                label: Text(AppMessage.creditsAdd.of(context)),
+              ),
         body: result.when(
           skipLoadingOnReload: true,
           skipError: true,
@@ -147,10 +147,8 @@ class _CreditsBody extends ConsumerWidget {
       await Navigator.push<void>(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => CreditReceiptScreen(
-            jobId: data.jobId,
-            creditId: entry.id,
-          ),
+          builder: (_) =>
+              CreditReceiptScreen(jobId: data.jobId, creditId: entry.id),
         ),
       );
       return;

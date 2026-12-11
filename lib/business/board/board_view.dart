@@ -52,21 +52,17 @@ class JobBoardScreen extends ConsumerWidget {
               },
             ),
           ],
-          title: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         body: data.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: FilledButton(
-            onPressed: () => ref.invalidate(boardProvider(jobId)),
-            child: Text(AppMessage.retryJobSettings.of(context)),
+          skipLoadingOnReload: true,
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Center(
+            child: FilledButton(
+              onPressed: () => ref.invalidate(boardProvider(jobId)),
+              child: Text(AppMessage.retryJobSettings.of(context)),
+            ),
           ),
-        ),
           data: (board) => _Board(board: board),
         ),
       ),

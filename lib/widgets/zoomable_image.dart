@@ -7,9 +7,6 @@ class ZoomableImage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => InteractiveViewer(
-    minScale: .5,
-    maxScale: 5,
-    child: Center(child: child),
-  );
+  Widget build(BuildContext context) =>
+      InteractiveViewer(minScale: .5, maxScale: 5, child: Center(child: child));
 }

@@ -83,7 +83,9 @@ class QuoteDetailScreen extends ConsumerWidget {
         if (linkedJobId != null && jobName != null)
           WorkspaceDestination(
             icon: Icons.work_outline,
-            label: AppMessage.quoteScopeJobLabel.format(context, {'job': jobName}),
+            label: AppMessage.quoteScopeJobLabel.format(context, {
+              'job': jobName,
+            }),
             builder: (_) => JobScreen(jobId: linkedJobId, jobName: jobName),
           ),
       ],

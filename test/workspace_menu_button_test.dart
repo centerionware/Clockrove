@@ -131,7 +131,7 @@ void main() {
             current: WorkspaceTab.jobs,
             select: (_) {},
             child: WorkspaceSectionScope(
-              section: const WorkspaceSection(
+              section: WorkspaceSection(
                 title: 'Job: Kitchen',
                 destinations: [
                   WorkspaceDestination(
