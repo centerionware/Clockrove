@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Не удалось подготовить кви�
 creditReceiptRetry: "Повторить квитанцию"
 documentPreviousPage: "Предыдущая страница документа"
 documentNextPage: "Следующая страница документа"
+helpCreditReceiptBody: "Откройте квитанцию о зачёте и пролистайте PDF с помощью стрелок. Разведите два пальца, чтобы увеличить изображение."

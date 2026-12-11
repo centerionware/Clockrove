@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Không thể chuẩn bị biên lai tín dụng. H
 creditReceiptRetry: "Thử lại biên lai"
 documentPreviousPage: "Trang tài liệu trước"
 documentNextPage: "Trang tài liệu tiếp theo"
+helpCreditReceiptBody: "Mở biên lai tín dụng và dùng các mũi tên để xem từng trang PDF. Tách hai ngón tay để phóng to hình ảnh."

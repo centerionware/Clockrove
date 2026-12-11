@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Kuitansi kredit tidak dapat disiapkan. Coba simpan
 creditReceiptRetry: "Coba lagi kuitansi"
 documentPreviousPage: "Halaman dokumen sebelumnya"
 documentNextPage: "Halaman dokumen berikutnya"
+helpCreditReceiptBody: "Buka kuitansi kredit dan gunakan panah halaman untuk meninjau PDF. Rentangkan dua jari untuk memperbesar gambar."

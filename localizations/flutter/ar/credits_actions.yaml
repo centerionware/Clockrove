@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "تعذّر تجهيز إيصال الرصيد ال
 creditReceiptRetry: "إعادة محاولة الإيصال"
 documentPreviousPage: "الصفحة السابقة للمستند"
 documentNextPage: "الصفحة التالية للمستند"
+helpCreditReceiptBody: "افتح إيصال رصيد دائن واستخدم أسهم الصفحات لمراجعة ملف PDF. باعد بين إصبعيك لتكبير الصورة."

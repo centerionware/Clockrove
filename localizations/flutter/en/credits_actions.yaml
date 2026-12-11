@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "The credit receipt could not be prepared. Try savi
 creditReceiptRetry: "Retry receipt"
 documentPreviousPage: "Previous document page"
 documentNextPage: "Next document page"
+helpCreditReceiptBody: "Open a credit receipt and use the page arrows to review its PDF. Pinch to zoom in on an image."

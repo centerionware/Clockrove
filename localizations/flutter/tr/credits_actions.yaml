@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Kredi makbuzu hazırlanamadı. Bunun yerine PDF'yi
 creditReceiptRetry: "Makbuzu yeniden dene"
 documentPreviousPage: "Önceki belge sayfası"
 documentNextPage: "Sonraki belge sayfası"
+helpCreditReceiptBody: "Kredi makbuzunu açın ve oklarla PDF sayfalarını inceleyin. Görseli büyütmek için iki parmağınızı birbirinden uzaklaştırın."
