@@ -48,8 +48,11 @@ class WorkspaceSections extends Notifier<List<WorkspaceSectionBinding>> {
         binding,
   ];
 
-  void remove(Object token) =>
-      state = state.where((binding) => binding.token != token).toList();
+  void remove(Object token) {
+    // The whole workspace may have been disposed before the microtask runs.
+    if (!ref.mounted) return;
+    state = state.where((binding) => binding.token != token).toList();
+  }
 }
 
 final workspaceSectionsProvider =

@@ -1,0 +1,6 @@
+settings: "Configuración"
+quotes: "Cotizaciones"
+workspaceQuoteSection: "Cotización: {number}"
+quoteDraftDetails: "Detalles de la cotización"
+clockIn: "Registrar entrada"
+clockOut: "Registrar salida"

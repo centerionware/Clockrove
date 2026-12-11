@@ -98,6 +98,8 @@ void main() {
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(topic);
+    await tester.pumpAndSettle();
     await tester.tap(topic);
     await tester.pumpAndSettle();
     expect(find.text(HelpTopic.locationHistory.content), findsOneWidget);

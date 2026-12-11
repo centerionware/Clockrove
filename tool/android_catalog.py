@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from catalog_source import locale_names, read_catalog
+from catalog_source import locale_names, read_catalog, regional_catalogs
 
 CATALOGS = Path("localizations/android")
 RESOURCES = Path("android/app/src/main/res")
@@ -55,7 +55,7 @@ def main():
         return resolved, aliases
 
     english, _ = catalog("en")
-    tags = set(locale_names())
+    tags = locale_names().keys() - regional_catalogs().keys()
     actual_tags = {path.stem for path in CATALOGS.glob("*.yaml")}
     if tags != actual_tags:
         parser.error(f"Android catalog tags differ: {sorted(tags ^ actual_tags)}")

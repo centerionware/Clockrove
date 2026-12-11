@@ -35,6 +35,7 @@ flutter:
   assets:
     - localizations/
     - localizations/flutter/
+    - localizations/regions/
     - localizations/flutter/ar/
     - localizations/flutter/bn/
     - localizations/flutter/de/
@@ -46,6 +47,8 @@ flutter:
     - localizations/flutter/it/
     - localizations/flutter/ja/
     - localizations/flutter/ko/
+    - localizations/flutter/nl/
+    - localizations/flutter/pl/
     - localizations/flutter/pt/
     - localizations/flutter/ru/
     - localizations/flutter/tr/

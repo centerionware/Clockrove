@@ -44,13 +44,23 @@ open class TimerWidget : AppWidgetProvider() {
                 val version = intent.getLongExtra("version", -1)
                 if (owned(context, id) && version >= 0) TimerRepository.get(context).executeFromSurface(
                     "widget-stop-$id-$version", version, TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET)
-                refreshAll(context)
-            } catch (_: Exception) { refreshAll(context) } finally { pending.finish() }
+            } finally {
+                // A collection host can still be applying its previous adapter when
+                // the stop arrives. Publish immediately, then reconcile once after
+                // the host has had a chance to settle. Never replay a cached idle
+                // view or the command: another job may have started meanwhile.
+                val app = context.applicationContext
+                try { refreshAll(app) } finally {
+                    worker.schedule({
+                        try { refreshAll(app) } finally { pending.finish() }
+                    }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }
+            }
         }
     }
     companion object {
         private const val STOP = "io.github.centerionware.clockrove.WIDGET_STOP"
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker = Executors.newSingleThreadScheduledExecutor()
         internal val providers = listOf(TimerWidget::class.java, TimerOnlyWidget::class.java, TaskListWidget::class.java)
         internal fun owned(context: Context, id: Int): Boolean = id > 0 && providers.any {
             id in AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it))

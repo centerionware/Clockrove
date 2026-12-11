@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from catalog_source import LANGUAGE_TAG, locale_names, read_catalog
+from catalog_source import LANGUAGE_TAG, locale_names, read_catalog, regional_catalogs
 
 SOURCE = Path("localizations/en.yaml")
 MESSAGES_TARGET = Path("lib/l10n/app_messages.g.dart")
@@ -37,8 +37,9 @@ def generate_messages():
 def generate_locales():
     names = locale_names()
     catalogs = {path.stem for path in SOURCE.parent.glob("*.yaml")}
-    if catalogs != names.keys():
-        raise ValueError(f"Flutter catalog tags differ: {sorted(catalogs ^ names.keys())}")
+    regions = regional_catalogs()
+    if catalogs != names.keys() - regions.keys():
+        raise ValueError(f"Flutter catalog tags differ: {sorted(catalogs ^ (names.keys() - regions.keys()))}")
     lines = [
         "// Generated from localizations/metadata/languages.yaml.",
         "// dart format off",
@@ -57,6 +58,17 @@ def generate_locales():
         literal = json.dumps(name, ensure_ascii=False).replace("$", r"\$")
         lines.append(f"  '{tag}': ({locale}, {literal}),")
     lines.append("};")
+    lines.extend(["", "const appRegionalCatalogs = <String, String>{"])
+    for tag, base in regions.items():
+        lines.append(f"  '{tag}': '{base}',")
+    lines.extend(["};", "", "const appRegionalOverrides = <String>{"])
+    for path in sorted(Path("localizations/regions").glob("*.yaml")):
+        base = regions[path.stem]
+        unknown = read_catalog(path).keys() - read_catalog(SOURCE.with_name(f"{base}.yaml")).keys()
+        if unknown:
+            raise ValueError(f"{path}: unknown messages {unknown}")
+        lines.append(f"  '{path.stem}',")
+    lines.append("};")
     return "\n".join(lines) + "\n"
 
 
@@ -69,7 +81,7 @@ def generate_overlays():
         "",
         "const appLocalizationOverlays = {",
     ]
-    for tag in names:
+    for tag in sorted(names.keys() - regional_catalogs().keys()):
         overlays = sorted(
             Path("localizations/flutter", tag).glob("*.yaml"),
         )

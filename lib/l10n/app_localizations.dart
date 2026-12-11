@@ -37,7 +37,15 @@ class AppLocalizations {
     Iterable<Locale> supported,
   ) => basicLocaleListResolution([
     for (final locale in preferred ?? const <Locale>[])
-      if (locale.languageCode == 'zh' &&
+      if (locale.languageCode == 'no')
+        const Locale('nb')
+      else if (locale.languageCode == 'tl')
+        const Locale('fil')
+      else if (locale.languageCode == 'zh' &&
+          locale.countryCode == 'HK' &&
+          locale.scriptCode != 'Hans')
+        appLanguages['zh-Hant-HK']!.$1
+      else if (locale.languageCode == 'zh' &&
           locale.scriptCode == null &&
           const {'TW', 'HK', 'MO'}.contains(locale.countryCode))
         appLanguages['zh-Hant']!.$1
@@ -46,10 +54,11 @@ class AppLocalizations {
   ], supported);
 
   static Future<Map<String, String>> loadCatalog(String tag) async {
-    final source = await rootBundle.loadString('localizations/$tag.yaml');
+    final base = appRegionalCatalogs[tag] ?? tag;
+    final source = await rootBundle.loadString('localizations/$base.yaml');
     final yaml = loadYaml(source);
     final messages = Map<String, String>.from((yaml as YamlMap).cast());
-    for (final asset in appLocalizationOverlays[tag] ?? const <String>[]) {
+    for (final asset in appLocalizationOverlays[base] ?? const <String>[]) {
       final overlay = loadYaml(await rootBundle.loadString(asset)) as YamlMap;
       for (final entry in overlay.entries) {
         if (messages.containsKey(entry.key)) {
@@ -57,6 +66,11 @@ class AppLocalizations {
         }
         messages[entry.key as String] = entry.value as String;
       }
+    }
+    if (appRegionalOverrides.contains(tag)) {
+      final asset = 'localizations/regions/$tag.yaml';
+      final regional = loadYaml(await rootBundle.loadString(asset)) as YamlMap;
+      messages.addAll(regional.cast<String, String>());
     }
     return Map<String, String>.unmodifiable(messages);
   }
