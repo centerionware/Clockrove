@@ -1,3 +1,5 @@
 navTime: "সময়"
 navMore: "আরও"
 navMenu: "নেভিগেশন"
+workspaceJobSection: "কাজ: {name}"
+workspaceQuoteSection: "কোট: {number}"

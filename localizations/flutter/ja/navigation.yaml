@@ -1,3 +1,5 @@
 navTime: "時間"
 navMore: "その他"
 navMenu: "ナビゲーション"
+workspaceJobSection: "案件: {name}"
+workspaceQuoteSection: "見積書: {number}"

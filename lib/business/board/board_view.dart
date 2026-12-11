@@ -5,8 +5,10 @@ import '../../l10n/app_localizations.dart';
 import '../report_localization.dart';
 import '../../navigation/destination_row.dart';
 import '../../navigation/workspace_menu_button.dart';
+import '../../navigation/workspace_section.dart';
 import '../business_api.dart';
 import '../business_command.dart';
+import '../job_navigation.dart';
 import '../job_screen.dart' show JobDestinations;
 import '../settings_validation_messages.dart';
 import '../task_conversation_screen.dart';
@@ -18,42 +20,45 @@ class JobBoardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(boardProvider(jobId));
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.menu),
-            tooltip: AppMessage.navMenu.of(context),
-            style: navigationMenuButtonStyle(Theme.of(context).colorScheme),
-            onPressed: () async {
-              final destination = await showModalBottomSheet<Widget>(
-                context: context,
-                useSafeArea: true,
-                builder: (sheet) => JobDestinations(
-                  boardSelected: true,
-                  jobId: jobId,
-                  name: data.value?.name ?? jobName,
-                  onSelected: (screen) => Navigator.pop(sheet, screen),
-                ),
-              );
-              if (context.mounted &&
-                  destination != null &&
-                  destination is! JobBoardScreen) {
-                await Navigator.push<void>(
-                  context,
-                  MaterialPageRoute(builder: (_) => destination),
+    final name = data.value?.name ?? jobName;
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(context, jobId: jobId, name: name),
+      child: Scaffold(
+        appBar: AppBar(
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.menu),
+              tooltip: AppMessage.navMenu.of(context),
+              style: navigationMenuButtonStyle(Theme.of(context).colorScheme),
+              onPressed: () async {
+                final destination = await showModalBottomSheet<Widget>(
+                  context: context,
+                  useSafeArea: true,
+                  builder: (sheet) => JobDestinations(
+                    boardSelected: true,
+                    jobId: jobId,
+                    name: name,
+                    onSelected: (screen) => Navigator.pop(sheet, screen),
+                  ),
                 );
-              }
-            },
+                if (context.mounted &&
+                    destination != null &&
+                    destination is! JobBoardScreen) {
+                  await Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => destination),
+                  );
+                }
+              },
+            ),
+          ],
+          title: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
-        title: Text(
-          data.value?.name ?? jobName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
-      ),
-      body: data.when(
+        body: data.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -62,7 +67,8 @@ class JobBoardScreen extends ConsumerWidget {
             child: Text(AppMessage.retryJobSettings.of(context)),
           ),
         ),
-        data: (board) => _Board(board: board),
+          data: (board) => _Board(board: board),
+        ),
       ),
     );
   }

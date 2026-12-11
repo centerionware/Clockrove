@@ -1,18 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../automation/automation_screen.dart';
-import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
 import '../navigation/workspace_menu_button.dart';
-import '../tracking/history_screen.dart';
+import '../navigation/workspace_section.dart';
 import 'board/board_view.dart';
 import 'business_api.dart';
-import 'invoice_history_screen.dart';
-import 'job_credits_screen.dart';
-import 'job_settings_screen.dart';
-import 'quote_screens.dart';
-import 'report_screen.dart';
+import 'job_navigation.dart';
 
 export 'board/board_view.dart' show JobBoardScreen;
 
@@ -25,15 +19,21 @@ class JobScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(boardProvider(jobId)).value?.name ?? jobName;
-    return Scaffold(
-      appBar: AppBar(title: Text(name), actions: const [WorkspaceMenuButton()]),
-      body: SafeArea(
-        child: JobDestinations(
-          jobId: jobId,
-          name: name,
-          onSelected: (screen) => Navigator.push<void>(
-            context,
-            MaterialPageRoute(builder: (_) => screen),
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(context, jobId: jobId, name: name),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(name),
+          actions: const [WorkspaceMenuButton()],
+        ),
+        body: SafeArea(
+          child: JobDestinations(
+            jobId: jobId,
+            name: name,
+            onSelected: (screen) => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => screen),
+            ),
           ),
         ),
       ),
@@ -53,58 +53,20 @@ class JobDestinations extends StatelessWidget {
   final ValueChanged<Widget> onSelected;
   final bool boardSelected;
   @override
-  Widget build(BuildContext context) {
-    Widget destination(IconData icon, AppMessage label, Widget screen) =>
+  Widget build(BuildContext context) => ListView(
+    shrinkWrap: true,
+    children: [
+      for (final destination in jobWorkspaceDestinations(
+        context,
+        jobId: jobId,
+        jobName: name,
+      ))
         DestinationRow(
-          selected: boardSelected && screen is JobBoardScreen,
-          icon: icon,
-          label: label.of(context),
-          onTap: () => onSelected(screen),
-        );
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        destination(
-          Icons.history,
-          AppMessage.historyListTitle,
-          HistoryScreen(jobId: jobId, jobName: name),
+          selected: boardSelected && destination.board,
+          icon: destination.icon,
+          label: destination.label,
+          onTap: () => onSelected(destination.builder(context)),
         ),
-        destination(
-          Icons.view_kanban_outlined,
-          AppMessage.boardTitle,
-          JobBoardScreen(jobId: jobId, jobName: name),
-        ),
-        destination(
-          Icons.bar_chart,
-          AppMessage.workReport,
-          ReportScreen(jobId: jobId),
-        ),
-        destination(
-          Icons.description_outlined,
-          AppMessage.quotes,
-          QuotesScreen(jobId: jobId, jobName: name),
-        ),
-        destination(
-          Icons.receipt_long,
-          AppMessage.invoices,
-          InvoiceHistory(jobId: jobId),
-        ),
-        destination(
-          Icons.account_balance_wallet_outlined,
-          AppMessage.jobCredits,
-          JobCreditsScreen(jobId: jobId, jobName: name),
-        ),
-        destination(
-          Icons.location_on_outlined,
-          AppMessage.automationTitle,
-          AutomationScreen(jobId: jobId, jobName: name),
-        ),
-        destination(
-          Icons.settings_outlined,
-          AppMessage.jobSettings,
-          JobSettingsScreen(jobId: jobId),
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'destination_row.dart';
+import 'workspace_section.dart';
 
 enum WorkspaceTab {
   time(Icons.schedule, AppMessage.navTime),
@@ -124,17 +125,40 @@ class WorkspaceNavigationHost extends ConsumerWidget {
 class WorkspaceNavigation extends ConsumerWidget {
   const WorkspaceNavigation({super.key});
 
-  Future<void> _choose(BuildContext context, WorkspaceTab current) async {
+  Future<void> _choose(
+    BuildContext context,
+    WorkspaceTab current,
+    WorkspaceSection? section,
+  ) async {
     // This bar sits above the navigator, so a sheet needs the navigator's own
     // overlay context to open inside it rather than above the whole app.
-    final sheetContext = rootNavigatorKey.currentState?.overlay?.context;
+    final navigator = rootNavigatorKey.currentState;
+    final sheetContext = navigator?.overlay?.context;
     if (sheetContext == null) return;
-    final tab = await showModalBottomSheet<WorkspaceTab>(
+    final selection = await showModalBottomSheet<Object>(
       context: sheetContext,
       useSafeArea: true,
       builder: (context) => ListView(
         shrinkWrap: true,
         children: [
+          if (section != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Text(
+                section.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            for (final destination in section.destinations)
+              DestinationRow(
+                icon: destination.icon,
+                label: destination.label,
+                onTap: () => Navigator.pop(context, destination),
+              ),
+            const Divider(),
+          ],
           for (final tab in WorkspaceTab.values)
             DestinationRow(
               icon: tab.icon,
@@ -145,14 +169,20 @@ class WorkspaceNavigation extends ConsumerWidget {
         ],
       ),
     );
-    if (tab != null && context.mounted) {
-      WorkspaceNavigationScope.maybeOf(context)?.select(tab);
+    if (!context.mounted) return;
+    if (selection is WorkspaceTab) {
+      WorkspaceNavigationScope.maybeOf(context)?.select(selection);
+    } else if (selection is WorkspaceDestination) {
+      await navigator?.push<void>(
+        MaterialPageRoute<void>(builder: selection.builder),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(workspaceTabProvider).current;
+    final section = ref.watch(currentWorkspaceSectionProvider);
     final scope = WorkspaceNavigationScope.maybeOf(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -185,7 +215,9 @@ class WorkspaceNavigation extends ConsumerWidget {
               return DestinationRow(
                 icon: Icons.menu,
                 label: AppMessage.navMenu.of(context),
-                onTap: scope == null ? null : () => _choose(context, current),
+                onTap: scope == null
+                    ? null
+                    : () => _choose(context, current, section),
               );
             }
             return Row(

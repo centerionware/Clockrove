@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../navigation/workspace_section.dart';
 import 'business_api.dart';
 import 'business_calendar_date.dart';
 import 'quote_api.dart';
+import 'job_navigation.dart';
 import 'quote_detail_screen.dart';
 import 'work_creation_screen.dart';
 
@@ -87,7 +89,8 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final screen = Scaffold(
     appBar: AppBar(
       title: Text(AppMessage.quotes.of(context)),
       actions: [
@@ -207,4 +210,11 @@ class _QuotesScreenState extends ConsumerState<QuotesScreen> {
       ),
     ),
   );
+    final jobId = widget.jobId, jobName = widget.jobName;
+    if (jobId == null || jobName == null) return screen;
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(context, jobId: jobId, name: jobName),
+      child: screen,
+    );
+  }
 }

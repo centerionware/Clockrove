@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../business/business_api.dart';
 import '../../business/business_command.dart';
 import '../../business/report_screen.dart';
+import '../../business/job_navigation.dart';
 import '../../navigation/workspace_menu_button.dart';
+import '../../navigation/workspace_section.dart';
 import '../history_api.dart';
 import '../timer_providers.dart';
 import 'history_audit_screen.dart';
@@ -187,9 +189,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         _load();
       }
     });
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppMessage.historyListTitle.of(context)),
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(
+        context,
+        jobId: widget.jobId,
+        name: widget.jobName,
+      ),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(AppMessage.historyListTitle.of(context)),
         actions: [
           IconButton(
             tooltip: AppMessage.historyRefresh.of(context),
@@ -272,6 +280,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
             ),
         ],
       ),
+    ),
     );
   }
 }

@@ -1,3 +1,5 @@
 navTime: "Thời gian"
 navMore: "Thêm"
 navMenu: "Điều hướng"
+workspaceJobSection: "Công việc: {name}"
+workspaceQuoteSection: "Báo giá: {number}"

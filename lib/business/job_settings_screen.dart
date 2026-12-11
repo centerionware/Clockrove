@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../navigation/workspace_section.dart';
 import '../widgets/labeled_choice_button.dart';
 import '../automation/automation_screen.dart';
 import 'business_api.dart';
@@ -16,6 +17,7 @@ import 'tax_rate.dart';
 import 'settings_validation_messages.dart';
 import 'invoice_billing_policy.dart';
 import 'billing_mode.dart';
+import 'job_navigation.dart';
 
 class JobSettingsScreen extends ConsumerWidget {
   const JobSettingsScreen({super.key, required this.jobId});
@@ -24,8 +26,11 @@ class JobSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final job = ref.watch(jobPreferencesProvider(jobId));
     final business = ref.watch(businessSettingsProvider);
-    return Scaffold(
-      appBar: AppBar(
+    final name = job.asData?.value.name ?? AppMessage.jobSettings.of(context);
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(context, jobId: jobId, name: name),
+      child: Scaffold(
+        appBar: AppBar(
         title: Text(AppMessage.jobSettings.of(context)),
         actions: [
           IconButton(
@@ -36,25 +41,26 @@ class JobSettingsScreen extends ConsumerWidget {
           const WorkspaceMenuButton(),
         ],
       ),
-      body: job.when(
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: FilledButton(
-            onPressed: () => ref.invalidate(jobPreferencesProvider(jobId)),
-            child: Text(AppMessage.retryJobSettings.of(context)),
-          ),
-        ),
-        data: (preferences) => business.when(
+        body: job.when(
           skipLoadingOnReload: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(
             child: FilledButton(
-              onPressed: () => ref.invalidate(businessSettingsProvider),
-              child: Text(AppMessage.retryCustomers.of(context)),
+              onPressed: () => ref.invalidate(jobPreferencesProvider(jobId)),
+              child: Text(AppMessage.retryJobSettings.of(context)),
             ),
           ),
-          data: (data) => _JobForm(initial: preferences, business: data),
+          data: (preferences) => business.when(
+            skipLoadingOnReload: true,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => Center(
+              child: FilledButton(
+                onPressed: () => ref.invalidate(businessSettingsProvider),
+                child: Text(AppMessage.retryCustomers.of(context)),
+              ),
+            ),
+            data: (data) => _JobForm(initial: preferences, business: data),
+          ),
         ),
       ),
     );

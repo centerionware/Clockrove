@@ -5,8 +5,10 @@ import '../business/settings_api.dart';
 import '../help/help_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../navigation/workspace_section.dart';
 import '../tracking/timer_api.dart';
 import '../tracking/timer_providers.dart';
+import '../business/job_navigation.dart';
 import 'automation_api.dart';
 import 'site_editor.dart';
 
@@ -365,8 +367,14 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(automationSnapshotProvider(widget.jobId));
-    return Scaffold(
-      appBar: AppBar(
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(
+        context,
+        jobId: widget.jobId,
+        name: widget.jobName,
+      ),
+      child: Scaffold(
+        appBar: AppBar(
         title: Text(AppMessage.automationTitle.of(context)),
         actions: [
           IconButton(
@@ -647,6 +655,7 @@ class _AutomationScreenState extends ConsumerState<AutomationScreen>
           ),
         ),
       ),
+    ),
     );
   }
 }

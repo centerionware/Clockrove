@@ -18,6 +18,7 @@ import 'quote_scope_screen.dart';
 import 'quote_invoice_screen.dart';
 import 'quote_related_invoices_screen.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../navigation/workspace_section.dart';
 
 class QuoteDetailScreen extends ConsumerWidget {
   const QuoteDetailScreen({super.key, required this.quoteId});
@@ -47,12 +48,45 @@ class QuoteDetailScreen extends ConsumerWidget {
           ),
         ),
       ),
-      data: (data) => _QuoteDetail(
-        key: ValueKey(quoteId),
-        id: quoteId,
-        data: data,
-        refreshFailed: value.hasError,
+      data: (data) => WorkspaceSectionScope(
+        section: _section(context, data),
+        child: _QuoteDetail(
+          key: ValueKey(quoteId),
+          id: quoteId,
+          data: data,
+          refreshFailed: value.hasError,
+        ),
       ),
+    );
+  }
+
+  WorkspaceSection _section(BuildContext context, QuoteData data) {
+    final latest = data.latest;
+    final linkedJobId = data.draft?.jobId ?? latest?.draft.jobId;
+    final jobName = data.jobName;
+    final title = latest?.number ?? AppMessage.quoteDraft.of(context);
+    return WorkspaceSection(
+      title: AppMessage.workspaceQuoteSection.format(context, {
+        'number': title,
+      }),
+      destinations: [
+        WorkspaceDestination(
+          icon: Icons.description_outlined,
+          label: AppMessage.quoteDetailTitle.of(context),
+          builder: (_) => QuoteDetailScreen(quoteId: quoteId),
+        ),
+        WorkspaceDestination(
+          icon: Icons.receipt_long,
+          label: AppMessage.quoteRelatedInvoices.of(context),
+          builder: (_) => QuoteRelatedInvoicesScreen(quoteId: quoteId),
+        ),
+        if (linkedJobId != null && jobName != null)
+          WorkspaceDestination(
+            icon: Icons.work_outline,
+            label: AppMessage.quoteScopeJobLabel.format(context, {'job': jobName}),
+            builder: (_) => JobScreen(jobId: linkedJobId, jobName: jobName),
+          ),
+      ],
     );
   }
 }

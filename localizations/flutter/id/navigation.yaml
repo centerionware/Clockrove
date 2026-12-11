@@ -1,3 +1,5 @@
 navTime: "Waktu"
 navMore: "Lainnya"
 navMenu: "Navigasi"
+workspaceJobSection: "Pekerjaan: {name}"
+workspaceQuoteSection: "Penawaran: {number}"
