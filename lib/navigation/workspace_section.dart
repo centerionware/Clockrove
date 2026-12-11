@@ -110,9 +110,13 @@ class _WorkspaceSectionScopeState extends ConsumerState<WorkspaceSectionScope> {
   @override
   void dispose() {
     if (_registered) {
-      // The notifier is captured before unmount, so removing the level here
-      // does not touch `ref` and cannot leave a pending test timer.
-      _sections.remove(_token);
+      // Captured before unmount, so no `ref` access is needed. The removal runs
+      // as a microtask because a provider cannot be changed during the build
+      // in which the route is disposed; a microtask, unlike a timer, also does
+      // not outlive a widget test.
+      final sections = _sections;
+      final token = _token;
+      Future.microtask(() => sections.remove(token));
     }
     super.dispose();
   }
