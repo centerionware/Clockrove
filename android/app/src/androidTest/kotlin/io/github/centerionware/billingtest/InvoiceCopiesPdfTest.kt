@@ -334,6 +334,7 @@ class InvoiceCopiesPdfTest {
     @Test fun documentSampleRendersInTheLanguageTheScreenReports() {
         if (android.os.Build.VERSION.SDK_INT < 35) return
         for ((tag, expected, absent) in listOf(
+            Triple("nl", listOf("FACTUUR", "FACTUURADRES", "Subtotaal"), listOf("INVOICE", "BILLTO")),
             Triple("de", listOf("RECHNUNG", "RECHNUNGAN", "Ausgestellt", "Zwischensumme", "SUMME"), listOf("BILLTO", "Subtotal", "Issued")),
             Triple("fr", listOf("FACTURE", "FACTURÉÀ", "Sous-total"), listOf("INVOICE", "BILLTO")),
         )) {

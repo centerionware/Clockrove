@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimum na oras, pagkatapos ay eksaktong oras"
+billingModeRoundTotalUp: "I-round ang kabuuang oras sa pinakamalapit na buong oras"
+minimumHoursSummary: "{hours} oras"

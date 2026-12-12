@@ -1,0 +1,7 @@
+creationJob: "Opgave"
+creationQuote: "Tilbud"
+creationName: "Navn"
+creationHelp: "Registrér arbejde, eller udarbejd et overslag til en kunde."
+quoteAcceptAndCreateJob: "Acceptér, og opret opgave"
+quoteAcceptAndLinkJob: "Acceptér, og tilknyt opgave"
+quoteAcceptedContinue: "Tilbud accepteret. Fortsæt opsætningen af opgaven."

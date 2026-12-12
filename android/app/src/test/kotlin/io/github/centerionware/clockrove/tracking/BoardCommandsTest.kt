@@ -1,6 +1,7 @@
 package io.github.centerionware.clockrove.tracking
 
 import android.database.sqlite.SQLiteDatabase
+import io.github.centerionware.clockrove.languagePreferences
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -32,6 +33,22 @@ class BoardCommandsTest {
     private fun move(id: String, column: String, position: Int) = repository.moveCard("move-${sequence++}", state.version, job, id, column, position)
     private fun <T> inspect(block: (SQLiteDatabase) -> T): T = SQLiteDatabase.openDatabase(RuntimeEnvironment.getApplication().getDatabasePath("clockrove.db").path,
         null, SQLiteDatabase.OPEN_READWRITE).use(block)
+    @Test fun newBoardsUseTheSavedLanguageWithoutRenamingExistingColumns() {
+        val preferences = languagePreferences(RuntimeEnvironment.getApplication())
+        val previous = preferences.getString("language", null)
+        val existing = state.board.columns
+        try {
+            assertTrue(preferences.edit().putString("language", "nl").commit())
+            val id = repository.createJob("Synthetic second board")
+            assertTrue(preferences.edit().putString("language", "es").commit())
+            assertEquals(listOf("Te doen", "Bezig", "Klaar"),
+                repository.boardSnapshot(id).board.columns.map { it.name })
+            assertEquals(existing, state.board.columns)
+        } finally {
+            preferences.edit().putString("language", previous).commit()
+        }
+    }
+
 
     @Test fun taskCrudPersistsPriceDateAndIndependentTemplateWithoutStartingATimer() {
         assertNull(save(draft("one", due = "2028-02-29")).conflict)

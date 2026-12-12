@@ -1,0 +1,7 @@
+creationJob: "Робота"
+creationQuote: "Кошторис"
+creationName: "Назва"
+creationHelp: "Запишіть роботу або підготуйте оцінку для клієнта."
+quoteAcceptAndCreateJob: "Прийняти й створити роботу"
+quoteAcceptAndLinkJob: "Прийняти й пов’язати з роботою"
+quoteAcceptedContinue: "Кошторис прийнято. Продовжуйте налаштування роботи."

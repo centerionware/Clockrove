@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'business_calendar_date.dart';
 import 'quote_api.dart';
 
 class QuoteHistoryTile extends StatelessWidget {
@@ -12,7 +12,7 @@ class QuoteHistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final format = businessDateFormat(context, withTime: true);
     final created = DateTime.fromMillisecondsSinceEpoch(
       entry.created,
       isUtc: true,
@@ -28,7 +28,7 @@ class QuoteHistoryTile extends StatelessWidget {
           'decision': entry.decision == null
               ? AppMessage.quoteNoDecisionRecorded.of(context)
               : quoteStatusMessage(entry.decision!).of(context),
-          'timestamp': DateFormat.yMMMd(locale).add_jm().format(created),
+          'timestamp': format.format(created),
         }),
       ),
       trailing: const Icon(Icons.chevron_right),

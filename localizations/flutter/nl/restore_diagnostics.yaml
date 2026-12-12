@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Deze back-up gebruikt een niet-ondersteunde gegevensindeling."
+restoreStageLimit: "Back-up te groot om herstel voor te bereiden."
+restoreInvalidHistory: "De wijzigingsgeschiedenis in deze back-up is inconsistent."

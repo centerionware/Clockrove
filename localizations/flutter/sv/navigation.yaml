@@ -1,0 +1,5 @@
+navTime: "Tid"
+navMore: "Mer"
+navMenu: "Navigering"
+workspaceJobSection: "Uppdrag: {name}"
+workspaceQuoteSection: "Offert: {number}"

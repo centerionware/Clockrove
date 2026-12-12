@@ -6,6 +6,7 @@ import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import androidx.core.content.IntentCompat
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import io.github.centerionware.clockrove.tracking.ReportStore
@@ -49,7 +50,7 @@ class InvoiceHandoffTest {
         assertNull(intent.selector)
         assertArrayEquals(arrayOf("synthetic@example.test"), intent.getStringArrayExtra(Intent.EXTRA_EMAIL))
         assertEquals("Synthetic invoice", intent.getStringExtra(Intent.EXTRA_SUBJECT)); assertEquals("Hello\nActual invoice attached.", intent.getStringExtra(Intent.EXTRA_TEXT))
-        assertEquals(uri, intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
+        assertEquals(uri, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)); assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0); assertEquals(0, intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
     }
     @Test fun accountingCopyUsesCurrentReceivablesOrCompanyFallbackAndDeduplicatesCustomer() {
@@ -88,7 +89,7 @@ class InvoiceHandoffTest {
         val company = repository.businessSnapshot().settings.copy(companyEmail = "company@example.test", receivablesEmail = "accounts@example.test")
         val intent = InvoiceDocuments.email(context, ready, company)
         assertArrayEquals(arrayOf("accounts@example.test"), intent.getStringArrayExtra(Intent.EXTRA_CC))
-        assertEquals(uri, intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
+        assertEquals(uri, IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)); assertEquals(uri, intent.clipData!!.getItemAt(0).uri)
         assertTrue(intent.getStringExtra(Intent.EXTRA_SUBJECT)!!.startsWith("Payment receipt"))
         assertTrue(intent.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Original total:"))
         assertTrue(intent.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Balance due:"))
@@ -130,7 +131,7 @@ class InvoiceHandoffTest {
     @Test fun shareFallbackCarriesTheSameAttachmentWithoutClaimingItWasSent() {
         val intent = InvoiceDocuments.share(context, repository.invoice("invoice"))
         assertEquals(Intent.ACTION_SEND, intent.action); assertNull(intent.selector)
-        assertEquals("content", intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.scheme)
-        assertEquals(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM), intent.clipData!!.getItemAt(0).uri)
+        assertEquals("content", IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.scheme)
+        assertEquals(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java), intent.clipData!!.getItemAt(0).uri)
     }
 }

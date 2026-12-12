@@ -1,0 +1,3 @@
+invoice_finalized_work: "Finalised work"
+invoice_time_basis: "Finalised time · %1$s · actual %2$s · billed %3$s hours"
+csv_labor_minor_text: "Labour (minor units, text)"

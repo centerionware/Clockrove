@@ -1,0 +1,5 @@
+navTime: "Време"
+navMore: "Още"
+navMenu: "Навигация"
+workspaceJobSection: "Работа: {name}"
+workspaceQuoteSection: "Оферта: {number}"

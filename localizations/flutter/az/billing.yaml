@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimum saatlar, sonra dəqiq vaxt"
+billingModeRoundTotalUp: "Ümumi vaxtı ən yaxın tam saata yuvarlaqlaşdır"
+minimumHoursSummary: "{hours} saat"

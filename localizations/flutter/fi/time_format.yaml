@@ -1,0 +1,3 @@
+durationHoursMinutes: "{hours} t {minutes} min"
+durationHoursMinutesSeconds: "{hours} t {minutes} min {seconds} s"
+timeUtcOffset: " (UTC{offset})"

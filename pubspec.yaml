@@ -35,20 +35,75 @@ flutter:
   assets:
     - localizations/
     - localizations/flutter/
+    - localizations/regions/
+    - localizations/flutter/af/
+    - localizations/flutter/am/
     - localizations/flutter/ar/
+    - localizations/flutter/az/
+    - localizations/flutter/be/
+    - localizations/flutter/bg/
     - localizations/flutter/bn/
+    - localizations/flutter/ca/
+    - localizations/flutter/cs/
+    - localizations/flutter/da/
     - localizations/flutter/de/
+    - localizations/flutter/el/
     - localizations/flutter/en/
     - localizations/flutter/es/
+    - localizations/flutter/et/
+    - localizations/flutter/eu/
+    - localizations/flutter/fa/
+    - localizations/flutter/fi/
+    - localizations/flutter/fil/
     - localizations/flutter/fr/
+    - localizations/flutter/gl/
+    - localizations/flutter/gu/
+    - localizations/flutter/he/
     - localizations/flutter/hi/
+    - localizations/flutter/hr/
+    - localizations/flutter/hu/
+    - localizations/flutter/hy/
     - localizations/flutter/id/
+    - localizations/flutter/is/
     - localizations/flutter/it/
     - localizations/flutter/ja/
+    - localizations/flutter/ka/
+    - localizations/flutter/kk/
+    - localizations/flutter/km/
+    - localizations/flutter/kn/
     - localizations/flutter/ko/
+    - localizations/flutter/ky/
+    - localizations/flutter/lo/
+    - localizations/flutter/lt/
+    - localizations/flutter/lv/
+    - localizations/flutter/mk/
+    - localizations/flutter/ml/
+    - localizations/flutter/mn/
+    - localizations/flutter/mr/
+    - localizations/flutter/ms/
+    - localizations/flutter/my/
+    - localizations/flutter/nb/
+    - localizations/flutter/ne/
+    - localizations/flutter/nl/
+    - localizations/flutter/pa/
+    - localizations/flutter/pl/
     - localizations/flutter/pt/
+    - localizations/flutter/rm/
+    - localizations/flutter/ro/
     - localizations/flutter/ru/
+    - localizations/flutter/si/
+    - localizations/flutter/sk/
+    - localizations/flutter/sl/
+    - localizations/flutter/sq/
+    - localizations/flutter/sr/
+    - localizations/flutter/sv/
+    - localizations/flutter/sw/
+    - localizations/flutter/ta/
+    - localizations/flutter/te/
+    - localizations/flutter/th/
     - localizations/flutter/tr/
+    - localizations/flutter/uk/
+    - localizations/flutter/ur/
     - localizations/flutter/vi/
     - localizations/flutter/zh-Hans/
     - localizations/flutter/zh-Hant/

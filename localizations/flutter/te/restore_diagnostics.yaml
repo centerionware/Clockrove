@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "ఈ బ్యాకప్ డేటా ఫార్మాట్‌కు మద్దతు లేదు."
+restoreStageLimit: "పునరుద్ధరణకు బ్యాకప్ చాలా పెద్దది."
+restoreInvalidHistory: "ఈ బ్యాకప్‌లో మార్పుల చరిత్ర సరిపోలడం లేదు."

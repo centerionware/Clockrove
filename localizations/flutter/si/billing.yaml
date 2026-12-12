@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "අවම පැය, ඉන්පසු නිවැරදි කාලය"
+billingModeRoundTotalUp: "මුළු කාලය ළඟම පැයට වටයන්න"
+minimumHoursSummary: "පැය {hours}"

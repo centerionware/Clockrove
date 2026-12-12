@@ -344,9 +344,29 @@ class WidgetHostDeviceTest {
             instrumentation.runOnMainSync { assertTrue(taskView!!.findViewById<View>(R.id.widget_action).performClick()) }
             until("Combined clock-out must stop work without Flutter or GPS") { repository.snapshot().running == null }
             until("Combined clock-out must refresh every widget") {
-                taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                taskView!!.findViewById<View>(R.id.widget_elapsed)?.visibility == View.GONE &&
+                    taskView.findViewById<View>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic task scope" &&
+                    taskView.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
                     view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
+            }
+            // The combined widget defaults to a different job from the one
+            // stopped on Timer. Verify the title, action and clock without
+            // injecting a test-side refresh after the stop.
+            val restart = instrumentation.addMonitor(WidgetStartActivity::class.java.name, null, false)
+            instrumentation.runOnMainSync { assertTrue(view!!.findViewById<View>(R.id.widget_action).performClick()) }
+            assertTrue(instrumentation.waitForMonitorWithTimeout(restart, 30000) is WidgetStartActivity)
+            until("Combined must follow the other widget's active job") {
+                taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
+                    taskView.findViewById<View>(R.id.widget_elapsed)?.visibility == View.VISIBLE &&
+                    view!!.findViewById<View>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
+            }
+            instrumentation.runOnMainSync { assertTrue(view!!.findViewById<View>(R.id.widget_action).performClick()) }
+            until("Stopping on Timer must restore Combined's different default job") {
+                repository.snapshot().running == null &&
+                    taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                    taskView.findViewById<View>(R.id.widget_elapsed)?.visibility == View.GONE &&
+                    taskView.findViewById<View>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic task scope"
             }
             // waitForMonitorWithTimeout removes its monitor after the first hit,
             // so the second launch needs a fresh monitor.
@@ -355,21 +375,24 @@ class WidgetHostDeviceTest {
             val combinedStart = instrumentation.waitForMonitorWithTimeout(combinedStartMonitor, 30000)
             assertTrue("Combined clock-in must launch the native start activity", combinedStart is WidgetStartActivity)
             until("Combined clock-in must refresh every widget") {
-                taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                taskView!!.findViewById<View>(R.id.widget_elapsed)?.visibility == View.VISIBLE &&
+                    taskView.findViewById<View>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
+                    taskView.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
                     view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
             }
             instrumentation.runOnMainSync { assertTrue(secondView!!.findViewById<View>(R.id.widget_action).performClick()) }
             until("Single-widget clock-out must refresh every widget") {
                 repository.snapshot().running == null &&
-                    taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
+                    taskView!!.findViewById<View>(R.id.widget_elapsed)?.visibility == View.GONE &&
+                    taskView.findViewById<View>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic task scope" &&
+                    taskView.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic task scope" &&
                     view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer" &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == "Clock in to Synthetic native timer"
             }
-            val entries = listOf(
-                repository.sessionHistory(job).page.entries.single(),
-                repository.sessionHistory(taskJob).page.entries.single(),
-            )
+            val timerEntries = repository.sessionHistory(job).page.entries
+            assertEquals(2, timerEntries.size)
+            val entries = timerEntries + repository.sessionHistory(taskJob).page.entries.single()
             entries.forEach { entry ->
                 assertEquals("WIDGET", entry.origin)
                 assertTrue((entry.end ?: entry.start) > entry.start)

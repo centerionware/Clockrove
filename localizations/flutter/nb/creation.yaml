@@ -1,0 +1,7 @@
+creationJob: "Oppdrag"
+creationQuote: "Tilbud"
+creationName: "Navn"
+creationHelp: "Registrer arbeid eller lag et anslag for en kunde."
+quoteAcceptAndCreateJob: "Godta og opprett oppdrag"
+quoteAcceptAndLinkJob: "Godta og knytt til oppdrag"
+quoteAcceptedContinue: "Tilbud godtatt. Fortsett å konfigurere oppdraget."

@@ -1,0 +1,8 @@
+historical_quote_notice: "نرخ‌نامه قدیمی: %1$s نسخهٔ %2$s. نسخهٔ صادرشدهٔ فعلی %3$s است. این برآورد فاکتور یا درخواست پرداخت نیست."
+quote_pdf_attachment: "PDF نرخ‌نامه"
+share_quote: "اشتراک‌گذاری نرخ‌نامه"
+pdf_quote_title: "نرخ‌نامه"
+quote_email_reference: "نرخ‌نامه %1$s · نسخهٔ %2$s"
+quote_email_body: "سلام %1$s،\n\nنرخ‌نامه %2$s پیوست شده است.\nجمع برآورد: %3$s %4$s\n\n%5$s"
+quote_email_estimate_notice: "نرخ‌نامه — فقط برآورد است و فاکتور نیست."
+quote_email_custom_subject: "نرخ‌نامه · %1$s"

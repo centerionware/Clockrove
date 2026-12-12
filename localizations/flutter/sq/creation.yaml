@@ -1,0 +1,7 @@
+creationJob: "Punë"
+creationQuote: "Ofertë"
+creationName: "Emri"
+creationHelp: "Regjistro punë ose përgatit parashikim për një klient."
+quoteAcceptAndCreateJob: "Prano dhe krijo punë"
+quoteAcceptAndLinkJob: "Prano dhe lidh me punën"
+quoteAcceptedContinue: "Oferta u pranua. Vazhdo konfigurimin e punës."

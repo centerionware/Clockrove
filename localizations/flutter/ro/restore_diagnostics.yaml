@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Copia folosește un format de date neacceptat."
+restoreStageLimit: "Copia este prea mare pentru a fi pregătită pentru restaurare."
+restoreInvalidHistory: "Istoricul modificărilor din copie este inconsistent."

@@ -81,9 +81,9 @@ class ClockroveApp extends ConsumerWidget {
     locale: appLanguages[ref.watch(languagePreferenceProvider).value]?.$1,
     supportedLocales: AppLocalizations.supportedLocales,
     localeListResolutionCallback: AppLocalizations.resolveDeviceLocales,
-    localizationsDelegates: const [
+    localizationsDelegates: [
       AppLocalizations.delegate,
-      ...GlobalMaterialLocalizations.delegates,
+      ...AppLocalizations.frameworkDelegates,
     ],
     debugShowCheckedModeBanner: false,
     builder: (context, child) => _workspaceNavigationHost(child),

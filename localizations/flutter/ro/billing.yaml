@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minim de ore, apoi timpul exact"
+billingModeRoundTotalUp: "Rotunjește durata totală la cea mai apropiată oră"
+minimumHoursSummary: "{hours} ore"

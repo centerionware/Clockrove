@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Ελάχιστες ώρες και μετά ακριβής χρόνος"
+billingModeRoundTotalUp: "Στρογγυλοποίηση στην κοντινότερη ώρα"
+minimumHoursSummary: "{hours} ώρες"

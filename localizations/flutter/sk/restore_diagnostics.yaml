@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Záloha používa nepodporovaný formát údajov."
+restoreStageLimit: "Záloha je príliš veľká na prípravu obnovenia."
+restoreInvalidHistory: "História zmien v zálohe nie je konzistentná."

@@ -1,0 +1,5 @@
+navTime: "Laikas"
+navMore: "Daugiau"
+navMenu: "Naršymas"
+workspaceJobSection: "Darbas: {name}"
+workspaceQuoteSection: "Sąmata: {number}"

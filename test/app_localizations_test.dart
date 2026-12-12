@@ -35,14 +35,18 @@ void main() {
           AppLocalizations.supportedLocales,
         );
 
+    expect(resolve([const Locale('nl')]), const Locale('nl'));
+    expect(resolve([const Locale('no', 'NO')]), const Locale('nb'));
+    expect(resolve([const Locale('zh', 'HK')]), appLanguages['zh-Hant-HK']!.$1);
+    expect(resolve([const Locale('pt', 'BR')]), const Locale('pt', 'BR'));
     expect(resolve([const Locale('es', 'MX')]), const Locale('es'));
     expect(resolve([const Locale('zh', 'TW')]), appLanguages['zh-Hant']!.$1);
     expect(resolve([const Locale('zh', 'CN')]), appLanguages['zh-Hans']!.$1);
     expect(
-      resolve([const Locale('nl'), const Locale('fr')]),
+      resolve([const Locale('eo'), const Locale('fr')]),
       const Locale('fr'),
     );
-    expect(resolve([const Locale('nl')]), const Locale('en'));
+    expect(resolve([const Locale('eo')]), const Locale('en'));
   });
 
   test('an override reloads from storage and can be cleared', () async {

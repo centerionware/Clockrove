@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Ең аз сағат саны, одан әрі нақты уақыт"
+billingModeRoundTotalUp: "Жалпы уақытты ең жақын бүтін сағатқа дөңгелектеу"
+minimumHoursSummary: "{hours} сағат"

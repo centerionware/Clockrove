@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Ez a mentés nem támogatott adatformátumot használ."
+restoreStageLimit: "A mentés túl nagy a visszaállítás előkészítéséhez."
+restoreInvalidHistory: "A mentés változási előzményei ellentmondásosak."

@@ -66,7 +66,7 @@ class QuoteScopeTest {
         assertEquals("QUOTE_ALREADY_DECIDED", repository.applyQuoteScope("other-direct", version, draft).conflict)
         val accepted = repository.quote("quote")
         assertEquals(original, accepted.latest!!.payload)
-        assertEquals("ACCEPTED", accepted.latest!!.decision)
+        assertEquals("ACCEPTED", accepted.latest.decision)
         assertEquals(mapOf("tile" to "scope-job"), accepted.linkedJobs)
         assertEquals(listOf("quote"), repository.quotes(status = "ACCEPTED", jobId = "scope-job").page.entries.map { it.id })
         assertTrue(repository.quotes(jobId = "other-job").page.entries.isEmpty())
@@ -148,8 +148,8 @@ class QuoteScopeTest {
         val accepted = inspect { QuoteInvoiceReviewStore.review(it, request, actualChoices(listOf("scope-task")).copy(note = "")) }
         assertNull(accepted.problem)
         assertEquals(BigInteger("37500"), accepted.value!!.report.totals.single().amountMinor)
-        assertEquals(75000, accepted.value!!.taxUnits)
-        assertEquals("260000", accepted.value!!.context.tasks.single().accepted.quantity)
+        assertEquals(75000, accepted.value.taxUnits)
+        assertEquals("260000", accepted.value.context.tasks.single().accepted.quantity)
         val current = inspect { QuoteInvoiceReviewStore.review(it, request, actualChoices(listOf("scope-task")).copy(currentPrices = true, currentTax = true, currentParty = true)) }
         assertNull(current.problem); assertEquals(BigInteger("29970"), current.value!!.report.totals.single().amountMinor)
         assertEquals(100000, current.value!!.taxUnits); assertFalse(current.value!!.acceptedParty)

@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Šajā dublējumā izmantots neatbalstīts datu formāts."
+restoreStageLimit: "Dublējums ir pārāk liels, lai to sagatavotu atjaunošanai."
+restoreInvalidHistory: "Izmaiņu vēsture šajā dublējumā ir pretrunīga."

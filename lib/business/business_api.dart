@@ -70,6 +70,7 @@ String localizedMoney(
 
 String _numberLocale(BuildContext context) {
   final locale = Localizations.localeOf(context);
+  if (locale.languageCode == 'rm') return 'de_CH';
   // Clockrove's Arabic catalog uses Arabic-Indic digits for displayed amounts.
   return locale.toLanguageTag() == 'ar' ? 'ar_EG' : locale.toLanguageTag();
 }

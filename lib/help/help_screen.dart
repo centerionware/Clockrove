@@ -12,6 +12,7 @@ enum HelpTopic {
   boards(AppMessage.helpBoards, AppMessage.helpBoardsBody),
   reports(AppMessage.helpReports, AppMessage.helpReportsBody),
   billing(AppMessage.helpBilling, AppMessage.helpBillingBody),
+  receipts(AppMessage.creditReceiptTitle, AppMessage.helpCreditReceiptBody),
   widgets(AppMessage.helpWidgets, AppMessage.helpWidgetsBody),
   locationHistory(
     AppMessage.helpLocationHistory,
@@ -29,6 +30,7 @@ enum HelpTopic {
     HelpTopic.boards => Icons.view_kanban_outlined,
     HelpTopic.reports => Icons.bar_chart,
     HelpTopic.billing => Icons.receipt_long,
+    HelpTopic.receipts => Icons.receipt_outlined,
     HelpTopic.widgets => Icons.widgets_outlined,
     HelpTopic.automation => Icons.location_on_outlined,
     HelpTopic.locationHistory => Icons.history,
@@ -48,6 +50,11 @@ enum HelpTopic {
     HelpTopic.locationHistory => const [
       AppMessage.jobs,
       AppMessage.historyListTitle,
+    ],
+    HelpTopic.receipts => const [
+      AppMessage.jobs,
+      AppMessage.jobCredits,
+      AppMessage.creditReceiptOpen,
     ],
     HelpTopic.widgets => const [],
   };
@@ -80,11 +87,15 @@ class _HelpScreenState extends State<HelpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topics = HelpTopic.values.where(
-      (topic) =>
-          topic.title.of(context).toLowerCase().contains(_query) ||
-          topic.body(context).toLowerCase().contains(_query),
-    );
+    final terms = _query.split(RegExp(r'\s+'));
+    final topics = HelpTopic.values.where((topic) {
+      final text = [
+        topic.title.of(context),
+        for (final step in topic.path) step.of(context),
+        topic.body(context),
+      ].join(' ').toLowerCase();
+      return terms.every(text.contains);
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(AppMessage.help.of(context)),

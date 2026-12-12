@@ -1,0 +1,7 @@
+creationJob: "งาน"
+creationQuote: "ใบเสนอราคา"
+creationName: "ชื่อ"
+creationHelp: "บันทึกงานหรือจัดทำประมาณการให้ลูกค้า"
+quoteAcceptAndCreateJob: "ยอมรับและสร้างงาน"
+quoteAcceptAndLinkJob: "ยอมรับและเชื่อมโยงกับงาน"
+quoteAcceptedContinue: "ยอมรับใบเสนอราคาแล้ว ตั้งค่างานต่อได้เลย"

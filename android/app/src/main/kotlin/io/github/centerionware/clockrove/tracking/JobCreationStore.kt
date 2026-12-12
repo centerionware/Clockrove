@@ -1,9 +1,10 @@
 package io.github.centerionware.clockrove.tracking
 
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 
 internal object JobCreationStore {
-    fun create(db: SQLiteDatabase, id: String, name: String, customerId: String?, at: Long): String? {
+    fun create(db: SQLiteDatabase, id: String, name: String, customerId: String?, at: Long, strings: Context): String? {
         if (id.isBlank() || id.length > 128 || name.isBlank() || name.length > 240) return "INVALID_JOB"
         if (db.rawQuery(
             "SELECT id FROM jobs WHERE id=? UNION ALL SELECT entity_id FROM entity_heads WHERE kind='job' AND entity_id=? UNION ALL SELECT id FROM job_deletions WHERE id=? LIMIT 1",
@@ -14,7 +15,7 @@ internal object JobCreationStore {
         ).use { it.moveToFirst() }) return "CUSTOMER_UNAVAILABLE"
         db.execSQL("INSERT INTO jobs(id,name,customer_id,currency,billing_mode) SELECT ?,?,?,currency,default_billing_mode FROM app_settings WHERE id=1",
             arrayOf<Any?>(id, name.trim(), customerId))
-        BusinessSchema.seedBoard(db, id, at)
+        BusinessSchema.seedBoard(db, id, at, strings)
         RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, at,
             where = "id=?", args = arrayOf(id), origin = "MANUAL")
         return null

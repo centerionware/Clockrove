@@ -1,0 +1,5 @@
+navTime: "Čas"
+navMore: "Další"
+navMenu: "Navigace"
+workspaceJobSection: "Zakázka: {name}"
+workspaceQuoteSection: "Nabídka: {number}"

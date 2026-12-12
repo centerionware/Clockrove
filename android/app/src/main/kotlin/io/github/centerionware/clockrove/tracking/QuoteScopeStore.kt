@@ -101,7 +101,7 @@ internal object QuoteScopeStore {
         }
         if (!exists) {
             db.execSQL("INSERT INTO jobs(id,name,currency,billing_mode,customer_id,hourly_rate_minor) VALUES(?,?,?,?,?,?)", arrayOf<Any?>(value.jobId, value.newJobName!!.trim(), source.currency, targetMode, source.customerId, MoneyMath.legacy(rate)))
-            BusinessSchema.seedBoard(db, value.jobId, at)
+            BusinessSchema.seedBoard(db, value.jobId, at, strings)
             MoneyStore.save(db, "job_money", value.jobId, value.jobId, rate, at)
             BillingTaxStore.saveJob(db, value.jobId, source.taxUnits, at)
             RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, at, where = "id=?", args = arrayOf(value.jobId))

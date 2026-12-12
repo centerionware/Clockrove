@@ -175,7 +175,7 @@ class TimerRepository internal constructor(context: Context,
         db.beginTransaction()
         try {
             db.execSQL("INSERT INTO jobs(id,name,currency,billing_mode) SELECT ?,?,currency,default_billing_mode FROM app_settings WHERE id=1", arrayOf(id, name))
-            BusinessSchema.seedBoard(db, id, wallClock())
+            BusinessSchema.seedBoard(db, id, wallClock(), localizedContext(appContext))
             RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, wallClock(), where = "id=?", args = arrayOf(id))
             db.execSQL("UPDATE state SET version=version+1 WHERE id=1")
             db.setTransactionSuccessful()
@@ -515,7 +515,7 @@ class TimerRepository internal constructor(context: Context,
     @Synchronized
     internal fun createJob(id: String, version: Long, jobId: String, name: String, customerId: String? = null): Outcome =
         boardChange(id, version, "JOB_CREATE", listOf(jobId, name) + listOfNotNull(customerId)) {
-            JobCreationStore.create(it, jobId, name, customerId, wallClock())
+            JobCreationStore.create(it, jobId, name, customerId, wallClock(), localizedContext(appContext))
         }
     @Synchronized
     internal fun saveColumn(id: String, version: Long, columnId: String, jobId: String, name: String, completed: Boolean): Outcome =
@@ -676,6 +676,20 @@ class TimerRepository internal constructor(context: Context,
         boardChange(id, version, "GPS_RANGE_DELETE", listOf(range.jobId, range.startUtcMillis,
             range.endUtcMillis, range.timezoneId)) { GpsDeletionStore.delete(it, range, wallClock()) }
 
+    internal data class CreditReceipt(val entry: JobCreditStore.Entry, val jobName: String,
+        val currency: String, val digits: Int, val customer: BusinessStore.Customer?,
+        val company: BusinessStore.Settings, val logo: ByteArray?)
+    /** Live credit plus the customer/company context a receipt needs; never allocates a number. */
+    @Synchronized
+    internal fun creditReceipt(jobId: String, creditId: String): CreditReceipt {
+        val db = helper.readableDatabase
+        val job = BusinessStore.job(db, jobId)
+        return CreditReceipt(
+            JobCreditStore.entry(db, jobId, creditId), job.settings.name, job.settings.currency,
+            java.util.Currency.getInstance(job.settings.currency).defaultFractionDigits,
+            job.customer, BusinessStore.settings(db), logo().bytes,
+        )
+    }
     @Synchronized
     internal fun quote(id: String): QuoteStore.QuoteContext {
         val db = helper.readableDatabase

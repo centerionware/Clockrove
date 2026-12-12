@@ -48,7 +48,13 @@ void main(List<String> arguments) {
     if (yaml.parent.path != 'localizations') continue;
     final tag = yaml.uri.pathSegments.last.replaceFirst('.yaml', '');
     if (tag == 'en') continue;
-    final qualifier = tag.contains('-') ? 'b+${tag.replaceAll('-', '+')}' : tag;
+    // Match the Android resource qualifiers used by android_catalog.py.
+    final qualifier = switch (tag) {
+      'he' => 'iw',
+      'id' => 'in',
+      _ when tag.contains('-') => 'b+${tag.replaceAll('-', '+')}',
+      _ => tag,
+    };
     final missing = defaultKeys.difference(
       _resourceKeys('$resourceRoot/values-$qualifier'),
     );

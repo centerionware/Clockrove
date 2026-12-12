@@ -1,0 +1,7 @@
+creationJob: "Posao"
+creationQuote: "Ponuda"
+creationName: "Naziv"
+creationHelp: "Zabilježite rad ili pripremite procjenu za klijenta."
+quoteAcceptAndCreateJob: "Prihvati i izradi posao"
+quoteAcceptAndLinkJob: "Prihvati i poveži s poslom"
+quoteAcceptedContinue: "Ponuda je prihvaćena. Nastavite postavljati posao."

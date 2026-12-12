@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Sandaran ini menggunakan format data yang tidak disokong."
+restoreStageLimit: "Sandaran ini terlalu besar untuk disediakan bagi pemulihan."
+restoreInvalidHistory: "Sejarah perubahan dalam sandaran ini tidak konsisten."

@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "न्यूनतम घण्टा, त्यसपछि वास्तविक समय"
+billingModeRoundTotalUp: "कुल समय नजिकको घण्टामा गोलाउनुहोस्"
+minimumHoursSummary: "{hours} घण्टा"

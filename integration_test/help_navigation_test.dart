@@ -15,9 +15,9 @@ void main() {
       MaterialApp(
         locale: const Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
+        localizationsDelegates: [
           AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
+          ...AppLocalizations.frameworkDelegates,
         ],
         home: const HelpScreen(),
       ),

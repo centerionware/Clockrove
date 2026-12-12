@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Mínim d’hores i després temps exacte"
+billingModeRoundTotalUp: "Arrodoneix el temps total a l’hora més propera"
+minimumHoursSummary: "{hours} hores"

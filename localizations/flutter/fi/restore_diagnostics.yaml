@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Varmuuskopion tietomuotoa ei tueta."
+restoreStageLimit: "Varmuuskopio on liian suuri palautuksen valmisteluun."
+restoreInvalidHistory: "Varmuuskopion muutoshistoria on ristiriitainen."

@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Мінімум гадзін, потым дакладны час"
+billingModeRoundTotalUp: "Акругляць агульны час да найбліжэйшай гадзіны"
+minimumHoursSummary: "Гадзін: {hours}"

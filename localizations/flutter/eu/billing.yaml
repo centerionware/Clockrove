@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Gutxieneko orduak eta ondoren denbora zehatza"
+billingModeRoundTotalUp: "Biribildu guztizko denbora hurbileneko ordura"
+minimumHoursSummary: "{hours} ordu"

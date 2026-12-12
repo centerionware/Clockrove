@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Jam minimum, kemudian masa tepat"
+billingModeRoundTotalUp: "Bundarkan jumlah masa kepada jam terdekat"
+minimumHoursSummary: "{hours} jam"

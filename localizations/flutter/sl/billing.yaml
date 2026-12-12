@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Najmanjše število ur, nato točen čas"
+billingModeRoundTotalUp: "Zaokroži skupni čas na najbližjo uro"
+minimumHoursSummary: "{hours} h"

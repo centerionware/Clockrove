@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Lágmarkstímar, síðan nákvæmur tími"
+billingModeRoundTotalUp: "Námunda heildartíma að næstu heilu klukkustund"
+minimumHoursSummary: "{hours} klukkustundir"

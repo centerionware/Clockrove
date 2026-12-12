@@ -481,17 +481,34 @@ clockrove_app_process_pids() {
   return 2
 }
 
-# Flutter's integration_test driver performs its own APK installation, outside
-# clockrove_install_apk. Retry only the reproduced failure where the bounded
-# command timeout interrupts that install before any tests start. A successful
-# retry is accepted only when the actual test emits its success result marker.
-# A caller may provide a function hook to restore synthetic state after the
-# confirmed reboot and before the one retry.
+# The expanded reporter counts a loader error as a failure even when no test
+# has run. Reject any progress beyond the crypto suite's initial load.
+clockrove_crypto_vm_startup_failure() {
+  local log="$1"
+  grep -Eq 'Failed to load ".*/?integration_test/backup_crypto_benchmark_test\.dart": .*(Failed to start Dart Development Service|Connecting to the VM Service timed out|The VM Service is not available on the test device|Connection refused|Connection closed)' "$log" &&
+    ! grep -Eq 'BACKUP_(STREAMING_ENVELOPE_|CRYPTO_)BENCHMARK ' "$log" &&
+    ! clockrove_flutter_test_has_started <(
+      grep -Ev '^[0-9]{2}:[0-9]{2} [+]0 -1: (loading ([^[:space:]]*/)?integration_test/backup_crypto_benchmark_test\.dart \[E\]|Some tests failed\.)[[:space:]]*$' "$log"
+    )
+}
+
+# Limit Flutter to two attempts total, including any install-timeout recovery.
+# Only the first, stateless crypto suite can restart a disconnected emulator.
 clockrove_run_flutter_integration_test() {
   local api="$1"
   local label="$2"
   local success_pattern="$3"
   shift 3
+  local startup_recovery=''
+  if [[ "${1:-}" == --startup-recovery ]]; then
+    startup_recovery="${2:-}"
+    if [[ "$label" != backup-crypto-benchmark || ! "$startup_recovery" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] ||
+      ! declare -F "$startup_recovery" >/dev/null; then
+      echo 'Startup recovery requires the crypto benchmark and a recovery function.' >&2
+      return 2
+    fi
+    shift 2
+  fi
   local before_retry_hook=''
   if [[ "${1:-}" == --before-retry-hook ]]; then
     before_retry_hook="${2:-}"
@@ -535,6 +552,14 @@ clockrove_run_flutter_integration_test() {
       status=$?
       cat "$attempt_log"
       echo "Flutter integration test $label failed with exit $status." >&2
+    fi
+
+    if (( attempt == 1 && status == 1 )) && [[ -n "$startup_recovery" ]] &&
+      clockrove_crypto_vm_startup_failure "$attempt_log"; then
+      echo 'Crypto suite could not connect to the VM during loading. Restarting the emulator once.'
+      "$startup_recovery" "$api" || return 2
+      attempt=2
+      continue
     fi
 
     if (( attempt != 1 || status != 124 )) ||

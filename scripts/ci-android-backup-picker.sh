@@ -17,6 +17,7 @@ fixture_log="$results/backup-picker-fixture.txt"
 fixture_file="$(mktemp "$RUNNER_TEMP/clockrove-picker.XXXXXX")"
 legacy_source=
 legacy_tools=
+fixture_active=false
 clear_fixture_app() {
   local result
   if ! result="$(timeout 30 adb -s emulator-5554 shell pm clear "$package" 2>&1)" ||
@@ -30,7 +31,12 @@ cleanup_picker() {
   trap - EXIT
   timeout 30 adb -s emulator-5554 shell am force-stop com.android.documentsui >/dev/null 2>&1 || true
   timeout 30 adb -s emulator-5554 shell am force-stop com.google.android.documentsui >/dev/null 2>&1 || true
-  timeout 30 adb -s emulator-5554 shell pm clear "$package" >/dev/null 2>&1 || true
+  if [[ "$fixture_active" == true ]]; then
+    # A failed export must not block subsequent native suites with a stale signer.
+    timeout 30 adb -s emulator-5554 uninstall "$package" >/dev/null 2>&1 || true
+  else
+    timeout 30 adb -s emulator-5554 shell pm clear "$package" >/dev/null 2>&1 || true
+  fi
   timeout 30 adb -s emulator-5554 shell rm -f "$shared_fixture" >/dev/null 2>&1 || true
   timeout 30 adb -s emulator-5554 shell rmdir "$shared_directory" >/dev/null 2>&1 || true
   rm -f "$fixture_file"
@@ -61,13 +67,12 @@ if [[ "$api" == 24 ]]; then
   tar -xf "$legacy_tools/sdk.tar.xz" -C "$legacy_tools"
   rm -f "$legacy_tools/sdk.tar.xz"
   fixture_source="$legacy_source"
-  # A retry after PackageManager times out can see the fixture app installed.
-  # The preceding benchmark normally uninstalls the current APK.
-  timeout 30 adb -s emulator-5554 uninstall "$package" >/dev/null 2>&1 || true
-else
-  clockrove_install_apk "$api" app "$app_apk"
-  clear_fixture_app
 fi
+# The Flutter fixture and the preserved validation APK can have different
+# debug signers even when built from the same revision. Start the exporter
+# on a clean emulator package slot on both APIs. It may already be absent.
+timeout 30 adb -s emulator-5554 uninstall "$package" >/dev/null 2>&1 || true
+fixture_active=true
 (
   cd "$fixture_source" || exit 1
   if [[ "$api" == 24 ]]; then
@@ -90,10 +95,13 @@ timeout 30 adb -s emulator-5554 exec-out run-as "$package" cat "$fixture_path" >
 if [[ "$api" == 24 ]]; then
   grep -q 'schema=16 format=1 envelope=CLKROVE1' "$fixture_log"
   [[ "$(head -c 8 "$fixture_file")" == CLKROVE1 ]]
-  timeout 30 adb -s emulator-5554 uninstall "$package"
 else
   [[ "$(head -c 8 "$fixture_file")" == CLKARCH1 ]]
 fi
+# Only the validated host copy should cross into the independent restore.
+# Clearing app data alone leaves the fixture signature registered.
+timeout 30 adb -s emulator-5554 uninstall "$package"
+fixture_active=false
 for picker in com.android.documentsui com.google.android.documentsui; do
   timeout 30 adb -s emulator-5554 shell pm enable --user 0 "$picker" >/dev/null 2>&1 || true
 done

@@ -1,0 +1,5 @@
+navTime: "Temps"
+navMore: "Més"
+navMenu: "Navegació"
+workspaceJobSection: "Feina: {name}"
+workspaceQuoteSection: "Pressupost: {number}"

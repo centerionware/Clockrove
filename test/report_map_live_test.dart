@@ -67,7 +67,7 @@ Widget _map({
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: [
       if (messages != null) _LoadedCatalog(messages),
-      ...GlobalMaterialLocalizations.delegates,
+      ...AppLocalizations.frameworkDelegates,
     ],
     home: ReportMap(
       points: points,

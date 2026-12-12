@@ -105,7 +105,12 @@ class QuoteBillingDeviceTest {
     private fun reveal(label: String, editable: Boolean = false) {
         var reset = false
         until("Actual app never exposed $label") {
-            if (find(label, editable) != null) true else {
+            if (find(label, editable) != null) {
+                // A fling can still be settling when the node first appears.
+                // Only report success once it survives the frame idle.
+                automation.waitForIdle(100, 1000)
+                find(label, editable) != null
+            } else {
                 if (!reset) {
                     scrollToStart()
                     reset = true

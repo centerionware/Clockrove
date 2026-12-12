@@ -1,0 +1,5 @@
+navTime: "Tid"
+navMore: "Mere"
+navMenu: "Navigation"
+workspaceJobSection: "Opgave: {name}"
+workspaceQuoteSection: "Tilbud: {number}"

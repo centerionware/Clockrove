@@ -1,3 +1,5 @@
 navTime: "الوقت"
 navMore: "المزيد"
 navMenu: "التنقل"
+workspaceJobSection: "الوظيفة: {name}"
+workspaceQuoteSection: "عرض السعر: {number}"

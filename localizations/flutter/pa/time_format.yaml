@@ -1,0 +1,3 @@
+durationHoursMinutes: "{hours} ਘੰ {minutes} ਮਿੰ"
+durationHoursMinutesSeconds: "{hours} ਘੰ {minutes} ਮਿੰ {seconds} ਸਕਿੰ"
+timeUtcOffset: " (UTC{offset})"

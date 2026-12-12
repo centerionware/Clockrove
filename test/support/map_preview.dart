@@ -7,10 +7,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+// SyntheticTiles renders locally. Keep fixture URLs off public tile servers.
+const _previewSettings = MapProviderSettings(
+  urlTemplate: 'https://tiles.example.test/{z}/{x}/{y}.png',
+);
+
 class TestMapProviderSettingsApi implements MapProviderSettingsApi {
-  const TestMapProviderSettingsApi({
-    this.settings = const MapProviderSettings(),
-  });
+  const TestMapProviderSettingsApi({this.settings = _previewSettings});
 
   final MapProviderSettings settings;
 
@@ -18,7 +21,7 @@ class TestMapProviderSettingsApi implements MapProviderSettingsApi {
   Future<MapProviderSettings> read() async => settings;
 
   @override
-  Future<MapProviderSettings> reset() async => const MapProviderSettings();
+  Future<MapProviderSettings> reset() async => _previewSettings;
 
   @override
   Future<MapProviderSettings> save(

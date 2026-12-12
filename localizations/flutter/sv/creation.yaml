@@ -1,0 +1,7 @@
+creationJob: "Uppdrag"
+creationQuote: "Offert"
+creationName: "Namn"
+creationHelp: "Registrera arbete eller förbered ett kostnadsförslag åt en kund."
+quoteAcceptAndCreateJob: "Godkänn och skapa uppdrag"
+quoteAcceptAndLinkJob: "Godkänn och koppla till uppdrag"
+quoteAcceptedContinue: "Offerten godkänd. Fortsätt ställa in uppdraget."

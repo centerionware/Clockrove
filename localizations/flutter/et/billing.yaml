@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Esmalt miinimumtunnid, seejärel täpne aeg"
+billingModeRoundTotalUp: "Ümarda koguaeg lähima täistunnini"
+minimumHoursSummary: "{hours} tundi"

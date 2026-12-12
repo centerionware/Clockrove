@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "किमान तास, त्यानंतर अचूक वेळ"
+billingModeRoundTotalUp: "एकूण वेळ जवळच्या तासापर्यंत पूर्णांकित करा"
+minimumHoursSummary: "{hours} तास"

@@ -1,3 +1,5 @@
 navTime: "समय"
 navMore: "अधिक"
 navMenu: "नेविगेशन"
+workspaceJobSection: "कार्य: {name}"
+workspaceQuoteSection: "कोटेशन: {number}"

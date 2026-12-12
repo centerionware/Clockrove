@@ -106,6 +106,17 @@ internal object JobCreditStore {
         )
     }
 
+    /** One currently valid credit, for a receipt that can still be sent. */
+    fun entry(db: SQLiteDatabase, jobId: String, creditId: String): Entry {
+        require(idPattern.matches(jobId) && idPattern.matches(creditId)) { "INVALID_JOB_CREDIT" }
+        val currency = db.rawQuery("SELECT currency FROM jobs WHERE id=?", arrayOf(jobId)).use {
+            require(it.moveToFirst()) { "JOB_UNAVAILABLE" }
+            it.getString(0)
+        }
+        return entries(db, jobId, currency).firstOrNull { it.id == creditId }
+            ?: throw IllegalArgumentException("CREDIT_UNAVAILABLE")
+    }
+
     /** Credits in this job/currency not yet consumed by a live invoice. */
     fun available(db: SQLiteDatabase, jobId: String, currency: String): BigInteger {
         require(idPattern.matches(jobId) && BusinessStore.validCurrency(currency)) { "INVALID_JOB_CREDIT" }

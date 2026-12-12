@@ -28,7 +28,7 @@ import java.io.ByteArrayOutputStream
 /** Three native, paginated layouts. Render on a worker, outside repository writes. */
 internal object InvoicePdf {
     fun generate(context: Context, snapshot: InvoiceStore.Snapshot, logoBytes: ByteArray? = null, documentKind: String = "INVOICE", languageTag: String? = null): ByteArray {
-        require(documentKind in setOf("INVOICE", "QUOTE"))
+        require(documentKind in setOf("INVOICE", "QUOTE", "CREDIT"))
         val logo = logoBytes?.let {
             require(it.size <= ImageLimits.NORMALIZED_BYTES) { "INVALID_LOGO" }
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -40,7 +40,7 @@ internal object InvoicePdf {
             val document = PdfDocument()
             try {
                 val strings = localizedContext(context, languageTag)
-                val flow = Flow(document, snapshot, logo, documentKind == "QUOTE", strings)
+                val flow = Flow(document, snapshot, logo, documentKind == "QUOTE", strings, documentKind == "CREDIT")
                 flow.start()
                 snapshot.statement?.let {
                     flow.text(strings.getString(R.string.pdf_payment_recorded, ReportCsv.instant(it.created, "UTC")), 9f)
@@ -48,7 +48,11 @@ internal object InvoicePdf {
                     flow.space(8f)
                 }
                 flow.parties(snapshot, strings.getString(
-                    if (documentKind == "QUOTE") R.string.pdf_prepared_for else R.string.pdf_bill_to,
+                    when (documentKind) {
+                        "QUOTE" -> R.string.pdf_prepared_for
+                        "CREDIT" -> R.string.pdf_received_from
+                        else -> R.string.pdf_bill_to
+                    },
                 ))
                 flow.text(snapshot.job, 18f, bold = true)
                 flow.text(snapshot.period, 10f)
@@ -58,8 +62,10 @@ internal object InvoicePdf {
                     flow.text(snapshot.header, 11f)
                     flow.space(12f)
                 } else flow.space(8f)
-                flow.tableHeader()
-                snapshot.lines.forEach { flow.line(it) }
+                if (!flow.receipt) {
+                    flow.tableHeader()
+                    snapshot.lines.forEach { flow.line(it) }
+                }
                 flow.total()
                 snapshot.statement?.let {
                     val paidLabel = when (it.kind) {
@@ -95,6 +101,7 @@ internal object InvoicePdf {
         val logo: Bitmap?,
         val quote: Boolean,
         val strings: Context,
+        val receipt: Boolean,
     ) {
         private data class PartyParagraph(val value: String, val size: Float, val bold: Boolean = false)
         private class PartyColumn(val paragraphs: List<PartyParagraph>) {
@@ -130,7 +137,8 @@ internal object InvoicePdf {
             page = document.startPage(PdfDocument.PageInfo.Builder(width, height, pageNumber).create())
             canvas.drawColor(if (classic) Color.rgb(253, 252, 248) else Color.WHITE)
             val heading = strings.getString(
-                if (quote) R.string.pdf_quote_title else when (data.statement?.kind) {
+                if (receipt) R.string.pdf_credit_receipt_title
+                else if (quote) R.string.pdf_quote_title else when (data.statement?.kind) {
                     "RECEIPT" -> R.string.pdf_receipt_title
                     "CORRECTION" -> R.string.pdf_payment_update_title
                     "VOID" -> R.string.pdf_void_invoice_title
@@ -148,7 +156,9 @@ internal object InvoicePdf {
                 canvas.drawLine(margin, 83f, width - margin, 83f, paint(1f).apply { strokeWidth = 1.5f })
                 canvas.drawLine(margin, 87f, width - margin, 87f, paint(1f).apply { strokeWidth = .5f })
             } else {
-                val title = if (data.statement == null && !quote) {
+                val title = if (receipt) {
+                    strings.getString(R.string.pdf_credit_receipt_title_sentence)
+                } else if (data.statement == null && !quote) {
                     strings.getString(R.string.pdf_invoice_title_sentence)
                 } else heading
                 canvas.drawText(title, margin, 46f, titlePaint(title, 28f))
@@ -395,6 +405,7 @@ internal object InvoicePdf {
             }
             val value = "${data.currency} ${data.total}"
             val label = strings.getString(when {
+                receipt -> R.string.pdf_amount_received
                 quote -> R.string.pdf_estimated_total
                 data.statement == null -> R.string.pdf_total
                 else -> R.string.pdf_invoice_total
@@ -405,7 +416,7 @@ internal object InvoicePdf {
                 // line. Reuse the paginating paragraph flow without dropping digits.
                 ensure(90f); space(12f)
                 canvas.drawLine(margin, y, width - margin, y, paint(1f).apply { strokeWidth = if (classic) 2f else 1f })
-                val stackedLabel = if (quote || data.statement == null) label
+                val stackedLabel = if (receipt || quote || data.statement == null) label
                     else strings.getString(R.string.pdf_original_invoice_total)
                 space(12f)
                 text(stackedLabel, 12f, true)
