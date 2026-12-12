@@ -1,8 +1,24 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-09. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-12. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 12 credit receipts, photos, navigation, widgets, Help and languages
+
+[PR #148](https://github.com/centerionware/Clockrove/pull/148) and
+[PR #149](https://github.com/centerionware/Clockrove/pull/149) reached main in
+[`db7fd130`](https://github.com/centerionware/Clockrove/commit/db7fd13008fa81e7cedc5840386e73a23684f14e).
+Both PR heads passed GitHub Actions Validate, including Android API 24 and 35.
+The wider compatibility matrix was disabled. The separate Cloudflare Workers
+builds failed.
+
+- [Credit receipts, task photo zoom and job and quote navigation](docs/plan/evidence/dec12-credit-receipts-photos-navigation.md)
+  passed [validation on `d18ba495`](https://github.com/centerionware/Clockrove/actions/runs/48908414544).
+  Physical pinch and pan checks remain open.
+- [Timer and Combined widget refresh, offline Help and 87 locale choices](docs/plan/evidence/dec12-widget-help-locales.md)
+  passed [validation on `dd8e3dc3`](https://github.com/centerionware/Clockrove/actions/runs/49005637759).
+  Physical launcher and lock-screen checks and human translation review remain open.
 
 ## December 9 job credit corrections
 
