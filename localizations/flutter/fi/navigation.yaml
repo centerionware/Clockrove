@@ -1,0 +1,5 @@
+navTime: "Aika"
+navMore: "Lisää"
+navMenu: "Siirtyminen"
+workspaceJobSection: "Työ: {name}"
+workspaceQuoteSection: "Tarjous: {number}"

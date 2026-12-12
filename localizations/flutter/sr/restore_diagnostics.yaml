@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Копија користи неподржан формат података."
+restoreStageLimit: "Копија је превелика за припрему враћања."
+restoreInvalidHistory: "Историја измена у копији није доследна."
