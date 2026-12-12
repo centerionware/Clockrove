@@ -98,3 +98,19 @@ Code commit `d8767879` removes the exporter on both emulator versions after
 copying and checking the synthetic archive. Failed exports also trigger
 cleanup. A synthetic CI regression covers the signer change and invalid
 archive cleanup. Validation of this fix is pending.
+
+## Android 35 emulator startup
+
+[Run 48956489710](https://github.com/centerionware/Clockrove/actions/runs/48956489710)
+passed native unit tests, the synthetic picker regression and the Android 24
+picker. On Android 35, Flutter failed to start the Dart Development Service
+while loading the first benchmark. ADB then reported the device offline.
+The Android 35 picker and PDF collection did not run. No emulator core dump
+was available to establish why the connection dropped.
+
+Commit `8122edf3` waits for stable package and activity services and connects
+the crypto benchmark directly to the Dart VM. A recognized VM connection
+failure during loading can trigger one emulator restart. Test progress or
+benchmark output prevents this retry. The CI regression covers recovery,
+repeated startup failure and failure after test execution begins. Android 35
+validation remains pending.
