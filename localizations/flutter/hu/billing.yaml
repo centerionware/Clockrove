@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimális óraszám, utána pontos idő"
+billingModeRoundTotalUp: "Összesített idő kerekítése a legközelebbi egész órára"
+minimumHoursSummary: "{hours} óra"

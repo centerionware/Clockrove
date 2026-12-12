@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="widget_clock_in_job">"為 %1$s 上班打卡"</string>
+    <string name="widget_stop">"下班打卡"</string>
+</resources>

@@ -1,0 +1,7 @@
+creationJob: "Työ"
+creationQuote: "Tarjous"
+creationName: "Nimi"
+creationHelp: "Kirjaa työtä tai laadi asiakkaalle arvio."
+quoteAcceptAndCreateJob: "Hyväksy ja luo työ"
+quoteAcceptAndLinkJob: "Hyväksy ja liitä työhön"
+quoteAcceptedContinue: "Tarjous hyväksytty. Jatka työn määrittämistä."

@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "ब्याकअप डेटा ढाँचा समर्थित छैन।"
+restoreStageLimit: "पुनर्स्थापनाका लागि ब्याकअप धेरै ठूलो छ।"
+restoreInvalidHistory: "ब्याकअपको परिवर्तन इतिहास असङ्गत छ।"

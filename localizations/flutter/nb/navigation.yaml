@@ -1,0 +1,5 @@
+navTime: "Tid"
+navMore: "Mer"
+navMenu: "Navigasjon"
+workspaceJobSection: "Oppdrag: {name}"
+workspaceQuoteSection: "Tilbud: {number}"

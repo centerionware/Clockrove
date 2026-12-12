@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Der Guthabenbeleg konnte nicht erstellt werden. Sp
 creditReceiptRetry: "Beleg erneut versuchen"
 documentPreviousPage: "Vorherige Dokumentseite"
 documentNextPage: "Nächste Dokumentseite"
+helpCreditReceiptBody: "Öffne einen Guthabenbeleg und blättere mit den Pfeilen durch die PDF-Datei. Ziehe zwei Finger auseinander, um ein Bild zu vergrößern."

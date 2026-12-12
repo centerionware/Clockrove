@@ -1,5 +1,6 @@
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_calendar_date.dart';
+import 'package:clockrove/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,7 +17,7 @@ void main() {
       MaterialApp(
         locale: locale,
         supportedLocales: [locale],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: AppLocalizations.frameworkDelegates,
         home: Builder(
           builder: (context) {
             result = localizedMoney(context, currency, minor, digits);
@@ -28,6 +29,31 @@ void main() {
     await tester.pumpAndSettle();
     return result!;
   }
+
+  testWidgets('every language loads controls, money and quote dates', (
+    tester,
+  ) async {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final money = await renderMoney(
+        tester,
+        locale: locale,
+        currency: 'CHF',
+        minor: '12345',
+        digits: 2,
+      );
+      expect(money, contains('CHF'), reason: locale.toString());
+      final context = tester.element(find.byType(SizedBox).last);
+      final controls = MaterialLocalizations.of(context);
+      final date = businessCalendarDate(context, '2026-12-11');
+      expect(date, isNotEmpty);
+      final format = businessDateFormat(context, withTime: true);
+      expect(format.format(DateTime(2026)), isNotEmpty);
+      if (locale.languageCode == 'rm') {
+        expect(controls.backButtonTooltip, 'Enavos');
+        expect(date, '11.12.2026');
+      }
+    }
+  });
 
   testWidgets('formats currency with locale punctuation and code placement', (
     tester,
@@ -112,7 +138,7 @@ void main() {
       MaterialApp(
         locale: const Locale('en'),
         supportedLocales: const [Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: AppLocalizations.frameworkDelegates,
         home: Builder(
           builder: (context) {
             result = businessCalendarDate(context, '2025-01-01');

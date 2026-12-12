@@ -1,0 +1,7 @@
+creationJob: "Zakázka"
+creationQuote: "Nabídka"
+creationName: "Název"
+creationHelp: "Zaznamenávejte práci nebo připravte cenovou nabídku pro zákazníka."
+quoteAcceptAndCreateJob: "Přijmout a vytvořit zakázku"
+quoteAcceptAndLinkJob: "Přijmout a propojit se zakázkou"
+quoteAcceptedContinue: "Nabídka byla přijata. Pokračujte v nastavení zakázky."

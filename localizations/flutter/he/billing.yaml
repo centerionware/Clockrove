@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "מינימום שעות ואחר כך זמן מדויק"
+billingModeRoundTotalUp: "עיגול הזמן הכולל לשעה הקרובה"
+minimumHoursSummary: "{hours} שעות"

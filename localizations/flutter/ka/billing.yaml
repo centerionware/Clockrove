@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "მინიმალური საათები, შემდეგ ზუსტი დრო"
+billingModeRoundTotalUp: "საერთო დროის უახლოეს საათამდე დამრგვალება"
+minimumHoursSummary: "{hours} საათი"

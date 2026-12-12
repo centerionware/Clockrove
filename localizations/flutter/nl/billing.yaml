@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimumuren, daarna exacte tijd"
+billingModeRoundTotalUp: "Totale tijd op hele uren afronden"
+minimumHoursSummary: "{hours} uur"

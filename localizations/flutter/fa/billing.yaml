@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "حداقل ساعت، سپس زمان دقیق"
+billingModeRoundTotalUp: "گرد کردن زمان کل به نزدیک‌ترین ساعت"
+minimumHoursSummary: "{hours} ساعت"

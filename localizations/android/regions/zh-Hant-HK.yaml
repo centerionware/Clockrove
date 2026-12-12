@@ -1,0 +1,2 @@
+widget_clock_in_job: "為 %1$s 上班打卡"
+widget_stop: "@flutter:clockOut"

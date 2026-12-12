@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Նվազագույն ժամեր, ապա ճշգրիտ ժամանակ"
+billingModeRoundTotalUp: "Ընդհանուր ժամանակը կլորացնել մինչև մոտակա ամբողջ ժամը"
+minimumHoursSummary: "{hours} ժամ"

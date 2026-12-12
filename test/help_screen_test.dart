@@ -57,6 +57,17 @@ void main() {
     expect(find.text(HelpTopic.backups.content), findsOneWidget);
   });
 
+  testWidgets('matches words across a guide path and its instructions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: HelpScreen()));
+    await tester.enterText(find.byType(TextField), 'zoom   JOBS');
+    await tester.pump();
+    await tester.tap(find.text(HelpTopic.receipts.title.english));
+    await tester.pumpAndSettle();
+    expect(find.text(HelpTopic.receipts.content), findsOneWidget);
+  });
+
   test('automation help explains in-place setup and small radii', () {
     expect(HelpTopic.automation.content, contains('offers to start work now'));
     expect(HelpTopic.automation.content, contains('100–150 m radius'));
@@ -87,6 +98,8 @@ void main() {
       180,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(topic);
+    await tester.pumpAndSettle();
     await tester.tap(topic);
     await tester.pumpAndSettle();
     expect(find.text(HelpTopic.locationHistory.content), findsOneWidget);

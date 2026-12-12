@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Ta varnostna kopija uporablja nepodprto obliko podatkov."
+restoreStageLimit: "Ta varnostna kopija je prevelika za pripravo obnovitve."
+restoreInvalidHistory: "Zgodovina sprememb v tej varnostni kopiji je neskladna."

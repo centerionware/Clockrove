@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "גיבוי זה משתמש בתבנית נתונים שאינה נתמכת."
+restoreStageLimit: "הגיבוי גדול מכדי להכינו לשחזור."
+restoreInvalidHistory: "היסטוריית השינויים בגיבוי זה אינה עקבית."

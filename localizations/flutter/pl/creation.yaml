@@ -1,0 +1,7 @@
+creationJob: "Zlecenie"
+creationQuote: "Wycena"
+creationName: "Nazwa"
+creationHelp: "Zapisz pracę lub przygotuj wycenę dla klienta."
+quoteAcceptAndCreateJob: "Zaakceptuj i utwórz zlecenie"
+quoteAcceptAndLinkJob: "Zaakceptuj i powiąż ze zleceniem"
+quoteAcceptedContinue: "Zaakceptowano wycenę. Kontynuuj konfigurację zlecenia."

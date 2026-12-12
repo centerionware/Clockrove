@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="widget_clock_in_job">"Pointer l’entrée pour %1$s"</string>
+    <string name="widget_stop">"Pointer la sortie"</string>
+</resources>

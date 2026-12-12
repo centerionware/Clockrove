@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Sigurnosna kopija koristi nepodržani oblik podataka."
+restoreStageLimit: "Sigurnosna kopija je prevelika za pripremu vraćanja."
+restoreInvalidHistory: "Povijest promjena u ovoj sigurnosnoj kopiji nije dosljedna."

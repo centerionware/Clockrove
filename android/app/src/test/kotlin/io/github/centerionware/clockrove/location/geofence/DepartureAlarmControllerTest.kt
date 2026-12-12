@@ -46,7 +46,11 @@ class DepartureAlarmControllerTest {
         controller.reconcile()
         return session
     }
-    private fun deliveredIntent() = Intent(shadowOf(alarms.scheduledAlarms.single().operation!!).savedIntent)
+    // Robolectric 4.16.1 has no accessor for the PendingIntent on ScheduledAlarm.
+    @Suppress("DEPRECATION")
+    private fun scheduledOperation() = requireNotNull(alarms.scheduledAlarms.single().operation)
+
+    private fun deliveredIntent() = Intent(shadowOf(scheduledOperation()).savedIntent)
 
     @Test fun idleSchedulesNothingAndDeadlineUsesOneInexactImmutableExplicitWakeup() {
         controller.reconcile()
@@ -54,15 +58,15 @@ class DepartureAlarmControllerTest {
         val session = depart()
         controller.reconcile()
         val alarm = alarms.scheduledAlarms.single()
-        assertEquals(AlarmManager.RTC_WAKEUP, alarm.type)
-        assertEquals(62000L, alarm.triggerAtTime)
+        assertEquals(AlarmManager.RTC_WAKEUP, alarm.getType())
+        assertEquals(62000L, alarm.triggerAtMs)
         assertNotEquals(0L, alarm.windowLengthMs)
-        assertEquals(0L, alarm.interval)
-        assertTrue(alarm.allowWhileIdle)
+        assertEquals(0L, alarm.intervalMs)
+        assertTrue(alarm.isAllowWhileIdle)
         val intent = deliveredIntent()
         assertEquals(DepartureAlarmReceiver::class.java.name, intent.component!!.className)
         assertEquals(session, intent.getStringExtra(DepartureAlarmController.SESSION))
-        assertTrue(shadowOf(alarm.operation!!).isImmutable)
+        assertTrue(shadowOf(scheduledOperation()).isImmutable)
     }
 
     @Test fun delayedWakeFinalizesAtExitPrunesTravelAndDuplicateDeliveryIsHarmless() {
@@ -134,7 +138,7 @@ class DepartureAlarmControllerTest {
         now = 90000
         open()
         controller.reconcile()
-        assertEquals(90000L, alarms.scheduledAlarms.single().triggerAtTime)
+        assertEquals(90000L, alarms.scheduledAlarms.single().triggerAtMs)
         assertEquals(TimerRepository.DepartureResult.FINALIZED, controller.deliver(deliveredIntent()))
         assertNull(repository.snapshot().running)
     }

@@ -1,0 +1,7 @@
+creationJob: "İş"
+creationQuote: "Qiymət təklifi"
+creationName: "Ad"
+creationHelp: "İşi qeydə alın və ya müştəriyə təxmini qiymət hazırlayın."
+quoteAcceptAndCreateJob: "Qəbul et və iş yarat"
+quoteAcceptAndLinkJob: "Qəbul et və işə bağla"
+quoteAcceptedContinue: "Təklif qəbul edildi. İşin qurulmasına davam edin."

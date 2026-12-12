@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="widget_unavailable">"Widget indisponível · abra o app"</string>
+    <string name="widget_change_settings">"%1$s. Alterar as configurações do widget"</string>
+    <string name="widget_choose_active_job">"Escolha um trabalho ativo nas configurações do widget"</string>
+    <string name="widget_clock_in_job">"Registrar entrada em %1$s"</string>
+    <string name="widget_description">"Temporizador de trabalho com lista de tarefas rolável ao ampliar o widget"</string>
+    <string name="timer_widget_description">"Temporizador do trabalho em andamento com registro de entrada e saída no widget"</string>
+    <string name="widget_stop">"Registrar saída"</string>
+    <string name="tracking_target">"O objetivo é registrar a localização a cada dez minutos. O intervalo real pode variar."</string>
+    <string name="widget_filter_description">"Filtro de tarefas e configurações do widget"</string>
+    <string name="share_invoice">"Compartilhar fatura"</string>
+    <string name="share_quote">"Compartilhar orçamento"</string>
+    <string name="pdf_payment_recorded">"Status do pagamento registrado em %1$s"</string>
+    <string name="pdf_saved_payment_note">"Registro de pagamento salvo para %1$s. Os saldos correspondem à data registrada."</string>
+    <string name="report_pdf_cost_attribution">"Registros de custos: %1$s · sem trabalho: %2$s"</string>
+    <string name="report_pdf_cost_entries">"Registros de custos · %1$s"</string>
+    <string name="report_pdf_direct_costs_amount">"Custos diretos registrados: %1$s"</string>
+    <string name="report_pdf_overhead_amount">"Custos gerais registrados: %1$s"</string>
+</resources>

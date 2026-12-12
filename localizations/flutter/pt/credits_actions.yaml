@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Não foi possível preparar o recibo de crédito. 
 creditReceiptRetry: "Tentar recibo novamente"
 documentPreviousPage: "Página anterior do documento"
 documentNextPage: "Próxima página do documento"
+helpCreditReceiptBody: "Abra um recibo de crédito e use as setas para percorrer as páginas do PDF. Afaste dois dedos para ampliar uma imagem."

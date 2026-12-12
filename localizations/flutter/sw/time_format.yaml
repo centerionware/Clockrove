@@ -1,0 +1,3 @@
+durationHoursMinutes: "Saa {hours} dk {minutes}"
+durationHoursMinutesSeconds: "Saa {hours} dk {minutes} sek {seconds}"
+timeUtcOffset: " (UTC{offset})"

@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "クレジット領収書を準備できません�
 creditReceiptRetry: "領収書を再試行"
 documentPreviousPage: "前のドキュメントページ"
 documentNextPage: "次のドキュメントページ"
+helpCreditReceiptBody: "クレジット領収書を開き、矢印でページを切り替えてPDFを確認します。画像は2本の指で広げると拡大できます。"

@@ -81,7 +81,7 @@ Future<void> _show(
           supportedLocales: [locale],
           localizationsDelegates: [
             if (catalog != null) _LoadedCatalog(AppLocalizations(catalog)),
-            ...GlobalMaterialLocalizations.delegates,
+            ...AppLocalizations.frameworkDelegates,
           ],
           debugShowCheckedModeBanner: false,
           theme: dark ? ClockroveTheme.dark() : ClockroveTheme.light(),

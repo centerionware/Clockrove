@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,22 @@ class EdgeToEdgeDeviceTest {
     private val app get() = instrumentation.targetContext
     private val automation get() = instrumentation.uiAutomation
 
+    // The window color getters still expose the configured values on older APIs.
+    @Suppress("DEPRECATION")
+    private fun assertTransparentSystemBars(window: Window) {
+        assertEquals(Color.TRANSPARENT, window.statusBarColor)
+        assertEquals(Color.TRANSPARENT, window.navigationBarColor)
+    }
+
+    // API 24–29 expose these layout flags and insets only through the legacy API.
+    @Suppress("DEPRECATION")
+    private fun checkLegacyLayout(view: View): Int {
+        val flags = view.systemUiVisibility
+        assertTrue("Edge-to-edge must draw under the status bar", flags and View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN != 0)
+        assertTrue("Edge-to-edge must draw under the navigation bar", flags and View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION != 0)
+        return view.rootWindowInsets?.systemWindowInsetBottom ?: 0
+    }
+
     @Test fun mainActivityUsesTheEdgeToEdgeWindowOnEverySupportedApi() {
         val activity = instrumentation.startActivitySync(
             Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -36,8 +53,7 @@ class EdgeToEdgeDeviceTest {
             val window = activity.window
             var navigationInset = 0
             instrumentation.runOnMainSync {
-                assertEquals(Color.TRANSPARENT, window.statusBarColor)
-                assertEquals(Color.TRANSPARENT, window.navigationBarColor)
+                assertTransparentSystemBars(window)
                 if (Build.VERSION.SDK_INT >= 29) {
                     assertFalse("Edge-to-edge must disable the navigation-bar scrim", window.isNavigationBarContrastEnforced)
                 }
@@ -50,11 +66,7 @@ class EdgeToEdgeDeviceTest {
                     navigationInset = window.decorView.rootWindowInsets
                         ?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0
                 } else {
-                    val flags = window.decorView.systemUiVisibility
-                    assertTrue("Edge-to-edge must draw under the status bar", flags and View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN != 0)
-                    assertTrue("Edge-to-edge must draw under the navigation bar", flags and View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION != 0)
-                    @Suppress("DEPRECATION")
-                    navigationInset = window.decorView.rootWindowInsets?.systemWindowInsetBottom ?: 0
+                    navigationInset = checkLegacyLayout(window.decorView)
                 }
             }
             assertTrue("The device must expose a system navigation area", navigationInset > 0)

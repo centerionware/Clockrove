@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="invoice_finalized_work">"Finalised work"</string>
+    <string name="invoice_time_basis">"Finalised time · %1$s · actual %2$s · billed %3$s hours"</string>
+    <string name="csv_accuracy_meters">"Accuracy (metres)"</string>
+    <string name="csv_labor_minor_text">"Labour (minor units, text)"</string>
+    <string name="report_csv_col_labor">"Labour"</string>
+    <string name="report_pdf_cost_labor">"Subcontract labour"</string>
+    <string name="report_pdf_labor_amount">"Labour charges: %1$s"</string>
+    <string name="credit_method_check">"Cheque"</string>
+</resources>

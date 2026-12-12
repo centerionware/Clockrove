@@ -17,3 +17,4 @@ creditReceiptPreparedFailed: "Impossible de préparer le reçu de crédit. Essay
 creditReceiptRetry: "Réessayer le reçu"
 documentPreviousPage: "Page précédente du document"
 documentNextPage: "Page suivante du document"
+helpCreditReceiptBody: "Ouvrez un reçu de crédit et parcourez les pages du PDF avec les flèches. Écartez deux doigts pour agrandir une image."

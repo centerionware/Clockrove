@@ -1,5 +1,7 @@
 package io.github.centerionware.clockrove.tracking
 
+import android.content.Context
+import io.github.centerionware.clockrove.R
 import android.database.sqlite.SQLiteDatabase
 import java.util.Currency
 import java.util.Locale
@@ -16,7 +18,7 @@ internal object BusinessSchema {
     val siteColumns = listOf("id", "job_id", "name", "latitude", "longitude", "radius", "enabled")
     val columnColumns = listOf("id", "job_id", "name", "position", "completed")
 
-    fun install(db: SQLiteDatabase, now: Long) {
+    fun install(db: SQLiteDatabase, now: Long, strings: Context) {
         db.execSQL("CREATE TABLE customers(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',phone TEXT NOT NULL DEFAULT '',address TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN(0,1)))")
         db.execSQL("CREATE TABLE logo_assets(id TEXT PRIMARY KEY,mime TEXT NOT NULL,width INTEGER NOT NULL CHECK(width>0),height INTEGER NOT NULL CHECK(height>0),content_hash TEXT NOT NULL,bytes BLOB NOT NULL)")
         db.execSQL("CREATE TABLE app_settings(id INTEGER PRIMARY KEY CHECK(id=1),currency TEXT NOT NULL,default_hourly_minor INTEGER CHECK(default_hourly_minor IS NULL OR (typeof(default_hourly_minor)='integer' AND default_hourly_minor>=0)),company_name TEXT NOT NULL DEFAULT '',company_email TEXT NOT NULL DEFAULT '',company_phone TEXT NOT NULL DEFAULT '',company_address TEXT NOT NULL DEFAULT '',company_website TEXT NOT NULL DEFAULT '',invoice_header TEXT NOT NULL DEFAULT '',invoice_footer TEXT NOT NULL DEFAULT '',invoice_style TEXT NOT NULL DEFAULT 'MODERN' CHECK(invoice_style IN('MINIMAL','CLASSIC','MODERN')),email_subject TEXT NOT NULL DEFAULT 'Invoice {invoice_number} — {job_name}',email_body TEXT NOT NULL DEFAULT 'Hello {customer_name},\n\nPlease find invoice {invoice_number} attached.\nAmount: {amount} {currency}\n\n{company_name}',logo_id TEXT REFERENCES logo_assets(id),next_invoice_number INTEGER NOT NULL DEFAULT 1000 CHECK(next_invoice_number>0),default_billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(default_billing_mode IN('HOURLY','TASK','COMBINED')))")
@@ -44,7 +46,7 @@ internal object BusinessSchema {
         RevisionStore.createTables(db)
         RevisionStore.snapshotRows(db, "app_settings", "settings", settingsColumns, now, origin = "MIGRATION")
         val jobs = db.rawQuery("SELECT id FROM jobs ORDER BY id", null).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
-        jobs.forEach { seedBoard(db, it, now, "MIGRATION"); snapshotAutomation(db, it, now, "MIGRATION") }
+        jobs.forEach { seedBoard(db, it, now, strings, "MIGRATION"); snapshotAutomation(db, it, now, "MIGRATION") }
         RevisionStore.snapshotRows(db, "jobs", "job", jobColumns, now, origin = "MIGRATION")
         RevisionStore.snapshotRows(db, "sessions", "session", sessionColumns, now, "job_id", origin = "MIGRATION")
         RevisionStore.snapshotRows(db, "work_sites", "site", siteColumns, now, "job_id", origin = "MIGRATION")
@@ -87,8 +89,9 @@ internal object BusinessSchema {
         }
     }
 
-    fun seedBoard(db: SQLiteDatabase, jobId: String, now: Long, origin: String = "MUTATION") {
-        listOf("To do", "Doing", "Done").forEachIndexed { index, name ->
+    fun seedBoard(db: SQLiteDatabase, jobId: String, now: Long, strings: Context, origin: String = "MUTATION") {
+        listOf(R.string.board_default_todo, R.string.board_default_doing, R.string.board_default_done).forEachIndexed { index, label ->
+            val name = strings.getString(label)
             val id = UUID.randomUUID().toString()
             db.execSQL("INSERT INTO kanban_columns(id,job_id,name,position,completed) VALUES(?,?,?,?,?)",
                 arrayOf<Any?>(id, jobId, name, index, if (index == 2) 1 else 0))

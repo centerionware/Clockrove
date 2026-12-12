@@ -1,0 +1,7 @@
+creationJob: "Munka"
+creationQuote: "Árajánlat"
+creationName: "Név"
+creationHelp: "Rögzíts munkát vagy készíts becslést egy ügyfélnek."
+quoteAcceptAndCreateJob: "Elfogadás és munka létrehozása"
+quoteAcceptAndLinkJob: "Elfogadás és munkához kapcsolás"
+quoteAcceptedContinue: "Ajánlat elfogadva. Folytasd a munka beállítását."

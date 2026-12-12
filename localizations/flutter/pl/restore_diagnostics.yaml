@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Kopia używa nieobsługiwanego formatu danych."
+restoreStageLimit: "Kopia jest zbyt duża, aby przygotować ją do przywrócenia."
+restoreInvalidHistory: "Historia zmian w tej kopii jest niespójna."

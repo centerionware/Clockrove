@@ -175,7 +175,7 @@ class TimerRepository internal constructor(context: Context,
         db.beginTransaction()
         try {
             db.execSQL("INSERT INTO jobs(id,name,currency,billing_mode) SELECT ?,?,currency,default_billing_mode FROM app_settings WHERE id=1", arrayOf(id, name))
-            BusinessSchema.seedBoard(db, id, wallClock())
+            BusinessSchema.seedBoard(db, id, wallClock(), localizedContext(appContext))
             RevisionStore.snapshotRows(db, "jobs", "job", BusinessSchema.jobColumns, wallClock(), where = "id=?", args = arrayOf(id))
             db.execSQL("UPDATE state SET version=version+1 WHERE id=1")
             db.setTransactionSuccessful()
@@ -515,7 +515,7 @@ class TimerRepository internal constructor(context: Context,
     @Synchronized
     internal fun createJob(id: String, version: Long, jobId: String, name: String, customerId: String? = null): Outcome =
         boardChange(id, version, "JOB_CREATE", listOf(jobId, name) + listOfNotNull(customerId)) {
-            JobCreationStore.create(it, jobId, name, customerId, wallClock())
+            JobCreationStore.create(it, jobId, name, customerId, wallClock(), localizedContext(appContext))
         }
     @Synchronized
     internal fun saveColumn(id: String, version: Long, columnId: String, jobId: String, name: String, completed: Boolean): Outcome =

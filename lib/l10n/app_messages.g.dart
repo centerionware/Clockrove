@@ -1310,6 +1310,7 @@ enum AppMessage {
   creditReceiptRetry("Retry receipt"),
   documentPreviousPage("Previous document page"),
   documentNextPage("Next document page"),
+  helpCreditReceiptBody("Open a credit receipt and use the page arrows to review its PDF. Pinch to zoom in on an image."),
   historyLoadChanged("Work changed. Refresh change history before loading more."),
   historyLoadFailed("Could not load change history. Retry to read saved changes."),
   historyAuditTitle("Change history"),

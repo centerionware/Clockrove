@@ -1,0 +1,5 @@
+navTime: "Tijd"
+navMore: "Meer"
+navMenu: "Navigatie"
+workspaceJobSection: "Opdracht: {name}"
+workspaceQuoteSection: "Offerte: {number}"

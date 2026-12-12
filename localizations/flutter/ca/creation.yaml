@@ -1,0 +1,7 @@
+creationJob: "Feina"
+creationQuote: "Pressupost"
+creationName: "Nom"
+creationHelp: "Registra la feina o prepara una estimació per a un client."
+quoteAcceptAndCreateJob: "Accepta i crea una feina"
+quoteAcceptAndLinkJob: "Accepta i vincula a una feina"
+quoteAcceptedContinue: "Pressupost acceptat. Continua configurant la feina."

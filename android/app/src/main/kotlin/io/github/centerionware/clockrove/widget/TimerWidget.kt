@@ -44,13 +44,23 @@ open class TimerWidget : AppWidgetProvider() {
                 val version = intent.getLongExtra("version", -1)
                 if (owned(context, id) && version >= 0) TimerRepository.get(context).executeFromSurface(
                     "widget-stop-$id-$version", version, TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET)
-                refreshAll(context)
-            } catch (_: Exception) { refreshAll(context) } finally { pending.finish() }
+            } finally {
+                // A collection host can still be applying its previous adapter when
+                // the stop arrives. Publish immediately, then reconcile once after
+                // the host has had a chance to settle. Never replay a cached idle
+                // view or the command: another job may have started meanwhile.
+                val app = context.applicationContext
+                try { refreshAll(app) } finally {
+                    worker.schedule({
+                        try { refreshAll(app) } finally { pending.finish() }
+                    }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }
+            }
         }
     }
     companion object {
         private const val STOP = "io.github.centerionware.clockrove.WIDGET_STOP"
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker = Executors.newSingleThreadScheduledExecutor()
         internal val providers = listOf(TimerWidget::class.java, TimerOnlyWidget::class.java, TaskListWidget::class.java)
         internal fun owned(context: Context, id: Int): Boolean = id > 0 && providers.any {
             id in AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it))
@@ -100,7 +110,7 @@ open class TimerWidget : AppWidgetProvider() {
         internal fun viewsForSize(context: Context, bound: TimerRepository.WidgetSnapshot, id: Int, provider: Class<out TimerWidget>, width: Int, height: Int): RemoteViews {
                 val strings = localizedContext(context)
                 val tasks = provider == TaskListWidget::class.java || (provider == TimerWidget::class.java && hasTaskRoom(width, height, context.resources.configuration.fontScale))
-                val views = if (!tasks) viewsFor(context, bound.state, id, bound) else RemoteViews(context.packageName, R.layout.tasks_widget).apply {
+                val views = if (!tasks) viewsFor(context, bound.state, id, bound) else RemoteViews(context.packageName, timerLayout(bound.state, bound, true)).apply {
                     // Bind the timer row directly. A nested timer RemoteViews could
                     // keep an old running state after one host reapply.
                     bindTimer(this, context, bound.state, id, bound)
@@ -143,9 +153,15 @@ open class TimerWidget : AppWidgetProvider() {
             Intent(context, WidgetConfigurationActivity::class.java).setData(Uri.parse("clockrove://widget/$id/configure"))
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         internal fun viewsFor(context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot? = null): RemoteViews =
-            RemoteViews(context.packageName, R.layout.timer_widget).also {
+            RemoteViews(context.packageName, timerLayout(snapshot, bound, false)).also {
                 bindTimer(it, context, snapshot, id, bound)
             }
+        private fun timerLayout(state: TimerRepository.Snapshot, bound: TimerRepository.WidgetSnapshot?, expanded: Boolean): Int = when {
+            state.running == null -> if (expanded) R.layout.tasks_widget else R.layout.timer_widget
+            bound?.departure != null -> if (expanded) R.layout.combined_departing else R.layout.timer_departing
+            else -> if (expanded) R.layout.combined_running else R.layout.timer_running
+        }
+
         private fun bindTimer(views: RemoteViews, context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot?) {
             val strings = localizedContext(context)
             val running = snapshot.running
@@ -153,11 +169,13 @@ open class TimerWidget : AppWidgetProvider() {
             val emptyJob = if (bound?.missingDefault == true) R.string.widget_choose_unavailable
                 else R.string.widget_idle
             views.setTextViewText(R.id.widget_job, running?.jobName ?: defaultJob?.name ?: strings.getString(emptyJob))
-            val showElapsed = running != null && context.resources.configuration.fontScale <= 1.3f
+            val showElapsed = running != null && bound?.departure == null && context.resources.configuration.fontScale <= 1.3f
             views.setViewVisibility(R.id.widget_elapsed, if (showElapsed) View.VISIBLE else View.GONE)
             if (running != null) {
                 val elapsed = (System.currentTimeMillis() - running.startUtcMillis).coerceAtLeast(0)
                 views.setChronometer(R.id.widget_elapsed, SystemClock.elapsedRealtime() - elapsed, null, showElapsed)
+            } else {
+                views.setChronometer(R.id.widget_elapsed, SystemClock.elapsedRealtime(), null, false)
             }
             // A pending departure is part of the running state: show the same provisional
             // grace boundary the app does, so a widget never looks like a settled session.

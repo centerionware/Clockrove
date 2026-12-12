@@ -13,6 +13,10 @@ if grep -Fq -- '--before-retry-hook' "$benchmark_script"; then
   exit 1
 fi
 device_script="$script_dir/ci-android-pdf.sh"
+if grep -Eq -- '--(no-dds|disable-dds)([[:space:]]|$)' "$device_script"; then
+  echo 'Flutter integration tests require DDS for the golden comparator stream.' >&2
+  exit 1
+fi
 memory_benchmark_line="$(grep -nF 'ci-android-backup-memory-benchmark.sh' "$device_script" | cut -d: -f1)"
 crypto_benchmark_line="$(grep -nF 'backup_crypto_benchmark_test.dart' "$device_script" | cut -d: -f1)"
 app_install_line="$(grep -nF 'clockrove_install_apk "$clockrove_api" app "$clockrove_validation_apk"' "$device_script" | cut -d: -f1)"
@@ -282,6 +286,20 @@ case "$FLUTTER_TEST_MODE:$count" in
     echo 'Installing build/app/outputs/flutter-apk/app-debug.apk... No tests ran.'
     echo 'Error: ADB exited with exit code -15'
     exit 124
+    ;;
+  dds-load-once:1|vm-load-always:*|vm-after-start:*)
+    echo "00:00 +0: loading /workspace/$flutter_test_path"
+    if [[ "$FLUTTER_TEST_MODE" == vm-after-start ]]; then
+      echo '00:01 +0: v2 streaming envelope stays bounded at maximum archive size'
+    fi
+    echo "00:00 +0 -1: loading /workspace/$flutter_test_path [E]"
+    error='Connecting to the VM Service timed out.'
+    if [[ "$FLUTTER_TEST_MODE" == dds-load-once ]]; then
+      error='Failed to start Dart Development Service'
+    fi
+    echo "  Failed to load \"/workspace/$flutter_test_path\": $error"
+    echo '00:00 +0 -1: Some tests failed.'
+    exit 1
     ;;
   unrelated-timeout:*)
     echo 'Error: ADB exited with exit code -15'
@@ -590,6 +608,32 @@ clockrove_run_flutter_integration_test 24 backup-crypto-benchmark \
 echo 'Verified a successful Flutter device test requires its crypto result marker and runs only once.'
 
 rm -f "$FLUTTER_TEST_COUNT" "$ADB_CALL_LOG" "$ADB_REBOOT_COUNT"
+clockrove_test_crypto_restart() {
+  [[ "$1" == 35 ]] || return 1
+  echo restart >> "$FLUTTER_EVENT_LOG"
+}
+for mode in dds-load-once vm-load-always vm-after-start; do
+  export FLUTTER_TEST_MODE="$mode"
+  rm -f "$FLUTTER_TEST_COUNT" "$FLUTTER_EVENT_LOG"
+  status=0
+  clockrove_run_flutter_integration_test 35 backup-crypto-benchmark \
+    'BACKUP_CRYPTO_BENCHMARK encrypt_ms=[0-9]+ decrypt_ms=[0-9]+ envelope_bytes=[0-9]+' \
+    --startup-recovery clockrove_test_crypto_restart \
+    -- flutter test --no-pub integration_test/backup_crypto_benchmark_test.dart || status=$?
+  if [[ "$mode" == dds-load-once ]]; then
+    [[ "$status" == 0 ]]
+  else
+    [[ "$status" == 1 ]]
+  fi
+  if [[ "$mode" == vm-after-start ]]; then
+    [[ "$(cat "$FLUTTER_EVENT_LOG")" == flutter-attempt-1 ]]
+  else
+    [[ "$(cat "$FLUTTER_EVENT_LOG")" == $'flutter-attempt-1\nrestart\nflutter-attempt-2' ]]
+  fi
+done
+echo 'Verified one crypto VM loading retry, bounded failure and no retry after test progress.'
+
+rm -f "$FLUTTER_TEST_COUNT" "$ADB_CALL_LOG" "$ADB_REBOOT_COUNT"
 export FLUTTER_TEST_MODE=install-timeout-once
 export ADB_FAKE_API_CRLF=true
 rm -f "$FLUTTER_EVENT_LOG"
@@ -801,3 +845,57 @@ grep -Fx -- '-s emulator-5554 shell pm install synthetic.apk' \
 [[ -z "$(find "$ANDROID_HOME/platform-tools" -maxdepth 1 -name '.clockrove-adb-wrapper.*' -print -quit)" ]]
 [[ ! -e "$sdk_adb_path.clockrove-real" && ! -L "$sdk_adb_path.clockrove-real" ]]
 echo 'Verified SDK adb subprocesses without CLOCKROVE_REAL_ADB work, only install gains --no-streaming, and the original SDK adb is restored.'
+
+# Exercise the real API 35 picker orchestration with distinct debug signers.
+# Clearing data must not be mistaken for uninstalling the fixture package.
+(
+  export GITHUB_WORKSPACE="$test_root/picker"
+  export RUNNER_TEMP="$test_root" PICKER_SIGNER="$test_root/picker-signer"
+  mkdir -p "$GITHUB_WORKSPACE/scripts"
+  cat > "$GITHUB_WORKSPACE/scripts/ci-adb-install.sh" <<'PICKER_INSTALL'
+clockrove_run_flutter_integration_test() {
+  [[ ! -e "$PICKER_SIGNER" ]] || return 1
+  echo fixture > "$PICKER_SIGNER"
+  echo 'CLOCKROVE_DOCUMENT_FIXTURE path=/data/user/0/io.github.centerionware.clockrove/cache/clockrove-picker-fixture.clockrove'
+}
+clockrove_install_apk() {
+  if [[ "$2" == app ]]; then
+    [[ ! -e "$PICKER_SIGNER" ]] || return 1
+    echo validation > "$PICKER_SIGNER"
+  fi
+}
+PICKER_INSTALL
+  cat > "$test_root/bin/adb" <<'PICKER_ADB'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == -s && "$2" == emulator-5554 ]]
+shift 2
+case "$1" in
+  uninstall)
+    [[ "$2" == io.github.centerionware.clockrove ]]
+    rm -f "$PICKER_SIGNER" ;;
+  exec-out)
+    [[ "$(cat "$PICKER_SIGNER")" == fixture ]]
+    printf '%s' "$PICKER_BYTES" ;;
+  shell)
+    if [[ "$2 $3" == 'pm clear' ]]; then echo Success; fi ;;
+  push)
+    [[ "$(cat "$PICKER_SIGNER")" == validation && "$(cat "$2")" == CLKARCH1fixture ]]
+    touch "$RUNNER_TEMP/picker-pushed" ;;
+  pull)
+    [[ "$2" == */clockrove-test-results.xml ]] || exit 1
+    echo '<testsuite tests="1" failures="0" errors="0" skipped="0"><testcase name="documentPickerRestoresIntoAnIndependentDatabase"/></testsuite>' > "$3" ;;
+  *) exit 1 ;;
+esac
+PICKER_ADB
+  chmod +x "$test_root/bin/adb"
+  echo previous > "$PICKER_SIGNER"
+  PICKER_BYTES=CLKARCH1fixture bash "$script_dir/ci-android-backup-picker.sh" 35 app.apk tests.apk
+  [[ -f "$test_root/picker-pushed" && "$(cat "$PICKER_SIGNER")" == validation ]]
+  if PICKER_BYTES=invalid bash "$script_dir/ci-android-backup-picker.sh" 35 app.apk tests.apk; then
+    echo 'The picker accepted a corrupt fixture.' >&2
+    exit 1
+  fi
+  [[ ! -e "$PICKER_SIGNER" ]]
+  echo 'Verified API 35 fixture removal before native installation and after an invalid export.'
+)

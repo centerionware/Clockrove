@@ -68,6 +68,24 @@ class CompactWidgetTest {
         assertEquals(View.VISIBLE, departure.visibility)
         assertEquals(app.getString(R.string.widget_departure_pending, time), departure.text.toString())
 
+        assertEquals(View.GONE, root.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
+        for (height in listOf(56, 340)) {
+            fun render(snapshot: TimerRepository.WidgetSnapshot) =
+                TimerWidget.viewsForSize(app, snapshot, 100, TimerWidget::class.java, 300, height)
+            val active = render(bound.copy(departure = null))
+            val pending = render(bound)
+            val stopped = render(bound.copy(state = state.copy(version = 8, running = null), departure = null))
+            assertEquals(3, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
+            val parent = FrameLayout(app)
+            val row = active.apply(app, parent)
+            pending.reapply(app, row)
+            assertEquals(View.VISIBLE, row.findViewById<TextView>(R.id.widget_departure).visibility)
+            stopped.reapply(app, row)
+            assertEquals(View.GONE, row.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
+            assertEquals(View.GONE, row.findViewById<TextView>(R.id.widget_departure).visibility)
+            assertEquals(app.getString(R.string.widget_open), row.findViewById<View>(R.id.widget_action).contentDescription)
+        }
+
         val idle = TimerWidget.viewsFor(app, state.copy(running = null), 100, bound.copy(state = state.copy(running = null)))
             .apply(app, FrameLayout(app))
         assertEquals(View.GONE, idle.findViewById<TextView>(R.id.widget_departure).visibility)

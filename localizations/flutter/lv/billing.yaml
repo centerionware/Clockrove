@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimālais stundu skaits, pēc tam precīzs laiks"
+billingModeRoundTotalUp: "Noapaļot kopējo laiku līdz tuvākajai stundai"
+minimumHoursSummary: "{hours} h"

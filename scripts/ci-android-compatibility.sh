@@ -20,10 +20,10 @@ export ANDROID_HOME="$RUNNER_TEMP/clockrove-compatibility-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/clockrove-compatibility-avds"
 mkdir -p "$ANDROID_HOME/cmdline-tools" "$ANDROID_AVD_HOME"
-curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
-echo "7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee  $RUNNER_TEMP/android-tools.zip" | sha256sum --check
+curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  $RUNNER_TEMP/android-tools.zip" | sha256sum --check
 unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
-mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/19.0"
+mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/24.0"
 source "$GITHUB_WORKSPACE/scripts/ci-android-emulator-tools.sh"
 image_dir="$ANDROID_HOME/system-images/android-$api/default"
 mkdir -p "$image_dir"

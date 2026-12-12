@@ -41,3 +41,13 @@ def locale_names():
         if not LANGUAGE_TAG.fullmatch(tag) or not isinstance(name, str) or not name.strip():
             raise ValueError(f"{LOCALES}: invalid locale entry {tag}")
     return names
+
+
+def regional_catalogs():
+    """Regional choices share a complete catalog in the same language."""
+    names = locale_names()
+    regions = _read_flat_catalog(LOCALES.with_name("regions.yaml"))
+    for tag, base in regions.items():
+        if tag not in names or base not in names or base in regions or not tag.startswith(base + "-"):
+            raise ValueError(f"Invalid regional catalog {tag} -> {base}")
+    return regions

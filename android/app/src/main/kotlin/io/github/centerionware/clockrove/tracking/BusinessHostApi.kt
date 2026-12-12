@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
+import io.github.centerionware.clockrove.localizedContext
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -74,7 +75,7 @@ internal class BusinessHostApi(context: Context, messenger: BinaryMessenger) {
             }
             if (!text.isNullOrEmpty()) intent.putExtra(Intent.EXTRA_TEXT, text)
             if (uris.isNotEmpty()) {
-                val clip = ClipData.newUri(target.contentResolver, "Clockrove task image", uris.first())
+                val clip = ClipData.newUri(target.contentResolver, localizedContext(app).getString(R.string.document_host_task_photo_label), uris.first())
                 for (uri in uris.drop(1)) clip.addItem(ClipData.Item(uri))
                 intent.clipData = clip
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
