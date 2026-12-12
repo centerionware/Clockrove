@@ -73,6 +73,8 @@ flutter:
     - localizations/flutter/kn/
     - localizations/flutter/ko/
     - localizations/flutter/ky/
+    - localizations/flutter/lo/
+    - localizations/flutter/mk/
     - localizations/flutter/ml/
     - localizations/flutter/mn/
     - localizations/flutter/mr/
@@ -94,8 +96,10 @@ flutter:
     - localizations/flutter/sr/
     - localizations/flutter/sv/
     - localizations/flutter/sw/
+    - localizations/flutter/ta/
     - localizations/flutter/te/
     - localizations/flutter/tr/
+    - localizations/flutter/uk/
     - localizations/flutter/ur/
     - localizations/flutter/vi/
     - localizations/flutter/zh-Hans/

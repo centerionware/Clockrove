@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "குறைந்தபட்ச நேரம், அதன் பின் சரியான நேரம்"
+billingModeRoundTotalUp: "மொத்த நேரத்தை அருகிலுள்ள முழு மணியாக்கு"
+minimumHoursSummary: "{hours} மணி"
