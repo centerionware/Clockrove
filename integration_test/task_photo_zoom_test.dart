@@ -113,8 +113,11 @@ void main() {
     );
     final center = tester.getCenter(viewer);
 
-    // One finger starts a real page swipe first.
+    // One finger starts a real page swipe first. The move that crosses touch
+    // slop starts the drag without moving the page, so follow it with a drag.
     final first = await tester.startGesture(center);
+    await first.moveBy(const Offset(-20, 0));
+    await tester.pump();
     await first.moveBy(const Offset(-60, 0));
     await tester.pump();
     expect(scrollable.position.pixels, greaterThan(0));

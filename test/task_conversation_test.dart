@@ -562,6 +562,9 @@ void main() {
     );
     final center = tester.getCenter(viewer);
     final first = await tester.startGesture(center);
+    // The move that crosses touch slop starts the drag without moving the page.
+    await first.moveBy(const Offset(-20, 0));
+    await tester.pump();
     await first.moveBy(const Offset(-60, 0));
     await tester.pump();
     expect(scrollable.position.pixels, greaterThan(0));
