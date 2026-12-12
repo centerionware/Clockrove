@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "See varukoopia kasutab toetamata andmevormingut."
+restoreStageLimit: "Varukoopia on taastamise ettevalmistamiseks liiga suur."
+restoreInvalidHistory: "Selle varukoopia muudatuste ajalugu on vastuoluline."

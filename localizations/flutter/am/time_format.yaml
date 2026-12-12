@@ -1,0 +1,3 @@
+durationHoursMinutes: "{hours}ሰ {minutes}ደ"
+durationHoursMinutesSeconds: "{hours}ሰ {minutes}ደ {seconds}ሴ"
+timeUtcOffset: " (UTC{offset})"

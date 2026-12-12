@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "ਬੈਕਅੱਪ ਦਾ ਡਾਟਾ ਰੂਪ ਸਮਰਥਿਤ ਨਹੀਂ।"
+restoreStageLimit: "ਬੈਕਅੱਪ ਬਹਾਲੀ ਲਈ ਤਿਆਰ ਕਰਨ ਵਾਸਤੇ ਬਹੁਤ ਵੱਡਾ ਹੈ।"
+restoreInvalidHistory: "ਬੈਕਅੱਪ ਦਾ ਬਦਲਾਅ ਇਤਿਹਾਸ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।"

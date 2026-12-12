@@ -37,6 +37,7 @@ flutter:
     - localizations/flutter/
     - localizations/regions/
     - localizations/flutter/af/
+    - localizations/flutter/am/
     - localizations/flutter/ar/
     - localizations/flutter/bn/
     - localizations/flutter/cs/
@@ -45,11 +46,16 @@ flutter:
     - localizations/flutter/el/
     - localizations/flutter/en/
     - localizations/flutter/es/
+    - localizations/flutter/et/
     - localizations/flutter/eu/
+    - localizations/flutter/fa/
+    - localizations/flutter/fil/
     - localizations/flutter/fr/
     - localizations/flutter/gu/
     - localizations/flutter/he/
     - localizations/flutter/hi/
+    - localizations/flutter/hu/
+    - localizations/flutter/hy/
     - localizations/flutter/id/
     - localizations/flutter/it/
     - localizations/flutter/ja/
@@ -60,6 +66,7 @@ flutter:
     - localizations/flutter/nb/
     - localizations/flutter/ne/
     - localizations/flutter/nl/
+    - localizations/flutter/pa/
     - localizations/flutter/pl/
     - localizations/flutter/pt/
     - localizations/flutter/rm/

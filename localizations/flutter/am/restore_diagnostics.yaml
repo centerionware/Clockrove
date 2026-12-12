@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "ይህ ምትኬ የማይደገፍ የውሂብ ቅርጽ ይጠቀማል።"
+restoreStageLimit: "ይህ ምትኬ ለመመለስ ለማዘጋጀት በጣም ትልቅ ነው።"
+restoreInvalidHistory: "በዚህ ምትኬ ያለው የለውጥ ታሪክ አይጣጣምም።"
