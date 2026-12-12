@@ -43,6 +43,7 @@ flutter:
     - localizations/flutter/be/
     - localizations/flutter/bg/
     - localizations/flutter/bn/
+    - localizations/flutter/ca/
     - localizations/flutter/cs/
     - localizations/flutter/da/
     - localizations/flutter/de/
@@ -73,6 +74,7 @@ flutter:
     - localizations/flutter/ky/
     - localizations/flutter/ml/
     - localizations/flutter/mn/
+    - localizations/flutter/mr/
     - localizations/flutter/ms/
     - localizations/flutter/my/
     - localizations/flutter/nb/
@@ -86,6 +88,7 @@ flutter:
     - localizations/flutter/ru/
     - localizations/flutter/si/
     - localizations/flutter/sk/
+    - localizations/flutter/sl/
     - localizations/flutter/sq/
     - localizations/flutter/sr/
     - localizations/flutter/sv/

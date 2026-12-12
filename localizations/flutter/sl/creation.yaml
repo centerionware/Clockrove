@@ -1,0 +1,7 @@
+creationJob: "Delo"
+creationQuote: "Ponudba"
+creationName: "Ime"
+creationHelp: "Beležite delo ali pripravite predračun za stranko."
+quoteAcceptAndCreateJob: "Sprejmi in ustvari delo"
+quoteAcceptAndLinkJob: "Sprejmi in poveži z delom"
+quoteAcceptedContinue: "Ponudba je sprejeta. Nadaljujte nastavitev dela."

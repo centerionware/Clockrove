@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Aquesta còpia utilitza un format de dades no admès."
+restoreStageLimit: "Aquesta còpia és massa gran per preparar-ne la restauració."
+restoreInvalidHistory: "L’historial de canvis d’aquesta còpia és inconsistent."
