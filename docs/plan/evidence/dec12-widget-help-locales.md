@@ -114,3 +114,19 @@ failure during loading can trigger one emulator restart. Test progress or
 benchmark output prevents this retry. The CI regression covers recovery,
 repeated startup failure and failure after test execution begins. Android 35
 validation remains pending.
+
+## Flutter integration runner correction
+
+[Run 48969145860](https://github.com/centerionware/Clockrove/actions/runs/48969145860)
+passed native unit tests, both Android backup pickers and all 14 invoice
+and quote preview tests. Both backup memory suites passed after Flutter
+automatically replaced the previously installed APK during setup.
+
+Disabling DDS in `8122edf3` introduced a loader failure on Android 24 and 35.
+Both crypto benchmarks emitted their measurements, but Flutter could not
+subscribe to `integration_test.VmServiceProxyGoldenFileComparator` and
+returned exit code 1. The compatibility matrix was skipped.
+
+Commit `dd8e3dc3` restores the default DDS connection and adds a CI check
+for flags that disable it. The service readiness checks and single retry
+for pre-test connection failures remain. Validation is pending.
