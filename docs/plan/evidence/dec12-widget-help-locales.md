@@ -64,3 +64,21 @@ SQL. The audit reported no missing base Android resource keys. Review found
 English defaults for new board columns and the shared task photo label.
 The follow-up localizes new boards at creation, preserves existing column
 names and uses the translated photo label in the Android share sheet.
+
+## Native language lookup follow-up
+
+[Run 48943725218](https://github.com/centerionware/Clockrove/actions/runs/48943725218)
+at `78017471` passed Flutter catalog parity after the Lao invoice placeholder
+correction. Flutter reported 570 passed and 14 skipped. The localization audit
+reported 2,609 candidates, down four after the board and photo changes.
+
+Two of 879 native unit tests failed. On API 24 and 35, the Hebrew widget
+label resolved to English. The follow-up through `9d4b3f09` uses Android's
+`iw` and `in` resource directories for Hebrew and Indonesian while preserving
+the saved `he` and `id` language tags. The generator and audit use the same
+mapping. The original assertions remain in place.
+
+The follow-up also updates deprecated test calls, isolates unavoidable
+legacy checks, points synthetic map fixtures at a reserved test host and
+pins validation to Android command-line tools 24.0 for SDK XML v4.
+Validation of these changes is pending.
