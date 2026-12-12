@@ -97,12 +97,17 @@ void main() {
     );
     await tester.tapAt(tester.getCenter(firstThumb) + const Offset(-20, 20));
     await tester.pumpAndSettle();
+    final viewer = find.byType(PageView).last;
     await _waitUntil(
       tester,
-      () => find.text('Photo 1 of 2').evaluate().isNotEmpty,
+      () =>
+          find.text('Photo 1 of 2').evaluate().isNotEmpty &&
+          find
+              .descendant(of: viewer, matching: find.byType(Image))
+              .evaluate()
+              .isNotEmpty,
     );
 
-    final viewer = find.byType(PageView).last;
     final scrollable = tester.state<ScrollableState>(
       find.descendant(of: viewer, matching: find.byType(Scrollable)),
     );
