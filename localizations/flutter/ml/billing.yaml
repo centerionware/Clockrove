@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "കുറഞ്ഞ മണിക്കൂറുകൾ, തുടർന്ന് കൃത്യസമയം"
+billingModeRoundTotalUp: "ആകെ സമയം അടുത്ത മണിക്കൂറിലേക്ക് റൗണ്ട് ചെയ്യുക"
+minimumHoursSummary: "{hours} മണിക്കൂർ"

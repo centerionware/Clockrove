@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "Minimálny počet hodín, potom presný čas"
+billingModeRoundTotalUp: "Zaokrúhliť celkový čas na najbližšiu hodinu"
+minimumHoursSummary: "Počet hodín: {hours}"
