@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Sikkerhetskopien har et dataformat som ikke støttes."
+restoreStageLimit: "Sikkerhetskopien er for stor til å klargjøres for gjenoppretting."
+restoreInvalidHistory: "Endringsloggen i sikkerhetskopien er inkonsekvent."

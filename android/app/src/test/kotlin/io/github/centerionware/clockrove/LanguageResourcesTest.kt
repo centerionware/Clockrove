@@ -58,6 +58,30 @@ class LanguageResourcesTest {
     }
 
     @Test
+    fun dutchOverrideReachesWidgetsAutomationAndGeneratedDocumentCopy() {
+        val app = RuntimeEnvironment.getApplication()
+        val preferences = languagePreferences(app)
+        try {
+            assertTrue(preferences.edit().putString("language", "nl").commit())
+            val strings = localizedContext(app)
+            assertEquals("Uitklokken", strings.getString(R.string.widget_stop))
+            assertEquals("Vertrek in afwachting · tot 14:30",
+                strings.getString(R.string.widget_departure_pending, "14:30"))
+            assertEquals("Binnenkort · alle opdrachten", strings.getString(R.string.widget_due_all))
+            assertEquals("Vandaag", strings.getString(R.string.widget_today))
+            assertEquals("Werklocatie", strings.getString(R.string.tracking_channel))
+            assertEquals("Meerdere werklocaties komen overeen", strings.getString(R.string.automation_choose_title))
+            assertEquals("OFFERTE", strings.getString(R.string.pdf_quote_title))
+            assertEquals("TEGOEDBEWIJS", strings.getString(R.string.pdf_credit_receipt_title))
+            assertEquals("Bedrijfsrapport", strings.getString(R.string.report_pdf_business_report))
+            assertEquals("Tegoedbewijs CR-123 · Synthetic",
+                strings.getString(R.string.credit_receipt_email_subject, "CR-123", "Synthetic"))
+        } finally {
+            preferences.edit().remove("language").commit()
+        }
+    }
+
+    @Test
     fun widgetDueDatesUseTheSavedLanguageDateFormat() {
         val spanish = formatDueDate("2026-11-29", Locale.forLanguageTag("es"))
         val english = formatDueDate("2026-11-29", Locale.US)

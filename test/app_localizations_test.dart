@@ -36,6 +36,7 @@ void main() {
         );
 
     expect(resolve([const Locale('nl')]), const Locale('nl'));
+    expect(resolve([const Locale('no', 'NO')]), const Locale('nb'));
     expect(resolve([const Locale('zh', 'HK')]), appLanguages['zh-Hant-HK']!.$1);
     expect(resolve([const Locale('pt', 'BR')]), const Locale('pt', 'BR'));
     expect(resolve([const Locale('es', 'MX')]), const Locale('es'));
