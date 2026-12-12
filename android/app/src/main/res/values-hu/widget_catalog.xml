@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Készpénz"</string>
     <string name="credit_method_check">"Csekk"</string>
     <string name="credit_method_electronic">"Elektronikus fizetés"</string>
+    <string name="board_default_todo">"Teendők"</string>
+    <string name="board_default_doing">"Folyamatban"</string>
+    <string name="board_default_done">"Kész"</string>
 </resources>

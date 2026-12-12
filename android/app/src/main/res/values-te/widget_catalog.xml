@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"నగదు"</string>
     <string name="credit_method_check">"చెక్కు"</string>
     <string name="credit_method_electronic">"ఎలక్ట్రానిక్ చెల్లింపు"</string>
+    <string name="board_default_todo">"చేయాల్సినవి"</string>
+    <string name="board_default_doing">"జరుగుతున్నవి"</string>
+    <string name="board_default_done">"పూర్తయినవి"</string>
 </resources>

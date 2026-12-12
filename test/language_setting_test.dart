@@ -39,10 +39,9 @@ void main() {
       expect(locale.toLanguageTag(), tag);
       expect(AppLocalizations.delegate.isSupported(locale), isTrue);
       expect(
-        AppLocalizations.resolveDeviceLocales(
-          [locale],
-          AppLocalizations.supportedLocales,
-        ),
+        AppLocalizations.resolveDeviceLocales([
+          locale,
+        ], AppLocalizations.supportedLocales),
         locale,
       );
       picker().onChanged!(tag);

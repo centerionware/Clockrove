@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"રોકડ"</string>
     <string name="credit_method_check">"ચેક"</string>
     <string name="credit_method_electronic">"ઇલેક્ટ્રોનિક ચુકવણી"</string>
+    <string name="board_default_todo">"કરવાનું"</string>
+    <string name="board_default_doing">"ચાલુ છે"</string>
+    <string name="board_default_done">"પૂર્ણ"</string>
 </resources>

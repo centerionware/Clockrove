@@ -105,7 +105,7 @@ def generate_romansh_labels():
         "// dart format off",
         "part of 'romansh.dart';",
         "",
-        "mixin _RomanshLabels on DefaultMaterialLocalizations {",
+        "mixin _RomanshLabels on DefaultMaterialLocalizations implements WidgetsLocalizations {",
     ]
     for key, text in read_catalog(source).items():
         if not re.fullmatch(r"[a-z][a-zA-Z0-9]*", key) or not isinstance(text, str) or not text.strip():

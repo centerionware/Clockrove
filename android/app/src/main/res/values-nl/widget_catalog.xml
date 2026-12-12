@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Contant"</string>
     <string name="credit_method_check">"Cheque"</string>
     <string name="credit_method_electronic">"Elektronische betaling"</string>
+    <string name="board_default_todo">"Te doen"</string>
+    <string name="board_default_doing">"Bezig"</string>
+    <string name="board_default_done">"Klaar"</string>
 </resources>

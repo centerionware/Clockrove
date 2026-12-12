@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Efectiu"</string>
     <string name="credit_method_check">"Xec"</string>
     <string name="credit_method_electronic">"Pagament electrònic"</string>
+    <string name="board_default_todo">"Per fer"</string>
+    <string name="board_default_doing">"En curs"</string>
+    <string name="board_default_done">"Fet"</string>
 </resources>

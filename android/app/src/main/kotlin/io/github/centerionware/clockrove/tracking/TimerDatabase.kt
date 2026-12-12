@@ -1,10 +1,11 @@
 package io.github.centerionware.clockrove.tracking
 
 import android.content.Context
+import io.github.centerionware.clockrove.localizedContext
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-internal class TimerDatabase(context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 20) {
+internal class TimerDatabase(private val context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 20) {
     override fun onConfigure(db: SQLiteDatabase) {
         // Old-version upgrades rebuild the jobs parent. Keep child rows intact
         // while foreign keys are off, then re-enable enforcement in onOpen.
@@ -21,7 +22,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         createLocationTable(db)
         createDepartureTable(db)
         GeofenceStore.createTables(db)
-        BusinessSchema.install(db, now())
+        BusinessSchema.install(db, now(), localizedContext(context))
         WidgetConfigurationStore.install(db)
         InvoiceCoverageStore.install(db, now())
         JobCreditStore.install(db)
@@ -56,7 +57,7 @@ internal class TimerDatabase(context: Context, private val now: () -> Long) : SQ
         if (oldVersion < 2) createLocationTable(db)
         if (oldVersion < 3) createDepartureTable(db)
         if (oldVersion < 4) GeofenceStore.createTables(db)
-        if (oldVersion < 5) BusinessSchema.install(db, now())
+        if (oldVersion < 5) BusinessSchema.install(db, now(), localizedContext(context))
         if (oldVersion < 6) WidgetConfigurationStore.install(db)
         if (oldVersion < 7) InvoiceCoverageStore.install(db, now())
         if (oldVersion < 8) InvoicePaymentStore.install(db, now())

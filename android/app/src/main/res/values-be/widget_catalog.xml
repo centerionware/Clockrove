@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Наяўныя"</string>
     <string name="credit_method_check">"Чэк"</string>
     <string name="credit_method_electronic">"Электронны плацёж"</string>
+    <string name="board_default_todo">"Трэба зрабіць"</string>
+    <string name="board_default_doing">"У працы"</string>
+    <string name="board_default_done">"Зроблена"</string>
 </resources>

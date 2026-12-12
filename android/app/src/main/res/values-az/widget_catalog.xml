@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Nağd"</string>
     <string name="credit_method_check">"Çek"</string>
     <string name="credit_method_electronic">"Elektron ödəniş"</string>
+    <string name="board_default_todo">"Görüləcək işlər"</string>
+    <string name="board_default_doing">"İcradadır"</string>
+    <string name="board_default_done">"Tamamlandı"</string>
 </resources>

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 part 'romansh.g.dart';
@@ -17,6 +17,20 @@ class RomanshDelegate extends LocalizationsDelegate<MaterialLocalizations> {
 
   @override
   bool shouldReload(RomanshDelegate old) => false;
+}
+
+class RmWidgetsDelegate extends LocalizationsDelegate<WidgetsLocalizations> {
+  const RmWidgetsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'rm';
+
+  @override
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      SynchronousFuture<WidgetsLocalizations>(_RomanshMaterial());
+
+  @override
+  bool shouldReload(RmWidgetsDelegate old) => false;
 }
 
 /// Supply Swiss conventions for missing framework delegates (e.g. Cupertino).
@@ -40,8 +54,12 @@ class SwissFallback extends LocalizationsDelegate<Object> {
   bool shouldReload(SwissFallback old) => false;
 }
 
-class _RomanshMaterial extends DefaultMaterialLocalizations with _RomanshLabels {
+class _RomanshMaterial extends DefaultMaterialLocalizations
+    with _RomanshLabels {
   final _date = DateFormat('dd.MM.yyyy', 'en_US');
+
+  @override
+  TextDirection get textDirection => TextDirection.ltr;
 
   @override
   String get dateSeparator => '.';

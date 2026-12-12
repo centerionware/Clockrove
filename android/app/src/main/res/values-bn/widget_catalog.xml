@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"নগদ"</string>
     <string name="credit_method_check">"চেক"</string>
     <string name="credit_method_electronic">"ইলেকট্রনিক পেমেন্ট"</string>
+    <string name="board_default_todo">"করণীয়"</string>
+    <string name="board_default_doing">"চলছে"</string>
+    <string name="board_default_done">"সম্পন্ন"</string>
 </resources>

@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Կանխիկ"</string>
     <string name="credit_method_check">"Չեկ"</string>
     <string name="credit_method_electronic">"Էլեկտրոնային վճարում"</string>
+    <string name="board_default_todo">"Անելիքներ"</string>
+    <string name="board_default_doing">"Ընթացքի մեջ"</string>
+    <string name="board_default_done">"Ավարտված"</string>
 </resources>

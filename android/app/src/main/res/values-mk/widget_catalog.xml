@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Готовина"</string>
     <string name="credit_method_check">"Чек"</string>
     <string name="credit_method_electronic">"Електронско плаќање"</string>
+    <string name="board_default_todo">"За извршување"</string>
+    <string name="board_default_doing">"Во тек"</string>
+    <string name="board_default_done">"Завршено"</string>
 </resources>

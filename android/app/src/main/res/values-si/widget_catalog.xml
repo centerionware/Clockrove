@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"මුදල්"</string>
     <string name="credit_method_check">"චෙක්පත"</string>
     <string name="credit_method_electronic">"විද්‍යුත් ගෙවීම"</string>
+    <string name="board_default_todo">"කළ යුතුයි"</string>
+    <string name="board_default_doing">"කරමින් පවතී"</string>
+    <string name="board_default_done">"අවසන්"</string>
 </resources>

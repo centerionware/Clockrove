@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"ნაღდი ფული"</string>
     <string name="credit_method_check">"ჩეკი"</string>
     <string name="credit_method_electronic">"ელექტრონული გადახდა"</string>
+    <string name="board_default_todo">"შესასრულებელი"</string>
+    <string name="board_default_doing">"მიმდინარე"</string>
+    <string name="board_default_done">"დასრულებული"</string>
 </resources>

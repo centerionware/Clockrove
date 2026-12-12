@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"ငွေသား"</string>
     <string name="credit_method_check">"ချက်လက်မှတ်"</string>
     <string name="credit_method_electronic">"အီလက်ထရွန်နစ် ပေးချေမှု"</string>
+    <string name="board_default_todo">"လုပ်ရန်"</string>
+    <string name="board_default_doing">"လုပ်ဆောင်နေသည်"</string>
+    <string name="board_default_done">"ပြီးပါပြီ"</string>
 </resources>

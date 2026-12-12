@@ -32,6 +32,7 @@ class AppLocalizations {
   static const delegate = _AppLocalizationsDelegate();
   static final frameworkDelegates = <LocalizationsDelegate<dynamic>>[
     const RomanshDelegate(),
+    const RmWidgetsDelegate(),
     ...GlobalMaterialLocalizations.delegates,
     for (final delegate in GlobalMaterialLocalizations.delegates)
       SwissFallback(delegate),

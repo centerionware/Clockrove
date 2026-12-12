@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Hotovosť"</string>
     <string name="credit_method_check">"Šek"</string>
     <string name="credit_method_electronic">"Elektronická platba"</string>
+    <string name="board_default_todo">"Na spracovanie"</string>
+    <string name="board_default_doing">"Rozpracované"</string>
+    <string name="board_default_done">"Hotovo"</string>
 </resources>

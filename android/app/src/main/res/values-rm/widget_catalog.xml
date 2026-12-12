@@ -328,4 +328,7 @@
     <string name="credit_method_cash">"Daner blut"</string>
     <string name="credit_method_check">"Schec"</string>
     <string name="credit_method_electronic">"Pajament electronic"</string>
+    <string name="board_default_todo">"Da far"</string>
+    <string name="board_default_doing">"En lavur"</string>
+    <string name="board_default_done">"Terminà"</string>
 </resources>

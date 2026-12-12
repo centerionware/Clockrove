@@ -2,7 +2,7 @@
 // dart format off
 part of 'romansh.dart';
 
-mixin _RomanshLabels on DefaultMaterialLocalizations {
+mixin _RomanshLabels on DefaultMaterialLocalizations implements WidgetsLocalizations {
   @override
   String get dateHelpText => "dd.mm.aaaa";
   @override
@@ -167,4 +167,10 @@ mixin _RomanshLabels on DefaultMaterialLocalizations {
   String get collapsedHint => "Extendì";
   @override
   String get refreshIndicatorSemanticLabel => "Actualisar";
+  @override
+  String get searchResultsFound => "Chattà resultats da tschertga";
+  @override
+  String get noResultsFound => "Chattà nagins resultats";
+  @override
+  String get radioButtonUnselectedLabel => "Betg tschernì";
 }
