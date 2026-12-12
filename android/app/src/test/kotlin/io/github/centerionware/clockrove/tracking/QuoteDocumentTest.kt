@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ProviderInfo
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.core.content.IntentCompat
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.invoice.InvoiceDocuments
 import io.github.centerionware.clockrove.invoice.InvoiceProvider
@@ -75,7 +76,7 @@ class QuoteDocumentTest {
         val email = InvoiceDocuments.email(app, cached, repository.businessSnapshot().settings.copy(receivablesEmail = "accounts@example.test"))
         assertArrayEquals(arrayOf("customer@example.test"), email.getStringArrayExtra(Intent.EXTRA_EMAIL))
         assertArrayEquals(arrayOf("accounts@example.test"), email.getStringArrayExtra(Intent.EXTRA_CC))
-        assertEquals(uri, email.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)); assertEquals(uri, email.clipData!!.getItemAt(0).uri)
+        assertEquals(uri, IntentCompat.getParcelableExtra(email, Intent.EXTRA_STREAM, Uri::class.java)); assertEquals(uri, email.clipData!!.getItemAt(0).uri)
         assertTrue(email.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0); assertEquals(0, email.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         ParcelFileDescriptor.AutoCloseInputStream(provider.openFile(uri, "r")).use { assertArrayEquals(bytes, it.readBytes()) }
         try { provider.openFile(uri, "w"); fail("Read only") } catch (_: java.io.FileNotFoundException) { }

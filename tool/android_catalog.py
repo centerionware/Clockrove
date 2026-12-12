@@ -93,7 +93,9 @@ def main():
             messages = {k: v for k, v in messages.items() if v != parent[k]}
             if not messages:
                 continue
-        qualifier = f"b+{tag.replace('-', '+')}" if "-" in tag else tag
+        # Android resource lookup uses legacy ISO codes, including on API 24.
+        language = {"he": "iw", "id": "in"}.get(tag, tag)
+        qualifier = f"b+{tag.replace('-', '+')}" if "-" in tag else language
         directory = "values" if tag == "en" else f"values-{qualifier}"
         target = RESOURCES / directory / "widget_catalog.xml"
         xml = resource_xml(messages, english, aliases)
