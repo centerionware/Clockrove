@@ -82,3 +82,19 @@ The follow-up also updates deprecated test calls, isolates unavoidable
 legacy checks, points synthetic map fixtures at a reserved test host and
 pins validation to Android command-line tools 24.0 for SDK XML v4.
 Validation of these changes is pending.
+
+## Android 35 backup picker follow-up
+
+[Attempt 1](https://github.com/centerionware/Clockrove/actions/runs/48948566649/attempts/1)
+and [attempt 2](https://github.com/centerionware/Clockrove/actions/runs/48948566649/attempts/2)
+at `9d4b3f09` passed the native unit suite and the Android 24 picker. Both
+reported 570 Flutter tests passed and 14 skipped. On Android 35, the fixture
+export succeeded but Android rejected the validation APK with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`. The installed exporter used a different
+signing certificate. The native suite stopped before collecting Android 35
+preview images, leaving 14 viewer tests without their inputs.
+
+Code commit `d8767879` removes the exporter on both emulator versions after
+copying and checking the synthetic archive. Failed exports also trigger
+cleanup. A synthetic CI regression covers the signer change and invalid
+archive cleanup. Validation of this fix is pending.
