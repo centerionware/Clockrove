@@ -801,3 +801,57 @@ grep -Fx -- '-s emulator-5554 shell pm install synthetic.apk' \
 [[ -z "$(find "$ANDROID_HOME/platform-tools" -maxdepth 1 -name '.clockrove-adb-wrapper.*' -print -quit)" ]]
 [[ ! -e "$sdk_adb_path.clockrove-real" && ! -L "$sdk_adb_path.clockrove-real" ]]
 echo 'Verified SDK adb subprocesses without CLOCKROVE_REAL_ADB work, only install gains --no-streaming, and the original SDK adb is restored.'
+
+# Exercise the real API 35 picker orchestration with distinct debug signers.
+# Clearing data must not be mistaken for uninstalling the fixture package.
+(
+  export GITHUB_WORKSPACE="$test_root/picker"
+  export RUNNER_TEMP="$test_root" PICKER_SIGNER="$test_root/picker-signer"
+  mkdir -p "$GITHUB_WORKSPACE/scripts"
+  cat > "$GITHUB_WORKSPACE/scripts/ci-adb-install.sh" <<'PICKER_INSTALL'
+clockrove_run_flutter_integration_test() {
+  [[ ! -e "$PICKER_SIGNER" ]] || return 1
+  echo fixture > "$PICKER_SIGNER"
+  echo 'CLOCKROVE_DOCUMENT_FIXTURE path=/data/user/0/io.github.centerionware.clockrove/cache/clockrove-picker-fixture.clockrove'
+}
+clockrove_install_apk() {
+  if [[ "$2" == app ]]; then
+    [[ ! -e "$PICKER_SIGNER" ]] || return 1
+    echo validation > "$PICKER_SIGNER"
+  fi
+}
+PICKER_INSTALL
+  cat > "$test_root/bin/adb" <<'PICKER_ADB'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == -s && "$2" == emulator-5554 ]]
+shift 2
+case "$1" in
+  uninstall)
+    [[ "$2" == io.github.centerionware.clockrove ]]
+    rm -f "$PICKER_SIGNER" ;;
+  exec-out)
+    [[ "$(cat "$PICKER_SIGNER")" == fixture ]]
+    printf '%s' "$PICKER_BYTES" ;;
+  shell)
+    if [[ "$2 $3" == 'pm clear' ]]; then echo Success; fi ;;
+  push)
+    [[ "$(cat "$PICKER_SIGNER")" == validation && "$(cat "$2")" == CLKARCH1fixture ]]
+    touch "$RUNNER_TEMP/picker-pushed" ;;
+  pull)
+    [[ "$2" == */clockrove-test-results.xml ]] || exit 1
+    echo '<testsuite tests="1" failures="0" errors="0" skipped="0"><testcase name="documentPickerRestoresIntoAnIndependentDatabase"/></testsuite>' > "$3" ;;
+  *) exit 1 ;;
+esac
+PICKER_ADB
+  chmod +x "$test_root/bin/adb"
+  echo previous > "$PICKER_SIGNER"
+  PICKER_BYTES=CLKARCH1fixture bash "$script_dir/ci-android-backup-picker.sh" 35 app.apk tests.apk
+  [[ -f "$test_root/picker-pushed" && "$(cat "$PICKER_SIGNER")" == validation ]]
+  if PICKER_BYTES=invalid bash "$script_dir/ci-android-backup-picker.sh" 35 app.apk tests.apk; then
+    echo 'The picker accepted a corrupt fixture.' >&2
+    exit 1
+  fi
+  [[ ! -e "$PICKER_SIGNER" ]]
+  echo 'Verified API 35 fixture removal before native installation and after an invalid export.'
+)
