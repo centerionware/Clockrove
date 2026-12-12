@@ -74,16 +74,15 @@ open class TimerWidget : AppWidgetProvider() {
          * Publishes committed timer or language state now and once more after a short
          * settle. Some launchers drop the first update when they are also rebinding a
          * collection, leaving the Combined widget on the previous timer row or copy.
-         * Call from a background thread; the immediate publish is synchronous.
+         * Both publishes stay on the widget worker: callers run on the platform main
+         * thread, and a collection reload must not stall an in-progress form.
          */
         internal fun refreshSettled(context: Context) {
             val app = context.applicationContext
-            try { refreshAll(app) } catch (_: Exception) {
-            } finally {
-                worker.schedule({
-                    try { refreshAll(app) } catch (_: Exception) { }
-                }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
-            }
+            worker.execute { try { refreshAll(app) } catch (_: Exception) { } }
+            worker.schedule({
+                try { refreshAll(app) } catch (_: Exception) { }
+            }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
 
         private fun notifyTasks(manager: AppWidgetManager, id: Int) {

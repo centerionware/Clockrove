@@ -103,7 +103,7 @@ class QuoteBillingDeviceTest {
         }
     }
     private fun reveal(label: String, editable: Boolean = false) {
-        var reset = false
+        var sweeps = 0
         until("Actual app never exposed $label") {
             if (find(label, editable) != null) {
                 // A fling can still be settling when the node first appears.
@@ -111,12 +111,14 @@ class QuoteBillingDeviceTest {
                 automation.waitForIdle(100, 1000)
                 find(label, editable) != null
             } else {
-                if (!reset) {
+                // A shell swipe can overshoot a short field between checks. Rescan
+                // from the form top instead of searching downward exactly once.
+                if (sweeps == 0) {
                     scrollToStart()
-                    reset = true
                 } else {
                     swipeContent(up = true)
                 }
+                sweeps = if (sweeps >= 6) 0 else sweeps + 1
                 SystemClock.sleep(150)
                 false
             }
