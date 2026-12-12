@@ -50,6 +50,13 @@ class WorkspaceSections extends Notifier<List<WorkspaceSectionBinding>> {
 
   void remove(Object token) =>
       state = state.where((binding) => binding.token != token).toList();
+
+  /// Removes [token] only while this notifier is still alive, so a deferred
+  /// scope cleanup cannot write to a disposed provider.
+  void removeIfMounted(Object token) {
+    if (!ref.mounted) return;
+    remove(token);
+  }
 }
 
 final workspaceSectionsProvider =
@@ -116,9 +123,7 @@ class _WorkspaceSectionScopeState extends ConsumerState<WorkspaceSectionScope> {
       // not outlive a widget test.
       final sections = _sections;
       final token = _token;
-      Future.microtask(() {
-        if (sections.ref.mounted) sections.remove(token);
-      });
+      Future.microtask(() => sections.removeIfMounted(token));
     }
     super.dispose();
   }
