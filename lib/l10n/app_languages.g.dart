@@ -53,6 +53,8 @@ const appLanguages = {
   'ko': (Locale.fromSubtags(languageCode: 'ko'), "한국어"),
   'ky': (Locale.fromSubtags(languageCode: 'ky'), "Кыргызча"),
   'lo': (Locale.fromSubtags(languageCode: 'lo'), "ລາວ"),
+  'lt': (Locale.fromSubtags(languageCode: 'lt'), "Lietuvių"),
+  'lv': (Locale.fromSubtags(languageCode: 'lv'), "Latviešu"),
   'mk': (Locale.fromSubtags(languageCode: 'mk'), "Македонски"),
   'ml': (Locale.fromSubtags(languageCode: 'ml'), "മലയാളം"),
   'mn': (Locale.fromSubtags(languageCode: 'mn'), "Монгол"),
@@ -80,6 +82,7 @@ const appLanguages = {
   'sw': (Locale.fromSubtags(languageCode: 'sw'), "Kiswahili"),
   'ta': (Locale.fromSubtags(languageCode: 'ta'), "தமிழ்"),
   'te': (Locale.fromSubtags(languageCode: 'te'), "తెలుగు"),
+  'th': (Locale.fromSubtags(languageCode: 'th'), "ไทย"),
   'tr': (Locale.fromSubtags(languageCode: 'tr'), "Türkçe"),
   'uk': (Locale.fromSubtags(languageCode: 'uk'), "Українська"),
   'ur': (Locale.fromSubtags(languageCode: 'ur'), "اردو"),
@@ -109,6 +112,12 @@ const appRegionalCatalogs = <String, String>{
 };
 
 const appRegionalOverrides = <String>{
+  'en-AU',
+  'en-CA',
+  'en-GB',
+  'en-IN',
+  'en-SG',
+  'en-ZA',
   'es-419',
   'es-US',
   'fa-AF',

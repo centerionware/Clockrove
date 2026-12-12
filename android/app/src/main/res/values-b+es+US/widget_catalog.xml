@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="widget_clock_in_job">"Registrar entrada en %1$s"</string>
+    <string name="widget_stop">"Registrar salida"</string>
+    <string name="historical_quote_notice">"Cotización anterior: %1$s, revisión %2$s. La revisión vigente es la %3$s. Esta cotización no es una factura ni una solicitud de pago."</string>
+    <string name="quote_pdf_attachment">"PDF de la cotización"</string>
+    <string name="share_quote">"Compartir cotización"</string>
+    <string name="pdf_quote_title">"COTIZACIÓN"</string>
+    <string name="quote_email_reference">"Cotización %1$s · Revisión %2$s"</string>
+    <string name="quote_email_body">"Hola, %1$s:\n\nAdjuntamos la cotización %2$s.\nTotal estimado: %3$s %4$s\n\n%5$s"</string>
+    <string name="quote_email_estimate_notice">"COTIZACIÓN — estimación, no es una factura."</string>
+    <string name="quote_email_custom_subject">"Cotización · %1$s"</string>
+    <string name="quote_pdf_valid_until">"Válida hasta el %1$s (fecha calendario)"</string>
+    <string name="report_pdf_intro">"Se excluyen las cotizaciones; los saldos corresponden al final del período del informe."</string>
+</resources>

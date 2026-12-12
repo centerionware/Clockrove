@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 
+import 'romansh.dart';
+
 part 'app_languages.g.dart';
 part 'app_localization_overlays.g.dart';
 part 'app_messages.g.dart';
@@ -28,6 +30,12 @@ class AppLocalizations {
 
   static final placeholder = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}');
   static const delegate = _AppLocalizationsDelegate();
+  static final frameworkDelegates = <LocalizationsDelegate<dynamic>>[
+    const RomanshDelegate(),
+    ...GlobalMaterialLocalizations.delegates,
+    for (final delegate in GlobalMaterialLocalizations.delegates)
+      SwissFallback(delegate),
+  ];
   static final supportedLocales = [
     for (final (locale, _) in appLanguages.values) locale,
   ];

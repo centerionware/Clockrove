@@ -36,9 +36,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    regions = regional_catalogs()
+    overrides = {path.stem for path in (CATALOGS / "regions").glob("*.yaml")}
+    if overrides - regions.keys():
+        parser.error(f"Unknown Android regions: {sorted(overrides - regions.keys())}")
+
     def catalog(tag):
-        messages = read_catalog(CATALOGS / f"{tag}.yaml")
-        flutter = read_catalog(Path("localizations") / f"{tag}.yaml")
+        base = regions.get(tag, tag)
+        messages = read_catalog(CATALOGS / f"{base}.yaml")
+        flutter = read_catalog(CATALOGS.parent / f"{base}.yaml")
+        if tag in regions:
+            regional = CATALOGS.parent / "regions" / f"{tag}.yaml"
+            if regional.exists():
+                flutter.update(read_catalog(regional))
+            if tag in overrides:
+                messages.update(read_catalog(CATALOGS / "regions" / f"{tag}.yaml"))
         resolved = {}
         aliases = set()
         for key, value in messages.items():
@@ -52,30 +64,35 @@ def main():
                     )
                 value = flutter[reference]
             resolved[key] = value
-        return resolved, aliases
+        return resolved, aliases, flutter
 
-    english, _ = catalog("en")
-    tags = locale_names().keys() - regional_catalogs().keys()
+    english, _, _ = catalog("en")
+    tags = locale_names().keys() - regions.keys()
     actual_tags = {path.stem for path in CATALOGS.glob("*.yaml")}
     if tags != actual_tags:
         parser.error(f"Android catalog tags differ: {sorted(tags ^ actual_tags)}")
     stale = []
-    for tag in sorted(tags):
+    for tag in sorted(tags | regions.keys()):
         source = CATALOGS / f"{tag}.yaml"
-        messages, aliases = catalog(tag)
+        messages, aliases, flutter = catalog(tag)
         if messages.keys() != english.keys():
             parser.error(f"{source}: catalog keys differ from English")
         for key, value in messages.items():
             arguments = r"%[1-9][0-9]*\$s|\{[a-z_]+\}"
             if sorted(re.findall(arguments, value)) != sorted(re.findall(arguments, english[key])):
                 parser.error(f"{source}: format arguments differ for {key}")
-        flutter = read_catalog(CATALOGS.parent / f"{tag}.yaml")
         for native_key, flutter_key in (
             ("invoice_email_default_subject", "invoiceEmailDefaultSubject"),
             ("invoice_email_default_body", "invoiceEmailDefaultBody"),
         ):
             if messages[native_key] != flutter.get(flutter_key):
                 parser.error(f"{source}: {native_key} differs from the Flutter editor")
+        # Android inherits unchanged strings from the language resource directory.
+        if tag in regions:
+            parent, _, _ = catalog(regions[tag])
+            messages = {k: v for k, v in messages.items() if v != parent[k]}
+            if not messages:
+                continue
         qualifier = f"b+{tag.replace('-', '+')}" if "-" in tag else tag
         directory = "values" if tag == "en" else f"values-{qualifier}"
         target = RESOURCES / directory / "widget_catalog.xml"

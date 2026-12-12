@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from localizations/android by tool/android_catalog.py. -->
+<resources>
+    <string name="historical_quote_notice">"نرخ‌نامه قدیمی: %1$s نسخهٔ %2$s. نسخهٔ صادرشدهٔ فعلی %3$s است. این برآورد فاکتور یا درخواست پرداخت نیست."</string>
+    <string name="quote_pdf_attachment">"PDF نرخ‌نامه"</string>
+    <string name="share_quote">"اشتراک‌گذاری نرخ‌نامه"</string>
+    <string name="pdf_quote_title">"نرخ‌نامه"</string>
+    <string name="quote_email_reference">"نرخ‌نامه %1$s · نسخهٔ %2$s"</string>
+    <string name="quote_email_body">"سلام %1$s،\n\nنرخ‌نامه %2$s پیوست شده است.\nجمع برآورد: %3$s %4$s\n\n%5$s"</string>
+    <string name="quote_email_estimate_notice">"نرخ‌نامه — فقط برآورد است و فاکتور نیست."</string>
+    <string name="quote_email_custom_subject">"نرخ‌نامه · %1$s"</string>
+    <string name="report_pdf_intro">"نرخ‌نامه‌ها منظور نشده‌اند. مانده‌ها مربوط به پایان گزارش‌اند."</string>
+</resources>

@@ -1,0 +1,3 @@
+billingModeMinimumThenExact: "คิดชั่วโมงขั้นต่ำ จากนั้นคิดตามเวลาจริง"
+billingModeRoundTotalUp: "ปัดเวลารวมเป็นชั่วโมงที่ใกล้ที่สุด"
+minimumHoursSummary: "{hours} ชั่วโมง"

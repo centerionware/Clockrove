@@ -245,6 +245,7 @@ void main() {
         () => AppLocalizations.loadCatalog(tag),
       ))!;
       final locale = appLanguages[tag]!.$1;
+      final rtl = const {'ar', 'fa', 'he', 'ur'}.contains(locale.languageCode);
       // Exercise a stored override when the phone is configured for English.
       final useOverride = tag == 'zh-Hant';
       if (useOverride) {
@@ -253,7 +254,7 @@ void main() {
       final dispatcher = tester.binding.platformDispatcher;
       dispatcher.localesTestValue = [useOverride ? const Locale('en') : locale];
       dispatcher.textScaleFactorTestValue = 2;
-      dispatcher.platformBrightnessTestValue = tag == 'ar' || tag == 'zh-Hant'
+      dispatcher.platformBrightnessTestValue = rtl || tag == 'zh-Hant'
           ? Brightness.dark
           : Brightness.light;
       tester.view.devicePixelRatio = 1;
@@ -325,7 +326,7 @@ void main() {
         expect(labelBounds.bottom, lessThanOrEqualTo(rowBounds.bottom));
         expect(
           tester.getCenter(leading).dx,
-          tag == 'ar'
+          rtl
               ? greaterThan(tester.getCenter(title).dx)
               : lessThan(tester.getCenter(title).dx),
           reason: '$tag:${message.name}',
@@ -441,7 +442,7 @@ void main() {
       );
       await select(WorkspaceTab.more);
       await save('more');
-      if (tag == 'ar') checkTraversal(_more);
+      if (rtl) checkTraversal(_more);
       await openRoutes(_more);
       await select(WorkspaceTab.jobs);
       expect(
@@ -453,7 +454,7 @@ void main() {
       await _pumpNavigation(tester);
       expect(tester.widget<JobScreen>(find.byType(JobScreen)).jobId, _job.id);
       await save('job');
-      if (tag == 'ar') checkTraversal(_jobRoutes);
+      if (rtl) checkTraversal(_jobRoutes);
       await openRoutes(_jobRoutes, expectedJob: _job.id);
       await tapBack();
       expect(find.text(_job.name), findsOneWidget);

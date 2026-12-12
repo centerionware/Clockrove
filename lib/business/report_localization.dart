@@ -19,7 +19,7 @@ String reportPlural(BuildContext context, AppMessage base, int count) {
 
 String reportPluralCategory(String lang, int count) => Intl.pluralLogic<String>(
   count,
-  locale: lang,
+  locale: lang == 'rm' ? 'en' : lang,
   zero: 'zero',
   one: 'one',
   two: 'two',

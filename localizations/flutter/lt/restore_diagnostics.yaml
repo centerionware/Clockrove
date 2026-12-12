@@ -1,0 +1,3 @@
+restoreUnsupportedSchema: "Šioje atsarginėje kopijoje naudojamas nepalaikomas duomenų formatas."
+restoreStageLimit: "Atsarginė kopija per didelė parengti atkūrimui."
+restoreInvalidHistory: "Šios atsarginės kopijos pakeitimų istorija nenuosekli."

@@ -82,6 +82,36 @@ class LanguageResourcesTest {
     }
 
     @Test
+    fun regionalOverridesReachWidgetsAndQuotesAndInheritOtherLabels() {
+        val app = RuntimeEnvironment.getApplication()
+        for (tag in listOf("es-419", "es-US")) {
+            val strings = localizedContext(app, tag)
+            assertEquals(tag, "Registrar salida", strings.getString(R.string.widget_stop))
+            assertEquals(tag, "COTIZACIÓN", strings.getString(R.string.pdf_quote_title))
+            assertEquals(tag, "Hoy", strings.getString(R.string.widget_today))
+        }
+        assertEquals("Registrar saída", localizedContext(app, "pt-BR").getString(R.string.widget_stop))
+        assertEquals("Registar saída", localizedContext(app, "pt-PT").getString(R.string.widget_stop))
+        assertEquals("Pointer la sortie", localizedContext(app, "fr-CA").getString(R.string.widget_stop))
+        assertEquals("下班打卡", localizedContext(app, "zh-Hant-HK").getString(R.string.widget_stop))
+        assertEquals("نرخ‌نامه", localizedContext(app, "fa-AF").getString(R.string.pdf_quote_title))
+    }
+
+    @Test
+    fun scriptAndLanguageCodesResolveNativeLabels() {
+        val app = RuntimeEnvironment.getApplication()
+        for ((tag, today) in mapOf(
+            "he" to "היום", "fil" to "Ngayon", "nb" to "I dag",
+            "id" to "Hari ini", "rm" to "Oz", "ur" to "آج",
+        )) {
+            assertEquals(tag, today, localizedContext(app, tag).getString(R.string.widget_today))
+        }
+        val urdu = localizedContext(app, "ur")
+        assertEquals("کریڈٹ رسید", urdu.getString(R.string.pdf_credit_receipt_title))
+        assertEquals("کام ختم کریں", urdu.getString(R.string.widget_stop))
+    }
+
+    @Test
     fun widgetDueDatesUseTheSavedLanguageDateFormat() {
         val spanish = formatDueDate("2026-11-29", Locale.forLanguageTag("es"))
         val english = formatDueDate("2026-11-29", Locale.US)
