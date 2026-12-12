@@ -70,6 +70,29 @@ open class TimerWidget : AppWidgetProvider() {
             worker.execute { refreshAll(app) }
         }
 
+        /**
+         * Publishes committed timer or language state now and once more after a short
+         * settle. Some launchers drop the first update when they are also rebinding a
+         * collection, leaving the Combined widget on the previous timer row or copy.
+         * Call from a background thread; the immediate publish is synchronous.
+         */
+        internal fun refreshSettled(context: Context) {
+            val app = context.applicationContext
+            try { refreshAll(app) } catch (_: Exception) {
+            } finally {
+                worker.schedule({
+                    try { refreshAll(app) } catch (_: Exception) { }
+                }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
+            }
+        }
+
+        private fun notifyTasks(manager: AppWidgetManager, id: Int) {
+            // Compact layouts have no collection view; a missing view is not a
+            // refresh failure and must not trigger the unavailable fallback.
+            @Suppress("DEPRECATION")
+            runCatching { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_tasks) }
+        }
+
         @Synchronized
         fun refreshAll(context: Context) {
             val strings = localizedContext(context)
@@ -86,12 +109,13 @@ open class TimerWidget : AppWidgetProvider() {
                 val portrait = viewsForSize(context, bound, id, provider, minWidth, maxHeight)
                 val landscape = viewsForSize(context, bound, id, provider, maxWidth, minHeight)
                 val views = RemoteViews(landscape, portrait)
+                // A launcher can rebind the collection while the layout is applied.
+                // Reload rows on both sides so that rebind cannot keep the previous
+                // timer row or language. This collection uses a RemoteViewsService
+                // on all supported launcher versions.
+                notifyTasks(manager, id)
                 manager.updateAppWidget(id, views)
-                // A language or data change must also reload the collection rows; some
-                // launchers keep the old factory until the adapter is notified.
-                // This collection uses a RemoteViewsService on all supported launcher versions.
-                @Suppress("DEPRECATION")
-                manager.notifyAppWidgetViewDataChanged(id, R.id.widget_tasks)
+                notifyTasks(manager, id)
                 } catch (_: Exception) {
                     // A failed refresh must not crash an already committed timer/settings command.
                     val unavailable = RemoteViews(context.packageName, R.layout.timer_widget).apply {

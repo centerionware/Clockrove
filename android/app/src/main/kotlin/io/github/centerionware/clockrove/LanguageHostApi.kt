@@ -30,7 +30,7 @@ internal class LanguageHostApi(context: Context, messenger: BinaryMessenger) {
                     } else if (preferences.edit().putString("language", tag).commit()) {
                         result.success(null)
                         // Widget refresh is best effort after the preference has committed.
-                        runCatching { TimerWidget.refreshAll(app) }
+                        runCatching { TimerWidget.refreshSettled(app) }
                         runCatching { WorkLocationService.refreshLanguage(app) }
                     } else {
                         result.error("LANGUAGE_WRITE_FAILED", null, null)
