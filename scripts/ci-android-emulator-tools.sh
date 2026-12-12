@@ -3,8 +3,8 @@
 # Ubuntu runner prerequisite linked by the pinned emulator, even with no audio.
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends libpulse0
-sdkmanager="$ANDROID_HOME/cmdline-tools/19.0/bin/sdkmanager"
-avdmanager="$ANDROID_HOME/cmdline-tools/19.0/bin/avdmanager"
+sdkmanager="$ANDROID_HOME/cmdline-tools/24.0/bin/sdkmanager"
+avdmanager="$ANDROID_HOME/cmdline-tools/24.0/bin/avdmanager"
 # Emulator 37.1.11 is pinned per Chromium's CI rollback for the 37.2.13 Linux
 # host crash. URL and published SHA-256 are from Google's Android Emulator
 # Archive: https://developer.android.com/studio/emulator_archive (retrieved
