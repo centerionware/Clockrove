@@ -13,6 +13,10 @@ if grep -Fq -- '--before-retry-hook' "$benchmark_script"; then
   exit 1
 fi
 device_script="$script_dir/ci-android-pdf.sh"
+if grep -Eq -- '--(no-dds|disable-dds)([[:space:]]|$)' "$device_script"; then
+  echo 'Flutter integration tests require DDS for the golden comparator stream.' >&2
+  exit 1
+fi
 memory_benchmark_line="$(grep -nF 'ci-android-backup-memory-benchmark.sh' "$device_script" | cut -d: -f1)"
 crypto_benchmark_line="$(grep -nF 'backup_crypto_benchmark_test.dart' "$device_script" | cut -d: -f1)"
 app_install_line="$(grep -nF 'clockrove_install_apk "$clockrove_api" app "$clockrove_validation_apk"' "$device_script" | cut -d: -f1)"
@@ -615,7 +619,7 @@ for mode in dds-load-once vm-load-always vm-after-start; do
   clockrove_run_flutter_integration_test 35 backup-crypto-benchmark \
     'BACKUP_CRYPTO_BENCHMARK encrypt_ms=[0-9]+ decrypt_ms=[0-9]+ envelope_bytes=[0-9]+' \
     --startup-recovery clockrove_test_crypto_restart \
-    -- flutter test --no-dds integration_test/backup_crypto_benchmark_test.dart || status=$?
+    -- flutter test --no-pub integration_test/backup_crypto_benchmark_test.dart || status=$?
   if [[ "$mode" == dds-load-once ]]; then
     [[ "$status" == 0 ]]
   else
