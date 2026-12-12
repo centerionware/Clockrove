@@ -60,6 +60,7 @@ flutter:
     - localizations/flutter/gu/
     - localizations/flutter/he/
     - localizations/flutter/hi/
+    - localizations/flutter/hr/
     - localizations/flutter/hu/
     - localizations/flutter/hy/
     - localizations/flutter/id/
@@ -92,8 +93,10 @@ flutter:
     - localizations/flutter/sq/
     - localizations/flutter/sr/
     - localizations/flutter/sv/
+    - localizations/flutter/sw/
     - localizations/flutter/te/
     - localizations/flutter/tr/
+    - localizations/flutter/ur/
     - localizations/flutter/vi/
     - localizations/flutter/zh-Hans/
     - localizations/flutter/zh-Hant/
