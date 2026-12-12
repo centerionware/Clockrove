@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/task_conversation_screen.dart';
 import 'package:clockrove/tracking/timer_api.dart';
+import 'package:clockrove/widgets/zoomable_photo_pager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -489,4 +490,104 @@ void main() {
       expect(find.text('Photo 1 of 3'), findsOneWidget);
     },
   );
+
+  testWidgets('two fingers zoom a task photo instead of paging', (
+    tester,
+  ) async {
+    final api = _Business()
+      ..seedTaskPhoto('task-photo-one', 10)
+      ..seedTaskPhoto('task-photo-two', 20);
+    await show(tester, api);
+
+    await tester.tapAt(
+      tester.getCenter(
+            find.byKey(const ValueKey('task-attachment-task-photo-one')),
+          ) +
+          const Offset(-20, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+
+    final viewer = find.byType(PageView).last;
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: viewer, matching: find.byType(Scrollable)),
+    );
+    final center = tester.getCenter(viewer);
+    final first = await tester.startGesture(center - const Offset(20, 0));
+    final second = await tester.startGesture(center + const Offset(20, 0));
+    await tester.pump();
+    await first.moveBy(const Offset(-100, 0));
+    await second.moveBy(const Offset(100, 0));
+    await tester.pump();
+
+    // The pager must not slide under the pinch; the picture zooms instead.
+    expect(scrollable.position.pixels, 0);
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+    final scales = tester
+        .widgetList<Transform>(
+          find.descendant(
+            of: find.byType(ZoomablePhotoPager),
+            matching: find.byType(Transform),
+          ),
+        )
+        .map((transform) => transform.transform.getMaxScaleOnAxis());
+    expect(scales.any((scale) => scale > 1.5), isTrue);
+
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('a second finger cancels an in-progress photo swipe', (
+    tester,
+  ) async {
+    final api = _Business()
+      ..seedTaskPhoto('task-photo-one', 10)
+      ..seedTaskPhoto('task-photo-two', 20);
+    await show(tester, api);
+
+    await tester.tapAt(
+      tester.getCenter(
+            find.byKey(const ValueKey('task-attachment-task-photo-one')),
+          ) +
+          const Offset(-20, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+
+    final viewer = find.byType(PageView).last;
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: viewer, matching: find.byType(Scrollable)),
+    );
+    final center = tester.getCenter(viewer);
+    final first = await tester.startGesture(center);
+    await first.moveBy(const Offset(-60, 0));
+    await tester.pump();
+    expect(scrollable.position.pixels, greaterThan(0));
+
+    final second = await tester.startGesture(center + const Offset(20, 0));
+    await tester.pump();
+    expect(scrollable.position.pixels, 0);
+
+    await first.moveBy(const Offset(-100, 0));
+    await second.moveBy(const Offset(100, 0));
+    await tester.pump();
+    expect(scrollable.position.pixels, 0);
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+    final scales = tester
+        .widgetList<Transform>(
+          find.descendant(
+            of: find.byType(ZoomablePhotoPager),
+            matching: find.byType(Transform),
+          ),
+        )
+        .map((transform) => transform.transform.getMaxScaleOnAxis());
+    expect(scales.any((scale) => scale > 1.5), isTrue);
+
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Photo 1 of 2'), findsOneWidget);
+  });
 }
