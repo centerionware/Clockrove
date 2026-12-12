@@ -1,8 +1,17 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-09. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-12. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 12 widget refresh, Help and language coverage
+
+[Code PR #149](https://github.com/centerionware/Clockrove/pull/149) builds on
+[#148](https://github.com/centerionware/Clockrove/pull/148). It changes how
+Timer and Combined widgets refresh after a stop, improves offline Help search
+and adds 87 selectable locales in Settings. Physical launcher and lock-screen
+checks and human translation review remain open.
+[Implementation and validation evidence](docs/plan/evidence/dec12-widget-help-locales.md).
 
 ## December 9 job credit corrections
 
