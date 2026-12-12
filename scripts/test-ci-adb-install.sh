@@ -283,6 +283,20 @@ case "$FLUTTER_TEST_MODE:$count" in
     echo 'Error: ADB exited with exit code -15'
     exit 124
     ;;
+  dds-load-once:1|vm-load-always:*|vm-after-start:*)
+    echo "00:00 +0: loading /workspace/$flutter_test_path"
+    if [[ "$FLUTTER_TEST_MODE" == vm-after-start ]]; then
+      echo '00:01 +0: v2 streaming envelope stays bounded at maximum archive size'
+    fi
+    echo "00:00 +0 -1: loading /workspace/$flutter_test_path [E]"
+    error='Connecting to the VM Service timed out.'
+    if [[ "$FLUTTER_TEST_MODE" == dds-load-once ]]; then
+      error='Failed to start Dart Development Service'
+    fi
+    echo "  Failed to load \"/workspace/$flutter_test_path\": $error"
+    echo '00:00 +0 -1: Some tests failed.'
+    exit 1
+    ;;
   unrelated-timeout:*)
     echo 'Error: ADB exited with exit code -15'
     exit 124
@@ -588,6 +602,32 @@ clockrove_run_flutter_integration_test 24 backup-crypto-benchmark \
 [[ "$(cat "$FLUTTER_TEST_COUNT")" == 1 ]]
 ! grep -Fq 'reboot' "$ADB_CALL_LOG"
 echo 'Verified a successful Flutter device test requires its crypto result marker and runs only once.'
+
+rm -f "$FLUTTER_TEST_COUNT" "$ADB_CALL_LOG" "$ADB_REBOOT_COUNT"
+clockrove_test_crypto_restart() {
+  [[ "$1" == 35 ]] || return 1
+  echo restart >> "$FLUTTER_EVENT_LOG"
+}
+for mode in dds-load-once vm-load-always vm-after-start; do
+  export FLUTTER_TEST_MODE="$mode"
+  rm -f "$FLUTTER_TEST_COUNT" "$FLUTTER_EVENT_LOG"
+  status=0
+  clockrove_run_flutter_integration_test 35 backup-crypto-benchmark \
+    'BACKUP_CRYPTO_BENCHMARK encrypt_ms=[0-9]+ decrypt_ms=[0-9]+ envelope_bytes=[0-9]+' \
+    --startup-recovery clockrove_test_crypto_restart \
+    -- flutter test --no-dds integration_test/backup_crypto_benchmark_test.dart || status=$?
+  if [[ "$mode" == dds-load-once ]]; then
+    [[ "$status" == 0 ]]
+  else
+    [[ "$status" == 1 ]]
+  fi
+  if [[ "$mode" == vm-after-start ]]; then
+    [[ "$(cat "$FLUTTER_EVENT_LOG")" == flutter-attempt-1 ]]
+  else
+    [[ "$(cat "$FLUTTER_EVENT_LOG")" == $'flutter-attempt-1\nrestart\nflutter-attempt-2' ]]
+  fi
+done
+echo 'Verified one crypto VM loading retry, bounded failure and no retry after test progress.'
 
 rm -f "$FLUTTER_TEST_COUNT" "$ADB_CALL_LOG" "$ADB_REBOOT_COUNT"
 export FLUTTER_TEST_MODE=install-timeout-once
