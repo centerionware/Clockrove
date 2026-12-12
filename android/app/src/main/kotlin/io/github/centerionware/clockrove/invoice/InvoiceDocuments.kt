@@ -72,6 +72,10 @@ internal object InvoiceDocuments {
         return before.copy(pdf = bytes)
     }
 
+    /** Credit receipts stay derived from live credit history; no invoice number is allocated. */
+    fun ensureCredit(context: Context, repository: TimerRepository, jobId: String, creditId: String, languageTag: String? = null): InvoiceStore.Record =
+        CreditReceipts.ensure(context, repository, jobId, creditId, languageTag)
+
     fun ensureQuote(context: Context, repository: TimerRepository, id: String, revision: Int, languageTag: String? = null): InvoiceStore.Record {
         val before = repository.quoteDocument(id, revision, languageTag)
         if (before.pdf != null && languageTag == null) return before
@@ -85,6 +89,9 @@ internal object InvoiceDocuments {
         Uri.Builder().scheme("content").authority("${context.packageName}.invoices").appendPath("invoices").appendPath(id), languageTag,
     )
     fun uri(context: Context, record: InvoiceStore.Record, languageTag: String? = null): Uri = when {
+        record.documentKind == "CREDIT" -> withLanguage(
+            Uri.Builder().scheme("content").authority("${context.packageName}.invoices").appendPath("credits").appendPath(record.jobId).appendPath(record.id), languageTag,
+        )
         record.quoteRevision != null -> withLanguage(
             Uri.Builder().scheme("content").authority("${context.packageName}.invoices").appendPath("quotes").appendPath(record.id).appendPath(record.quoteRevision.toString()), languageTag,
         )
@@ -99,6 +106,7 @@ internal object InvoiceDocuments {
     }
     fun filename(context: Context, record: InvoiceStore.Record, languageTag: String? = null): String {
         val strings = localizedContext(context, languageTag)
+        if (record.documentKind == "CREDIT") return "${record.number}.pdf"
         if (record.quoteRevision != null) return strings.getString(
             R.string.document_filename_quote_revision,
             record.number,
@@ -124,6 +132,7 @@ internal object InvoiceDocuments {
     }
     fun historicalNotice(context: Context, repository: TimerRepository, record: InvoiceStore.Record, languageTag: String? = null): String? {
         val strings = localizedContext(context, languageTag)
+        if (record.documentKind == "CREDIT") return null
         if (record.quoteRevision != null) {
             val latest = repository.quote(record.id).latest ?: return null
             return if (latest.revision == record.quoteRevision) null else strings.getString(
@@ -173,7 +182,11 @@ internal object InvoiceDocuments {
     }
     private fun attachmentLabel(context: Context, record: InvoiceStore.Record, languageTag: String? = null): String =
         localizedContext(context, languageTag).getString(
-            if (record.quoteRevision == null) R.string.invoice_pdf_attachment else R.string.quote_pdf_attachment,
+            when {
+                record.documentKind == "CREDIT" -> R.string.credit_receipt_pdf_attachment
+                record.quoteRevision != null -> R.string.quote_pdf_attachment
+                else -> R.string.invoice_pdf_attachment
+            },
         )
 
     fun preview(context: Context, record: InvoiceStore.Record, index: Int): Map<String, Any> {

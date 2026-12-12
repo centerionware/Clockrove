@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../business/business_api.dart';
 import '../../business/business_command.dart';
 import '../../business/report_screen.dart';
+import '../../business/job_navigation.dart';
 import '../../navigation/workspace_menu_button.dart';
+import '../../navigation/workspace_section.dart';
 import '../history_api.dart';
 import '../timer_providers.dart';
 import 'history_audit_screen.dart';
@@ -187,90 +189,100 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
         _load();
       }
     });
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppMessage.historyListTitle.of(context)),
-        actions: [
-          IconButton(
-            tooltip: AppMessage.historyRefresh.of(context),
-            onPressed: _busy ? null : () => _load(),
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: AppMessage.historyOpenAudit.of(context),
-            icon: const Icon(Icons.history),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => HistoryAuditScreen(jobId: widget.jobId),
-              ),
-            ),
-          ),
-          const WorkspaceMenuButton(),
-        ],
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(
+        context,
+        jobId: widget.jobId,
+        name: widget.jobName,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            widget.jobName,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(AppMessage.historyListGuidance.of(context)),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _busy ? null : () => _edit(),
-            icon: const Icon(Icons.add),
-            label: Text(AppMessage.historyAddWorkEntry.of(context)),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _deleteGpsByRange,
-            icon: const Icon(Icons.delete_sweep_outlined),
-            label: Text(AppMessage.historyDeleteGpsByRange.of(context)),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(AppMessage.historyListTitle.of(context)),
+          actions: [
+            IconButton(
+              tooltip: AppMessage.historyRefresh.of(context),
+              onPressed: _busy ? null : () => _load(),
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              tooltip: AppMessage.historyOpenAudit.of(context),
+              icon: const Icon(Icons.history),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => HistoryAuditScreen(jobId: widget.jobId),
+                ),
               ),
             ),
-          if (_busy) const LinearProgressIndicator(),
-          if (_page != null && _entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text(AppMessage.historyNoEntries.of(context)),
+            const WorkspaceMenuButton(),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              widget.jobName,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-          for (final entry in _entries)
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  entry.end == null
-                      ? Icons.timer_outlined
-                      : entry.needsReview
-                      ? Icons.warning_amber_rounded
-                      : Icons.schedule,
+            const SizedBox(height: 8),
+            Text(AppMessage.historyListGuidance.of(context)),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _busy ? null : () => _edit(),
+              icon: const Icon(Icons.add),
+              label: Text(AppMessage.historyAddWorkEntry.of(context)),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _deleteGpsByRange,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: Text(AppMessage.historyDeleteGpsByRange.of(context)),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-                title: Text(
-                  entry.end == null
-                      ? AppMessage.historyRunningClockOut.of(context)
-                      : reportDuration(context, '${entry.end! - entry.start}'),
-                ),
-                subtitle: Text(_historyEntrySummary(context, entry)),
-                isThreeLine: true,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _edit(entry),
               ),
-            ),
-          if (_page?.next != null)
-            OutlinedButton(
-              onPressed: _busy ? null : () => _load(more: true),
-              child: Text(AppMessage.historyLoadOlderEntries.of(context)),
-            ),
-        ],
+            if (_busy) const LinearProgressIndicator(),
+            if (_page != null && _entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Text(AppMessage.historyNoEntries.of(context)),
+              ),
+            for (final entry in _entries)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    entry.end == null
+                        ? Icons.timer_outlined
+                        : entry.needsReview
+                        ? Icons.warning_amber_rounded
+                        : Icons.schedule,
+                  ),
+                  title: Text(
+                    entry.end == null
+                        ? AppMessage.historyRunningClockOut.of(context)
+                        : reportDuration(
+                            context,
+                            '${entry.end! - entry.start}',
+                          ),
+                  ),
+                  subtitle: Text(_historyEntrySummary(context, entry)),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _edit(entry),
+                ),
+              ),
+            if (_page?.next != null)
+              OutlinedButton(
+                onPressed: _busy ? null : () => _load(more: true),
+                child: Text(AppMessage.historyLoadOlderEntries.of(context)),
+              ),
+          ],
+        ),
       ),
     );
   }

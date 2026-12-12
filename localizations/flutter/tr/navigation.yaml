@@ -1,3 +1,5 @@
 navTime: "Zaman"
 navMore: "Diğer"
 navMenu: "Gezinme"
+workspaceJobSection: "İş: {name}"
+workspaceQuoteSection: "Teklif: {number}"

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../tracking/timer_api.dart';
 import '../tracking/timer_providers.dart';
+import 'report_api.dart';
 
 class JobCreditEntry {
   const JobCreditEntry({
@@ -114,6 +115,59 @@ class JobCreditDraft {
 class JobCreditApi {
   const JobCreditApi();
   static const _channel = MethodChannel('clockrove/business/v1');
+  static const _documents = MethodChannel('clockrove/documents/v1');
+  Future<InvoicePage> receiptPreview(
+    String jobId,
+    String creditId,
+    int page, {
+    required String languageTag,
+  }) async {
+    final value = (await _documents.invokeMapMethod<Object?, Object?>(
+      'creditReceiptPreview',
+      {
+        'jobId': jobId,
+        'creditId': creditId,
+        'page': page,
+        'languageTag': languageTag,
+      },
+    ))!;
+    return InvoicePage(
+      value['page'] as int,
+      value['pages'] as int,
+      value['png'] as Uint8List,
+      notice: value['notice'] as String?,
+    );
+  }
+
+  Future<void> emailReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) => _documents.invokeMethod<void>('emailCreditReceipt', {
+    'jobId': jobId,
+    'creditId': creditId,
+    'languageTag': languageTag,
+  });
+  Future<void> shareReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) => _documents.invokeMethod<void>('shareCreditReceipt', {
+    'jobId': jobId,
+    'creditId': creditId,
+    'languageTag': languageTag,
+  });
+  Future<bool> saveReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) async =>
+      await _documents.invokeMethod<bool>('saveCreditReceipt', {
+        'jobId': jobId,
+        'creditId': creditId,
+        'languageTag': languageTag,
+      }) ??
+      false;
   Future<JobCredits> read(String jobId) async => JobCredits.decode(
     (await _channel.invokeMapMethod<Object?, Object?>('jobCredits', {
       'jobId': jobId,

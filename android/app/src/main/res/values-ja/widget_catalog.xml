@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"一度に選択できる写真は10枚までです"</string>
     <string name="document_host_photo_batch_size_limit">"写真の選択数を減らしてください（1回の選択につき最大30 MB）"</string>
     <string name="pdf_credit_applied">"適用クレジット"</string>
+    <string name="pdf_credit_receipt_title">"クレジット領収書"</string>
+    <string name="pdf_credit_receipt_title_sentence">"クレジット領収書"</string>
+    <string name="pdf_amount_received">"受領金額"</string>
+    <string name="pdf_received_from">"受領元"</string>
+    <string name="pdf_credit_received_on">"%1$s に受領"</string>
+    <string name="pdf_credit_method">"支払方法: %1$s"</string>
+    <string name="pdf_credit_method_note">"支払方法: %1$s\nメモ: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"クレジット領収書 %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"%1$s 様\n\n%3$s のクレジット領収書 %2$s を添付します。\n受領金額: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"ご担当者様\n\n%2$s のクレジット領収書 %1$s を添付します。\n受領金額: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"クレジット領収書 PDF"</string>
+    <string name="share_credit_receipt">"クレジット領収書を共有"</string>
+    <string name="credit_method_cash">"現金"</string>
+    <string name="credit_method_check">"小切手"</string>
+    <string name="credit_method_electronic">"電子決済"</string>
 </resources>

@@ -312,4 +312,20 @@
     <string name="document_host_photo_selection_limit">"একবারে সর্বোচ্চ ১০টি ছবি বেছে নিন"</string>
     <string name="document_host_photo_batch_size_limit">"ছবির ছোট একটি দল বেছে নিন (প্রতি নির্বাচনে সর্বোচ্চ ৩০ MB)"</string>
     <string name="pdf_credit_applied">"প্রয়োগ করা ক্রেডিট"</string>
+    <string name="pdf_credit_receipt_title">"ক্রেডিট রসিদ"</string>
+    <string name="pdf_credit_receipt_title_sentence">"ক্রেডিট রসিদ"</string>
+    <string name="pdf_amount_received">"প্রাপ্ত পরিমাণ"</string>
+    <string name="pdf_received_from">"গ্রহণকারী"</string>
+    <string name="pdf_credit_received_on">"%1$s তারিখে প্রাপ্ত"</string>
+    <string name="pdf_credit_method">"পেমেন্টের ধরন: %1$s"</string>
+    <string name="pdf_credit_method_note">"পেমেন্টের ধরন: %1$s\nনোট: %2$s"</string>
+    <string name="credit_receipt_number">"CR-%1$s"</string>
+    <string name="credit_receipt_email_subject">"ক্রেডিট রসিদ %1$s · %2$s"</string>
+    <string name="credit_receipt_email_body">"নমস্কার %1$s,\n\n%3$s-এর জন্য ক্রেডিট রসিদ %2$s সংযুক্ত করা হয়েছে।\nপ্রাপ্ত পরিমাণ: %4$s %5$s\n\n%6$s"</string>
+    <string name="credit_receipt_email_body_generic">"নমস্কার,\n\n%2$s-এর জন্য ক্রেডিট রসিদ %1$s সংযুক্ত করা হয়েছে।\nপ্রাপ্ত পরিমাণ: %3$s %4$s\n\n%5$s"</string>
+    <string name="credit_receipt_pdf_attachment">"ক্রেডিট রসিদ PDF"</string>
+    <string name="share_credit_receipt">"ক্রেডিট রসিদ শেয়ার করুন"</string>
+    <string name="credit_method_cash">"নগদ"</string>
+    <string name="credit_method_check">"চেক"</string>
+    <string name="credit_method_electronic">"ইলেকট্রনিক পেমেন্ট"</string>
 </resources>

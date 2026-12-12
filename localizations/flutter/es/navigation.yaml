@@ -1,3 +1,5 @@
 navTime: "Tiempo"
 navMore: "Más"
 navMenu: "Navegación"
+workspaceJobSection: "Trabajo: {name}"
+workspaceQuoteSection: "Presupuesto: {number}"

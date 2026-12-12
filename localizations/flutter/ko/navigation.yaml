@@ -1,3 +1,5 @@
 navTime: "시간"
 navMore: "더보기"
 navMenu: "탐색"
+workspaceJobSection: "작업: {name}"
+workspaceQuoteSection: "견적서: {number}"

@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:clockrove/business/job_credit_api.dart';
 import 'package:clockrove/business/job_credits_screen.dart';
+import 'package:clockrove/business/report_api.dart';
 import 'package:clockrove/tracking/timer_api.dart';
 import 'package:clockrove/tracking/timer_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,6 +54,47 @@ class _CreditsApi extends JobCreditApi {
 
   @override
   Future<JobCredits> read(String jobId) async => data;
+
+  String? emailed;
+
+  @override
+  Future<InvoicePage> receiptPreview(
+    String jobId,
+    String creditId,
+    int page, {
+    required String languageTag,
+  }) async => InvoicePage(
+    page,
+    1,
+    Uint8List.fromList(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      ),
+    ),
+  );
+
+  @override
+  Future<void> emailReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) async {
+    emailed = creditId;
+  }
+
+  @override
+  Future<void> shareReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) async {}
+
+  @override
+  Future<bool> saveReceipt(
+    String jobId,
+    String creditId, {
+    required String languageTag,
+  }) async => true;
 
   @override
   Future<TimerOutcome> record(
@@ -191,6 +236,25 @@ void main() {
     expect(find.text('USD 24.50'), findsOneWidget);
     expect(find.text('USD 25.50'), findsOneWidget);
     expect(find.textContaining('Deposit received'), findsOneWidget);
+  });
+
+  testWidgets('opens a credit receipt and emails it', (tester) async {
+    final api = _CreditsApi(_credits(entries: [_prior()]));
+    await _show(tester, api);
+
+    await tester.tap(find.text('USD 12.34'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View credit receipt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Credit receipt'), findsOneWidget);
+
+    await tester.tap(find.text('Email credit receipt'));
+    await tester.pumpAndSettle();
+    expect(api.emailed, 'prior');
+    expect(
+      find.text('Email app opened with the credit receipt.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('rejects a zero credit before sending a command', (tester) async {

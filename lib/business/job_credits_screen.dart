@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
+import '../navigation/workspace_section.dart';
 import '../tracking/history_api.dart';
 import '../tracking/timer_providers.dart';
 import 'business_api.dart';
 import 'business_command.dart';
+import 'credit_receipt_screen.dart';
 import 'job_credit_api.dart';
+import 'job_navigation.dart';
 
 String creditMethodLabel(BuildContext context, String method) =>
     switch (method) {
@@ -38,56 +41,60 @@ class JobCreditsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(jobCreditsProvider(jobId));
     final data = result.asData?.value;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppMessage.jobCreditsTitle.of(context)),
-        actions: [
-          IconButton(
-            tooltip: AppMessage.refresh.of(context),
-            onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
-            icon: const Icon(Icons.refresh),
-          ),
-          const WorkspaceMenuButton(),
-        ],
-      ),
-      floatingActionButton: data == null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () async {
-                final saved = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute<bool>(
-                    builder: (_) => JobCreditEditor(data: data),
-                  ),
-                );
-                if (saved == true && context.mounted) {
-                  ref.invalidate(jobCreditsProvider(jobId));
-                }
-              },
-              icon: const Icon(Icons.add),
-              label: Text(AppMessage.creditsAdd.of(context)),
+    final name = data?.jobName ?? jobName;
+    return WorkspaceSectionScope(
+      section: jobWorkspaceSection(context, jobId: jobId, name: name),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(AppMessage.jobCreditsTitle.of(context)),
+          actions: [
+            IconButton(
+              tooltip: AppMessage.refresh.of(context),
+              onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
+              icon: const Icon(Icons.refresh),
             ),
-      body: result.when(
-        skipLoadingOnReload: true,
-        skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(AppMessage.creditLoadFailed.of(context)),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
-                  child: Text(AppMessage.retry.of(context)),
-                ),
-              ],
-            ),
-          ),
+            const WorkspaceMenuButton(),
+          ],
         ),
-        data: (data) => _CreditsBody(data: data),
+        floatingActionButton: data == null
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () async {
+                  final saved = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute<bool>(
+                      builder: (_) => JobCreditEditor(data: data),
+                    ),
+                  );
+                  if (saved == true && context.mounted) {
+                    ref.invalidate(jobCreditsProvider(jobId));
+                  }
+                },
+                icon: const Icon(Icons.add),
+                label: Text(AppMessage.creditsAdd.of(context)),
+              ),
+        body: result.when(
+          skipLoadingOnReload: true,
+          skipError: true,
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(AppMessage.creditLoadFailed.of(context)),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => ref.invalidate(jobCreditsProvider(jobId)),
+                    child: Text(AppMessage.retry.of(context)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (data) => _CreditsBody(data: data),
+        ),
       ),
     );
   }
@@ -115,6 +122,11 @@ class _CreditsBody extends ConsumerWidget {
                 child: Text(AppMessage.creditAppliedLocked.of(sheet)),
               ),
             ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(AppMessage.creditReceiptOpen.of(sheet)),
+              onTap: () => Navigator.pop(sheet, 'receipt'),
+            ),
+            ListTile(
               enabled: !entry.applied,
               leading: const Icon(Icons.edit_outlined),
               title: Text(AppMessage.creditEdit.of(sheet)),
@@ -131,6 +143,16 @@ class _CreditsBody extends ConsumerWidget {
       ),
     );
     if (!context.mounted) return;
+    if (action == 'receipt') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              CreditReceiptScreen(jobId: data.jobId, creditId: entry.id),
+        ),
+      );
+      return;
+    }
     if (action == 'edit') {
       final saved = await Navigator.push<bool>(
         context,
