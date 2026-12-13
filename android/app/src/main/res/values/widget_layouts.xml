@@ -1,8 +1,8 @@
 <resources>
     <!-- A different RemoteViews layout ID makes hosts inflate a fresh timer
-         across state transitions while sharing the same XML structure. -->
+         across state transitions while sharing the same XML structure. Only the
+         compact timer surface uses this: the expanded Combined/Tasks layout keeps
+         a single id so its task collection is not rebuilt on every clock action. -->
     <item type="layout" name="timer_running">@layout/timer_widget</item>
     <item type="layout" name="timer_departing">@layout/timer_widget</item>
-    <item type="layout" name="combined_running">@layout/tasks_widget</item>
-    <item type="layout" name="combined_departing">@layout/tasks_widget</item>
 </resources>
