@@ -111,42 +111,16 @@ class QuoteBillingDeviceTest {
                 automation.waitForIdle(100, 1000)
                 find(label, editable) != null
             } else {
-                // A fling can carry the list past a short line field between checks.
-                // Move by one viewport through the scroll node, which cannot skip
-                // content the way a shell swipe can.
                 if (!reset) {
+                    scrollToStart()
                     reset = true
-                    repeat(8) {
-                        scrollForm(forward = false)
-                        SystemClock.sleep(100)
-                    }
-                } else if (!scrollForm(forward = true)) {
+                } else {
                     swipeContent(up = true)
                 }
                 SystemClock.sleep(150)
                 false
             }
         }
-    }
-    /** Scrolls the largest visible form by one viewport without flinging. */
-    private fun scrollForm(forward: Boolean): Boolean {
-        val root = automation.rootInActiveWindow ?: return false
-        var best: AccessibilityNodeInfo? = null
-        var area = -1
-        fun visit(node: AccessibilityNodeInfo) {
-            if (node.isVisibleToUser && node.className?.toString() == "android.widget.ScrollView") {
-                val bounds = android.graphics.Rect().also(node::getBoundsInScreen)
-                val candidate = bounds.width() * bounds.height()
-                if (candidate > area) {
-                    best = node
-                    area = candidate
-                }
-            }
-            for (index in 0 until node.childCount) node.getChild(index)?.let(::visit)
-        }
-        visit(root)
-        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        return best?.performAction(action) == true
     }
     private fun swipeContent(up: Boolean) {
         val root = automation.rootInActiveWindow ?: return
@@ -205,7 +179,7 @@ class QuoteBillingDeviceTest {
     }
     private fun scrollToStart() {
         repeat(8) {
-            if (!scrollForm(forward = false)) swipeContent(up = false)
+            swipeContent(up = false)
             SystemClock.sleep(120)
         }
     }
