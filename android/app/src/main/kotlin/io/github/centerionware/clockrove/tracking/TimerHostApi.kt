@@ -48,7 +48,7 @@ class TimerHostApi(
                 val response = TimerDispatch(repository).call(call)
                 if (response == null) result.notImplemented()
                 else if (response is TimerRepository.Outcome) {
-                    TimerWidget.refreshAll(appContext)
+                    TimerWidget.refreshSettled(appContext)
                     val action = (call.arguments as? Map<*, *>)?.get("action") as? String
                     if (response.conflict == null && (action == "START" || action == "SWITCH") && repository.snapshot().running != null) {
                         mainHandler.post { startTracking(appContext) }

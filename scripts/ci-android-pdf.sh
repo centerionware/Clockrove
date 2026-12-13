@@ -409,6 +409,13 @@ done
       -d emulator-5554 --reporter expanded
   cp "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/validation-job-credits.log" \
     "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/job-credits.txt"
+  clockrove_run_validation_suite "$clockrove_api" task-photo-zoom \
+    clockrove_run_flutter_integration_test "$clockrove_api" task-photo-zoom \
+    'CLOCKROVE_TASK_PHOTO_ZOOM page_held=true swipe_cancelled=true scale_zoomed=true' \
+    -- flutter test --no-uninstall --no-pub integration_test/task_photo_zoom_test.dart \
+      -d emulator-5554 --reporter expanded
+  cp "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/validation-task-photo-zoom.log" \
+    "$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/task-photo-zoom.txt"
   timeout --kill-after=5s 15s adb -s emulator-5554 emu kill || true
   clockrove_cleanup_emulator
   trap - EXIT

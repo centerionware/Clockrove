@@ -6,7 +6,7 @@ import '../l10n/app_localizations.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import '../navigation/workspace_menu_button.dart';
-import '../widgets/zoomable_image.dart';
+import '../widgets/zoomable_photo_pager.dart';
 
 enum _PhotoReviewResult { attached, retake, cancelled }
 
@@ -77,7 +77,6 @@ class _TaskConversationScreenState
       if (!mounted || images == null || images.isEmpty) return;
       final selectedImages = images;
       var reviewIndex = 0;
-      var reviewZoomed = false;
       final reviewController = PageController();
       final decision = await showDialog<_PhotoReviewResult>(
         context: context,
@@ -114,23 +113,15 @@ class _TaskConversationScreenState
                       const SizedBox(height: 8),
                     ],
                     Expanded(
-                      child: PageView.builder(
+                      child: ZoomablePhotoPager(
                         controller: reviewController,
-                        physics: reviewZoomed
-                            ? const NeverScrollableScrollPhysics()
-                            : null,
+                        index: reviewIndex,
                         itemCount: selectedImages.length,
-                        onPageChanged: (index) => setDialogState(() {
-                          reviewIndex = index;
-                          reviewZoomed = false;
-                        }),
-                        itemBuilder: (context, index) => ZoomableImage(
-                          onZoomChanged: (zoomed) =>
-                              setDialogState(() => reviewZoomed = zoomed),
-                          child: Image.memory(
-                            selectedImages[index],
-                            fit: BoxFit.contain,
-                          ),
+                        onPageChanged: (index) =>
+                            setDialogState(() => reviewIndex = index),
+                        itemBuilder: (context, index) => Image.memory(
+                          selectedImages[index],
+                          fit: BoxFit.contain,
                         ),
                       ),
                     ),
@@ -634,7 +625,6 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
   late final PageController _controller;
   final Map<String, Future<Uint8List?>> _images = {};
   late int _index;
-  bool _zoomed = false;
 
   @override
   void initState() {
@@ -674,14 +664,11 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
         ),
         actions: const [WorkspaceMenuButton()],
       ),
-      body: PageView.builder(
+      body: ZoomablePhotoPager(
         controller: _controller,
-        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+        index: _index,
         itemCount: count,
-        onPageChanged: (index) => setState(() {
-          _index = index;
-          _zoomed = false;
-        }),
+        onPageChanged: (index) => setState(() => _index = index),
         itemBuilder: (context, index) {
           final attachment = widget.attachments[index];
           return FutureBuilder<Uint8List?>(
@@ -701,18 +688,15 @@ class _TaskPhotoViewerState extends ConsumerState<_TaskPhotoViewer> {
                   child: CircularProgressIndicator(color: Colors.white),
                 );
               }
-              return ZoomableImage(
-                onZoomChanged: (zoomed) => setState(() => _zoomed = zoomed),
-                child: Semantics(
-                  image: true,
-                  label: AppMessage.taskPhotoSemantics.format(context, {
-                    'page': MaterialLocalizations.of(context)
-                        .formatDecimal(index + 1),
-                    'total': MaterialLocalizations.of(context)
-                        .formatDecimal(count),
-                  }),
-                  child: Image.memory(snapshot.data!, fit: BoxFit.contain),
-                ),
+              return Semantics(
+                image: true,
+                label: AppMessage.taskPhotoSemantics.format(context, {
+                  'page': MaterialLocalizations.of(context)
+                      .formatDecimal(index + 1),
+                  'total': MaterialLocalizations.of(context)
+                      .formatDecimal(count),
+                }),
+                child: Image.memory(snapshot.data!, fit: BoxFit.contain),
               );
             },
           );

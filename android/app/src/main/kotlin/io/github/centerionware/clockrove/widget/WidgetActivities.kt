@@ -51,7 +51,7 @@ class WidgetConfigurationActivity : MainActivity() {
                             val version = (rawVersion as Number).toLong(); require(version >= 0)
                             val job = args["jobId"]; require(job == null || job is String)
                             val outcome = repository.saveWidgetConfiguration(id, version, widgetId, job, available = owned)
-                            TimerWidget.refreshAll(this)
+                            TimerWidget.refreshSettled(this)
                             result.success(mapOf("version" to outcome.version, "conflict" to outcome.conflict))
                         }
                         "finish" -> runOnUiThread {
@@ -91,7 +91,7 @@ class WidgetStartActivity : Activity() {
                     choose = outcome.conflict != null
                     startLocation = !choose && before.running == null && outcome.version > before.version && repository.snapshot().running?.jobId == jobId
                 }
-                TimerWidget.refreshAll(this)
+                TimerWidget.refreshSettled(this)
             } catch (_: Exception) { choose = true }
             runOnUiThread {
                 if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
