@@ -113,7 +113,7 @@ class AutomationHostApi internal constructor(private val activity: Activity, mes
                             // inside the area, or an exit it finalizes), so refresh the desktop
                             // widgets and the foreground recorder like a native callback does.
                             if (outcome.conflict == null) main.post {
-                                runCatching { TimerWidget.refreshAll(activity.applicationContext) }
+                                runCatching { TimerWidget.refreshSettled(activity.applicationContext) }
                                 runCatching { WorkLocationService.reconcile(activity.applicationContext, repository) }
                             }
                             mapOf("version" to outcome.version, "conflict" to outcome.conflict)

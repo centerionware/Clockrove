@@ -25,7 +25,7 @@ internal object DepartureRuntime {
                     controller.recover()
                     GeofenceRuntime.resume(context, recovery = true)
                 } else controller.deliver(intent)
-                TimerWidget.refreshAll(context)
+                TimerWidget.refreshSettled(context)
             } finally { finish() }
         }
     }

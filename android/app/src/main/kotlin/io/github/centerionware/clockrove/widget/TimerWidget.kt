@@ -46,15 +46,11 @@ open class TimerWidget : AppWidgetProvider() {
                     "widget-stop-$id-$version", version, TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET)
             } finally {
                 // A collection host can still be applying its previous adapter when
-                // the stop arrives. Publish immediately, then reconcile once after
-                // the host has had a chance to settle. Never replay a cached idle
-                // view or the command: another job may have started meanwhile.
-                val app = context.applicationContext
-                try { refreshAll(app) } finally {
-                    worker.schedule({
-                        try { refreshAll(app) } finally { pending.finish() }
-                    }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
-                }
+                // the stop arrives. Publish immediately and again as the host
+                // settles; the broadcast is not held open for the later attempts.
+                // Each publish reads committed state, so a late attempt can only
+                // converge on the truth, never replay this idle view.
+                try { refreshSettled(context.applicationContext) } finally { pending.finish() }
             }
         }
     }
@@ -71,19 +67,21 @@ open class TimerWidget : AppWidgetProvider() {
         }
 
         /**
-         * Publishes committed timer or language state now and once more after a short
-         * settle. Some launchers drop the first update when they are also rebinding a
-         * collection, leaving the Combined widget on the previous timer row or copy.
-         * Both publishes stay on the widget worker: callers run on the platform main
-         * thread, and a collection reload must not stall an in-progress form.
+         * Publishes committed timer or language state now, then again while the host
+         * settles. Launchers drop an apply that lands while they are rebinding a
+         * collection or restoring a host after unlock, which leaves the Combined
+         * widget on its previous timer row or copy long after the change; the later
+         * attempts are what recover it. Every attempt stays on the widget worker:
+         * callers run on the platform main thread, and a collection reload must not
+         * stall an in-progress form.
          */
         internal fun refreshSettled(context: Context) {
             val app = context.applicationContext
-            worker.execute { try { refreshAll(app) } catch (_: Exception) { } }
-            worker.schedule({
-                try { refreshAll(app) } catch (_: Exception) { }
-            }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
+            worker.execute { publish(app) }
+            for (delay in SETTLE_DELAYS) worker.schedule({ publish(app) }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
+        private fun publish(app: Context) { try { refreshAll(app) } catch (_: Exception) { } }
+        private val SETTLE_DELAYS = listOf(750L, 3000L, 10000L)
 
         private fun notifyTasks(manager: AppWidgetManager, id: Int) {
             // Compact layouts have no collection view; a missing view is not a

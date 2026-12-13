@@ -94,7 +94,7 @@ class WorkLocationService : Service() {
                             repository.recordLocation(it)
                         }
                     }
-                    TimerWidget.refreshAll(this@WorkLocationService)
+                    TimerWidget.refreshSettled(this@WorkLocationService)
                 }
             }
             override fun onLocationAvailability(availability: LocationAvailability) {
