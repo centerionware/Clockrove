@@ -72,27 +72,43 @@ class WidgetConfigurationActivity : MainActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) { channel?.setMethodCallHandler(null); channel = null; super.cleanUpFlutterEngine(flutterEngine) }
 }
 
-/** Clock-in executes natively, even with no Flutter engine and no GPS permission. */
+/**
+ * Clock-in executes natively, even with no Flutter engine and no GPS permission.
+ *
+ * The tap carries no trusted version: a launcher can keep an older published
+ * RemoteViews, and a stale version used to make start fail and fall back to the
+ * main screen. The activity reads the current binding and the committed version
+ * itself. The job picker opens only when the widget has no usable default job;
+ * a conflict (already running, stale race) just republishes the truth.
+ */
 class WidgetStartActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         worker.execute {
             val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            var choose = true
+            var choose = false
             var startLocation = false
             try {
-                val jobId = intent.getStringExtra("jobId")
-                val token = intent.getStringExtra("token")
-                val version = intent.getLongExtra("version", -1)
-                if (TimerWidget.owned(this, id) && jobId != null && token != null && version >= 0) {
+                if (!TimerWidget.owned(this, id)) {
+                    choose = true
+                } else {
                     val repository = TimerRepository.get(this)
-                    val before = repository.snapshot()
-                    val outcome = repository.startConfiguredWidget(id, version, token, jobId)
-                    choose = outcome.conflict != null
-                    startLocation = !choose && before.running == null && outcome.version > before.version && repository.snapshot().running?.jobId == jobId
+                    val binding = repository.widgetSnapshot(id)
+                    val job = binding.defaultJob
+                    val token = binding.configuration.token
+                    if (job == null || token == null) {
+                        choose = true
+                    } else {
+                        val before = repository.snapshot()
+                        val outcome = repository.startConfiguredWidget(id, before.version, token, job.id)
+                        startLocation = outcome.conflict == null && before.running == null &&
+                            repository.snapshot().running?.jobId == job.id
+                    }
                 }
-                TimerWidget.refreshSettled(this)
-            } catch (_: Exception) { choose = true }
+            } catch (_: Exception) {
+                // Leave the timer untouched; the refresh below shows committed state.
+            }
+            TimerWidget.refreshSettled(this)
             runOnUiThread {
                 if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
                 else if (startLocation) {

@@ -344,6 +344,11 @@ class WidgetHostDeviceTest {
                 taskView!!.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
                     taskView.findViewById<android.widget.TextView>(R.id.widget_tasks_title)?.text == "Due soon · Synthetic task scope"
             }
+            // The job name is the settings entry point on every surface.
+            instrumentation.runOnMainSync {
+                assertTrue("The Combined job name must open the widget settings",
+                    taskView!!.findViewById<View>(R.id.widget_job).hasOnClickListeners())
+            }
             until("Every widget must refresh when one single widget clocks in") {
                 view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)

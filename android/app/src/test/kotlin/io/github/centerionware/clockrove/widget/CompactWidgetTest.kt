@@ -80,15 +80,17 @@ class CompactWidgetTest {
             // adapter identity stable, so only the header hierarchy is rebuilt.
             val expectedLayouts = 3
             assertEquals(expectedLayouts, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
-            val parent = FrameLayout(app)
-            val row = active.apply(app, parent)
-            pending.reapply(app, row)
-            assertEquals(View.VISIBLE, row.findViewById<TextView>(R.id.widget_departure).visibility)
-            stopped.reapply(app, row)
-            assertEquals(View.GONE, row.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
-            assertEquals(View.GONE, row.findViewById<TextView>(R.id.widget_departure).visibility)
-            assertEquals(app.getString(R.string.widget_open), row.findViewById<View>(R.id.widget_action).contentDescription)
-            assertEquals(app.getString(R.string.widget_idle), row.findViewById<TextView>(R.id.widget_job).text)
+            // A changed layout id makes AppWidgetHostView discard the old
+            // hierarchy and inflate the new one. Render each state into its own
+            // parent; reapply() cannot replace a layout.
+            active.apply(app, FrameLayout(app))
+            val pendingRow = pending.apply(app, FrameLayout(app))
+            assertEquals(View.VISIBLE, pendingRow.findViewById<TextView>(R.id.widget_departure).visibility)
+            val stoppedRow = stopped.apply(app, FrameLayout(app))
+            assertEquals(View.GONE, stoppedRow.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
+            assertEquals(View.GONE, stoppedRow.findViewById<TextView>(R.id.widget_departure).visibility)
+            assertEquals(app.getString(R.string.widget_open), stoppedRow.findViewById<View>(R.id.widget_action).contentDescription)
+            assertEquals(app.getString(R.string.widget_idle), stoppedRow.findViewById<TextView>(R.id.widget_job).text)
         }
 
         val idle = TimerWidget.viewsFor(app, state.copy(running = null), 100, bound.copy(state = state.copy(running = null)))

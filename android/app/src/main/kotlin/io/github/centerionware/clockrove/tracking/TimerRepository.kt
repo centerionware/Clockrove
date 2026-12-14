@@ -285,6 +285,22 @@ class TimerRepository internal constructor(context: Context,
         } finally { db.endTransaction() }
         if (changed) publishVersion(readSnapshot(db).version)
     }
+    /**
+     * Stop the session that is running now.
+     *
+     * A widget tap must not trust the version in the RemoteViews it came from:
+     * a launcher can keep an older publish, and a stale stop used to do nothing.
+     * The committed version is read under the same lock as the write, and the
+     * receipt id includes that version, so a repeated tap is harmless.
+     */
+    @Synchronized
+    internal fun stopFromWidget(widgetId: Int): Outcome {
+        val current = readSnapshot(helper.readableDatabase)
+        if (current.running == null) return Outcome(current.version, "NOT_RUNNING")
+        return executeFromSurface("widget-stop-$widgetId-${current.version}", current.version,
+            Action.STOP, null, Origin.WIDGET)
+    }
+
     /** Re-check the binding inside the same serialized boundary as timer writes. */
     @Synchronized
     internal fun startConfiguredWidget(widgetId: Int, version: Long, token: String, jobId: String): Outcome {
