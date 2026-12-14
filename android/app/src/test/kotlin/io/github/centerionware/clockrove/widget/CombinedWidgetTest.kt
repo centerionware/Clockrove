@@ -57,16 +57,14 @@ class CombinedWidgetTest {
 
     @Test fun stoppedPublishReplacesARunningHeader() {
         val app = RuntimeEnvironment.getApplication()
-        val container = FrameLayout(app)
-        val running = views(bound(true)).apply(app, container)
+        val running = views(bound(true)).apply(app, FrameLayout(app))
         assertEquals("Synthetic running job", running.findViewById<TextView>(R.id.widget_job).text)
         assertEquals(View.VISIBLE, running.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
 
-        views(bound(false, version = 8)).reapply(app, container)
-
-        // A changed layout id can make a host reinflate, so read the child the
-        // host now shows instead of the previous hierarchy.
-        val stopped = container.getChildAt(container.childCount - 1)
+        // AppWidgetHostView discards the old hierarchy and calls apply() when
+        // the layout id changes. RemoteViews.reapply() only replays actions on
+        // the existing root and cannot exercise a replacement layout.
+        val stopped = views(bound(false, version = 8)).apply(app, FrameLayout(app))
         assertEquals(View.GONE, stopped.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
         assertEquals("Synthetic idle job", stopped.findViewById<TextView>(R.id.widget_job).text)
         assertEquals(app.getString(R.string.widget_clock_in_job, job.name),

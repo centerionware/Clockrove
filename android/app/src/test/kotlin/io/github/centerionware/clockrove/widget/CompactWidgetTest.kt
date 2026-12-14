@@ -80,14 +80,13 @@ class CompactWidgetTest {
             // adapter identity stable, so only the header hierarchy is rebuilt.
             val expectedLayouts = 3
             assertEquals(expectedLayouts, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
-            val parent = FrameLayout(app)
-            active.apply(app, parent)
-            pending.reapply(app, parent)
-            // A changed layout id can make a host reinflate; read what it shows.
-            val pendingRow = parent.getChildAt(parent.childCount - 1)
+            // A changed layout id makes AppWidgetHostView discard the old
+            // hierarchy and inflate the new one. Render each state into its own
+            // parent; reapply() cannot replace a layout.
+            active.apply(app, FrameLayout(app))
+            val pendingRow = pending.apply(app, FrameLayout(app))
             assertEquals(View.VISIBLE, pendingRow.findViewById<TextView>(R.id.widget_departure).visibility)
-            stopped.reapply(app, parent)
-            val stoppedRow = parent.getChildAt(parent.childCount - 1)
+            val stoppedRow = stopped.apply(app, FrameLayout(app))
             assertEquals(View.GONE, stoppedRow.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
             assertEquals(View.GONE, stoppedRow.findViewById<TextView>(R.id.widget_departure).visibility)
             assertEquals(app.getString(R.string.widget_open), stoppedRow.findViewById<View>(R.id.widget_action).contentDescription)
