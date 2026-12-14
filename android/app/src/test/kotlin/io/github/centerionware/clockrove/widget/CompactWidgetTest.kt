@@ -75,10 +75,10 @@ class CompactWidgetTest {
             val active = render(bound.copy(departure = null))
             val pending = render(bound)
             val stopped = render(bound.copy(state = state.copy(version = 8, running = null), departure = null))
-            // The compact surface rotates layout ids so a host cannot recycle a
-            // stale chronometer row. The expanded Combined surface deliberately
-            // keeps one id, or every state change would rebuild its collection.
-            val expectedLayouts = if (height < 120) 3 else 1
+            // Every surface rotates layout ids so a host cannot recycle a stale
+            // chronometer row; the Combined surface keeps its task list id and
+            // adapter identity stable, so only the header hierarchy is rebuilt.
+            val expectedLayouts = 3
             assertEquals(expectedLayouts, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
             val parent = FrameLayout(app)
             val row = active.apply(app, parent)
