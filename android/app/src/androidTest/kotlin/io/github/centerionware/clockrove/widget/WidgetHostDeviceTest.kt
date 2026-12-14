@@ -353,6 +353,23 @@ class WidgetHostDeviceTest {
                 view!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
                     secondView!!.findViewById<android.widget.ImageButton>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop)
             }
+            // Force a real collection-content change while the timer is running.
+            // The header-only partial publish must remain correct after the adapter
+            // reload, not just when the initial running layout is inflated.
+            val taskBoard = repository.boardSnapshot(taskJob).board
+            val taskColumn = taskBoard.columns.first { !it.completed }
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
+            assertNull(repository.saveCard("widget-running-collection-change", repository.snapshot().version,
+                BoardStore.Draft("widget-running-collection-change", taskJob, taskColumn.id, "Synthetic running header task",
+                    dueDate = today, currency = taskBoard.currency)).conflict)
+            TimerWidget.refreshAll(app)
+            until("Combined timer header must survive a task collection reload") {
+                val list = taskView!!.findViewById<ListView>(R.id.widget_tasks)
+                taskView.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
+                    taskView.findViewById<View>(R.id.widget_elapsed)?.visibility == View.VISIBLE &&
+                    taskView.findViewById<View>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
+                    list?.count == 1
+            }
             instrumentation.runOnMainSync {
                 assertEquals("Repeated updates must keep exactly one timer row", 1,
                     taskView!!.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container).childCount)
