@@ -110,8 +110,7 @@ open class TimerWidget : AppWidgetProvider() {
                 // so reload rows on both sides. A stale widget report also has to
                 // distinguish "never published" from "the launcher dropped the
                 // apply"; this line settles that from logcat.
-                android.util.Log.i("ClockroveWidget", "publish id=$id provider=${provider.simpleName}" +
-                    " running=${bound.state.running != null} version=${bound.state.version} layout=${views.layoutId}")
+                android.util.Log.i("ClockroveWidget", "publish id=$id provider=${provider.simpleName} running=${bound.state.running != null} version=${bound.state.version} layout=${views.layoutId}")
                 notifyTasks(manager, id)
                 manager.updateAppWidget(id, views)
                 notifyTasks(manager, id)
