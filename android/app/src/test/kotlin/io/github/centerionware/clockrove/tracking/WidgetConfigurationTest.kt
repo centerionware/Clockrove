@@ -176,6 +176,27 @@ class WidgetConfigurationTest {
         assertEquals(unavailable, repository.saveWidgetConfiguration("removed-save", before, 2, job, available = true))
         assertEquals(replacement, repository.widgetSnapshot(2).configuration)
     }
+    @Test fun widgetStopIgnoresTheVersionTheLauncherStillShows() {
+        assertNull(save(1).conflict)
+        assertNull(start(1).conflict)
+        val shown = version
+        // Any later commit (a rename, another surface) moves the version on and
+        // leaves the widget's published copy stale.
+        assertNull(repository.saveJobSettings("rename", version,
+            repository.jobDetail(job).job.settings.copy(name = "Synthetic renamed")).conflict)
+        assertNotEquals(shown, version)
+        // The old version-carrying path cannot stop work; the tap must not fail.
+        assertEquals("STALE_STATE", repository.executeFromSurface("widget-stop-old", shown,
+            TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET).conflict)
+        assertNotNull(repository.snapshot().running)
+        val beforeStop = version
+        assertEquals(TimerRepository.Outcome(beforeStop + 1, null), repository.stopFromWidget(1))
+        assertNull(repository.snapshot().running)
+        val after = version
+        assertEquals("NOT_RUNNING", repository.stopFromWidget(1).conflict)
+        assertEquals(after, version)
+    }
+
     @Test fun versionFiveUpgradePreservesWorkReceiptsSettingsAndBoardWithoutCreatingBindings() {
         repository.close()
         app.deleteDatabase("clockrove.db")

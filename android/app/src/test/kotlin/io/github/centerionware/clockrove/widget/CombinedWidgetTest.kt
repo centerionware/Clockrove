@@ -37,30 +37,40 @@ class CombinedWidgetTest {
 
     @Test fun everyCombinedTimerStateInflatesAFreshLayout() {
         // A launcher that receives one layout id for every state re-applies the
-        // header in place and can keep the pre-tap row. Distinct ids force an
-        // inflation, which is the apply a reported device honoured.
+        // header in place and can keep the pre-tap row. Three real layout files
+        // force an inflation, which is the apply a reported device honoured.
         val pending = bound(true).copy(departure = TimerRepository.Departure(running.id, 1, 2))
         val ids = listOf(views(bound(true)).layoutId, views(pending).layoutId, views(bound(false)).layoutId)
         assertEquals(3, ids.toSet().size)
-        // The XML is shared, so the task list keeps its id across the inflation.
+        // The files share every view id, so the task list and the settings taps
+        // survive the inflation.
         val app = RuntimeEnvironment.getApplication()
         for (spec in listOf(bound(true), pending, bound(false))) {
-            assertNotNull(views(spec).apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_tasks))
+            val root = views(spec).apply(app, FrameLayout(app))
+            assertNotNull(root.findViewById<View>(R.id.widget_tasks))
+            assertNotNull(root.findViewById<View>(R.id.widget_action))
+            assertTrue("The job name must open the widget settings",
+                root.findViewById<View>(R.id.widget_job).hasOnClickListeners())
+            assertTrue(root.findViewById<View>(R.id.widget_action).hasOnClickListeners())
         }
     }
 
-    @Test fun stoppedPublishReplacesARunningHeaderInPlace() {
+    @Test fun stoppedPublishReplacesARunningHeader() {
         val app = RuntimeEnvironment.getApplication()
-        val row = views(bound(true)).apply(app, FrameLayout(app))
-        assertEquals("Synthetic running job", row.findViewById<TextView>(R.id.widget_job).text)
-        assertEquals(View.VISIBLE, row.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
+        val container = FrameLayout(app)
+        val running = views(bound(true)).apply(app, container)
+        assertEquals("Synthetic running job", running.findViewById<TextView>(R.id.widget_job).text)
+        assertEquals(View.VISIBLE, running.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
 
-        views(bound(false, version = 8)).reapply(app, row)
+        views(bound(false, version = 8)).reapply(app, container)
 
-        assertEquals(View.GONE, row.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
-        assertEquals("Synthetic idle job", row.findViewById<TextView>(R.id.widget_job).text)
+        // A changed layout id can make a host reinflate, so read the child the
+        // host now shows instead of the previous hierarchy.
+        val stopped = container.getChildAt(container.childCount - 1)
+        assertEquals(View.GONE, stopped.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
+        assertEquals("Synthetic idle job", stopped.findViewById<TextView>(R.id.widget_job).text)
         assertEquals(app.getString(R.string.widget_clock_in_job, job.name),
-            row.findViewById<View>(R.id.widget_action).contentDescription)
+            stopped.findViewById<View>(R.id.widget_action).contentDescription)
     }
 
     @Test fun collectionIdentitySurvivesTimerAndLanguageStateChanges() {
