@@ -149,11 +149,27 @@ class WidgetHostDeviceTest {
             val monitor = instrumentation.addMonitor(WidgetBoardActivity::class.java.name, null, false)
             var opened: android.app.Activity? = null
             try {
-                instrumentation.runOnMainSync {
-                    val list = view!!.findViewById<ListView>(R.id.widget_tasks)
-                    val child = list.getChildAt(list.childCount - 1)
-                    assertTrue(list.performItemClick(child, 29, list.adapter.getItemId(29)))
+                // A RemoteViews collection reconnects asynchronously: applying new
+                // remote views clears the list's adapter until the service rebinds,
+                // so the adapter can be null right after the rows were observed.
+                // Wait for a live adapter and tap only a list that still shows the
+                // final row; requesting the position again is cheap and bounded.
+                var tapped = false
+                val tapDeadline = SystemClock.uptimeMillis() + 30000
+                while (!tapped && SystemClock.uptimeMillis() < tapDeadline) {
+                    instrumentation.runOnMainSync {
+                        val list = view!!.findViewById<ListView>(R.id.widget_tasks)
+                        val adapter = list.adapter
+                        if (adapter == null) return@runOnMainSync
+                        if (list.lastVisiblePosition != 29) list.setSelection(29)
+                        val child = list.getChildAt(list.childCount - 1)
+                        tapped = child != null && list.lastVisiblePosition == 29 &&
+                            child.findViewById<android.widget.TextView>(R.id.widget_task_title)?.text == "Synthetic due task 29" &&
+                            list.performItemClick(child, 29, adapter.getItemId(29))
+                    }
+                    if (!tapped) SystemClock.sleep(100)
                 }
+                assertTrue("Task tap must reach the loaded final row", tapped)
                 opened = instrumentation.waitForMonitorWithTimeout(monitor, 30000)
                 assertNotNull("Task PendingIntent must open actual board activity", opened)
                 val boardActivity = opened as WidgetBoardActivity
