@@ -16,9 +16,11 @@ import org.robolectric.annotation.Config
 
 /**
  * The expanded Combined surface is the only widget that carries a task collection.
- * A per-state layout id or a changing adapter identity makes the launcher rebuild
- * that collection while the timer row is applied, which is the reported stale
- * "still running" row and stale language. These tests pin the stable identities.
+ * A changing adapter identity makes the launcher rebuild the collection while the
+ * timer row is applied, which is the reported stale "still running" row and stale
+ * language. A shared layout id, in turn, lets a launcher keep the pre-tap timer row
+ * after a clock-in. These tests pin both halves: a stable collection identity and a
+ * fresh inflation on every timer state change.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 35])
@@ -33,9 +35,18 @@ class CombinedWidgetTest {
     private fun views(snapshot: TimerRepository.WidgetSnapshot) =
         TimerWidget.viewsForSize(RuntimeEnvironment.getApplication(), snapshot, 100, TimerWidget::class.java, 300, 340)
 
-    @Test fun everyCombinedStateSharesOneLayoutId() {
+    @Test fun everyCombinedTimerStateInflatesAFreshLayout() {
+        // A launcher that receives one layout id for every state re-applies the
+        // header in place and can keep the pre-tap row. Distinct ids force an
+        // inflation, which is the apply a reported device honoured.
         val pending = bound(true).copy(departure = TimerRepository.Departure(running.id, 1, 2))
-        assertEquals(1, setOf(views(bound(true)).layoutId, views(pending).layoutId, views(bound(false)).layoutId).size)
+        val ids = listOf(views(bound(true)).layoutId, views(pending).layoutId, views(bound(false)).layoutId)
+        assertEquals(3, ids.toSet().size)
+        // The XML is shared, so the task list keeps its id across the inflation.
+        val app = RuntimeEnvironment.getApplication()
+        for (spec in listOf(bound(true), pending, bound(false))) {
+            assertNotNull(views(spec).apply(app, FrameLayout(app)).findViewById<View>(R.id.widget_tasks))
+        }
     }
 
     @Test fun stoppedPublishReplacesARunningHeaderInPlace() {

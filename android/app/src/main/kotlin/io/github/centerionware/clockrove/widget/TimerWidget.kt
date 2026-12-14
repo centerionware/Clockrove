@@ -184,21 +184,24 @@ open class TimerWidget : AppWidgetProvider() {
                 bindTimer(it, context, snapshot, id, bound)
             }
         /**
-         * The expanded (Combined/Tasks) surface keeps one layout id in every state.
-         * A per-state id makes the host inflate a new hierarchy on each clock action
-         * and language change, which tears down the task collection's
-         * RemoteViewsAdapter while the header update is being applied; those rebinds
-         * are what leave the previous timer row or copy on screen. With a stable id
-         * the host reapplies the header in place and the collection survives.
+         * Every surface rotates its layout id on a timer state change, so the host
+         * inflates a fresh hierarchy and cannot keep the previous timer row.
          *
-         * The compact timer surface still rotates ids: it has no collection and a
-         * fresh inflation is what keeps a recycled chronometer row correct.
+         * The expanded (Combined/Tasks) surface needs this as much as the compact
+         * one. With one shared id the host re-applied the header in place, and a
+         * device report showed the running row for a split second before the pre-tap
+         * idle row came back and stayed through every settled republish. A fresh
+         * inflation is the only apply such a host honours.
+         *
+         * Rotating the id alone no longer rebuilds the collection: the task list id
+         * and [taskAdapterUri] stay stable, so the inflated list asks the same
+         * RemoteViewsService source again instead of tearing it down on each clock
+         * action or language change.
          */
         private fun timerLayout(state: TimerRepository.Snapshot, bound: TimerRepository.WidgetSnapshot?, expanded: Boolean): Int = when {
-            expanded -> R.layout.tasks_widget
-            state.running == null -> R.layout.timer_widget
-            bound?.departure != null -> R.layout.timer_departing
-            else -> R.layout.timer_running
+            state.running == null -> if (expanded) R.layout.tasks_widget else R.layout.timer_widget
+            bound?.departure != null -> if (expanded) R.layout.combined_departing else R.layout.timer_departing
+            else -> if (expanded) R.layout.combined_running else R.layout.timer_running
         }
 
         private fun bindTimer(views: RemoteViews, context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot?) {

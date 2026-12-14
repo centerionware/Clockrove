@@ -1,8 +1,12 @@
 <resources>
-    <!-- A different RemoteViews layout ID makes hosts inflate a fresh timer
-         across state transitions while sharing the same XML structure. Only the
-         compact timer surface uses this: the expanded Combined/Tasks layout keeps
-         a single id so its task collection is not rebuilt on every clock action. -->
+    <!-- A different RemoteViews layout ID makes hosts inflate a fresh view
+         across timer state transitions while sharing the same XML structure.
+         Every surface uses this, including the expanded Combined/Tasks layout:
+         a launcher that keeps one id re-applies the header in place and can
+         leave the pre-tap row on screen. The task list id and its adapter URI
+         stay stable, so only the header hierarchy is rebuilt. -->
     <item type="layout" name="timer_running">@layout/timer_widget</item>
     <item type="layout" name="timer_departing">@layout/timer_widget</item>
+    <item type="layout" name="combined_running">@layout/tasks_widget</item>
+    <item type="layout" name="combined_departing">@layout/tasks_widget</item>
 </resources>
