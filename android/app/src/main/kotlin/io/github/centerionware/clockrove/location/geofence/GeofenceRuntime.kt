@@ -89,7 +89,7 @@ internal object GeofenceRuntime {
                     { startLocation(context, repository, it) }, { showChoices(context) })
                 handler.receive(event.triggeringGeofences?.map { it.requestId }?.toSet() ?: emptySet(),
                     presence, event.triggeringLocation?.time, received)
-                TimerWidget.refreshAll(context)
+                TimerWidget.refreshSettled(context)
             } finally { finish() }
         }
     }

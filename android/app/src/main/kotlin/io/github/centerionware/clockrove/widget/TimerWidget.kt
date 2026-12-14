@@ -46,15 +46,11 @@ open class TimerWidget : AppWidgetProvider() {
                     "widget-stop-$id-$version", version, TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET)
             } finally {
                 // A collection host can still be applying its previous adapter when
-                // the stop arrives. Publish immediately, then reconcile once after
-                // the host has had a chance to settle. Never replay a cached idle
-                // view or the command: another job may have started meanwhile.
-                val app = context.applicationContext
-                try { refreshAll(app) } finally {
-                    worker.schedule({
-                        try { refreshAll(app) } finally { pending.finish() }
-                    }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
-                }
+                // the stop arrives. Publish immediately and again as the host
+                // settles; the broadcast is not held open for the later attempts.
+                // Each publish reads committed state, so a late attempt can only
+                // converge on the truth, never replay this idle view.
+                try { refreshSettled(context.applicationContext) } finally { pending.finish() }
             }
         }
     }
@@ -71,19 +67,21 @@ open class TimerWidget : AppWidgetProvider() {
         }
 
         /**
-         * Publishes committed timer or language state now and once more after a short
-         * settle. Some launchers drop the first update when they are also rebinding a
-         * collection, leaving the Combined widget on the previous timer row or copy.
-         * Both publishes stay on the widget worker: callers run on the platform main
-         * thread, and a collection reload must not stall an in-progress form.
+         * Publishes committed timer or language state now, then again while the host
+         * settles. Launchers drop an apply that lands while they are rebinding a
+         * collection or restoring a host after unlock, which leaves the Combined
+         * widget on its previous timer row or copy long after the change; the later
+         * attempts are what recover it. Every attempt stays on the widget worker:
+         * callers run on the platform main thread, and a collection reload must not
+         * stall an in-progress form.
          */
         internal fun refreshSettled(context: Context) {
             val app = context.applicationContext
-            worker.execute { try { refreshAll(app) } catch (_: Exception) { } }
-            worker.schedule({
-                try { refreshAll(app) } catch (_: Exception) { }
-            }, 750, java.util.concurrent.TimeUnit.MILLISECONDS)
+            worker.execute { publish(app) }
+            for (delay in SETTLE_DELAYS) worker.schedule({ publish(app) }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
+        private fun publish(app: Context) { try { refreshAll(app) } catch (_: Exception) { } }
+        private val SETTLE_DELAYS = listOf(750L, 3000L, 10000L)
 
         private fun notifyTasks(manager: AppWidgetManager, id: Int) {
             // Compact layouts have no collection view; a missing view is not a
@@ -108,10 +106,11 @@ open class TimerWidget : AppWidgetProvider() {
                 val portrait = viewsForSize(context, bound, id, provider, minWidth, maxHeight)
                 val landscape = viewsForSize(context, bound, id, provider, maxWidth, minHeight)
                 val views = RemoteViews(landscape, portrait)
-                // A launcher can rebind the collection while the layout is applied.
-                // Reload rows on both sides so that rebind cannot keep the previous
-                // timer row or language. This collection uses a RemoteViewsService
-                // on all supported launcher versions.
+                // A launcher can rebind the collection while the layout is applied,
+                // so reload rows on both sides. A stale widget report also has to
+                // distinguish "never published" from "the launcher dropped the
+                // apply"; this line settles that from logcat.
+                android.util.Log.i("ClockroveWidget", "publish id=$id provider=${provider.simpleName} running=${bound.state.running != null} version=${bound.state.version} layout=${views.layoutId}")
                 notifyTasks(manager, id)
                 manager.updateAppWidget(id, views)
                 notifyTasks(manager, id)
@@ -154,7 +153,7 @@ open class TimerWidget : AppWidgetProvider() {
                         .setData(taskAdapterUri(
                             bound, id,
                             io.github.centerionware.clockrove.tracking.WidgetTasksStore.localDate(System.currentTimeMillis(), java.util.TimeZone.getDefault().id),
-                        ).buildUpon().appendQueryParameter("locale", strings.resources.configuration.locales[0].toLanguageTag()).build())
+                        ))
                     @Suppress("DEPRECATION")
                     setRemoteAdapter(R.id.widget_tasks, adapter)
                     setEmptyView(R.id.widget_tasks, R.id.widget_tasks_empty)
@@ -165,12 +164,17 @@ open class TimerWidget : AppWidgetProvider() {
                 }
                 return views
         }
-        // Android 7 can skip attaching a newly connected adapter when an early
-        // notifyDataSetChanged is pending. A revision/day identity loads a fresh
-        // factory after committed edits and midnight without that notification.
+        // AbsListView.setRemoteViewsAdapter ignores a repeated intent that
+        // filterEquals() the connected one, and every change to this URI tears the
+        // collection down and reconnects RemoteViewsService instead. So the identity
+        // carries only what really rebinds it: the widget, its saved binding token,
+        // and the local day. The committed state version and the app language used to
+        // be part of it, which rebuilt the collection on every clock action and
+        // language change; rows still refresh through notifyAppWidgetViewDataChanged
+        // (the factory re-reads committed rows and re-localizes in getViewAt).
         internal fun taskAdapterUri(bound: TimerRepository.WidgetSnapshot, id: Int, day: String): Uri = Uri.Builder()
             .scheme("clockrove").authority("widget").appendPath(id.toString()).appendPath("tasks")
-            .appendPath(bound.configuration.token ?: "picker").appendPath(bound.state.version.toString()).appendPath(day).build()
+            .appendPath(bound.configuration.token ?: "picker").appendPath(day).build()
         internal fun hasTaskRoom(width: Int, height: Int, fontScale: Float): Boolean = width >= 180 && height >= 64 + (120 * fontScale.coerceAtLeast(1f)).toInt()
         internal fun configureIntent(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
             Intent(context, WidgetConfigurationActivity::class.java).setData(Uri.parse("clockrove://widget/$id/configure"))
@@ -179,10 +183,22 @@ open class TimerWidget : AppWidgetProvider() {
             RemoteViews(context.packageName, timerLayout(snapshot, bound, false)).also {
                 bindTimer(it, context, snapshot, id, bound)
             }
+        /**
+         * The expanded (Combined/Tasks) surface keeps one layout id in every state.
+         * A per-state id makes the host inflate a new hierarchy on each clock action
+         * and language change, which tears down the task collection's
+         * RemoteViewsAdapter while the header update is being applied; those rebinds
+         * are what leave the previous timer row or copy on screen. With a stable id
+         * the host reapplies the header in place and the collection survives.
+         *
+         * The compact timer surface still rotates ids: it has no collection and a
+         * fresh inflation is what keeps a recycled chronometer row correct.
+         */
         private fun timerLayout(state: TimerRepository.Snapshot, bound: TimerRepository.WidgetSnapshot?, expanded: Boolean): Int = when {
-            state.running == null -> if (expanded) R.layout.tasks_widget else R.layout.timer_widget
-            bound?.departure != null -> if (expanded) R.layout.combined_departing else R.layout.timer_departing
-            else -> if (expanded) R.layout.combined_running else R.layout.timer_running
+            expanded -> R.layout.tasks_widget
+            state.running == null -> R.layout.timer_widget
+            bound?.departure != null -> R.layout.timer_departing
+            else -> R.layout.timer_running
         }
 
         private fun bindTimer(views: RemoteViews, context: Context, snapshot: TimerRepository.Snapshot, id: Int, bound: TimerRepository.WidgetSnapshot?) {

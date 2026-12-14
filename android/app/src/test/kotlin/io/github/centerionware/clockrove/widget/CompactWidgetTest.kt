@@ -75,7 +75,11 @@ class CompactWidgetTest {
             val active = render(bound.copy(departure = null))
             val pending = render(bound)
             val stopped = render(bound.copy(state = state.copy(version = 8, running = null), departure = null))
-            assertEquals(3, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
+            // The compact surface rotates layout ids so a host cannot recycle a
+            // stale chronometer row. The expanded Combined surface deliberately
+            // keeps one id, or every state change would rebuild its collection.
+            val expectedLayouts = if (height < 120) 3 else 1
+            assertEquals(expectedLayouts, setOf(active.layoutId, pending.layoutId, stopped.layoutId).size)
             val parent = FrameLayout(app)
             val row = active.apply(app, parent)
             pending.reapply(app, row)
@@ -84,6 +88,7 @@ class CompactWidgetTest {
             assertEquals(View.GONE, row.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
             assertEquals(View.GONE, row.findViewById<TextView>(R.id.widget_departure).visibility)
             assertEquals(app.getString(R.string.widget_open), row.findViewById<View>(R.id.widget_action).contentDescription)
+            assertEquals(app.getString(R.string.widget_idle), row.findViewById<TextView>(R.id.widget_job).text)
         }
 
         val idle = TimerWidget.viewsFor(app, state.copy(running = null), 100, bound.copy(state = state.copy(running = null)))

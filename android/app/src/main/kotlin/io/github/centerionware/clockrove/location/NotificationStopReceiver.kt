@@ -16,7 +16,7 @@ class NotificationStopReceiver : BroadcastReceiver() {
             try {
                 TimerRepository.get(context).executeFromSurface("notification-stop-$version", version,
                     TimerRepository.Action.STOP, null, TimerRepository.Origin.NOTIFICATION)
-                TimerWidget.refreshAll(context)
+                TimerWidget.refreshSettled(context)
             } finally { pending.finish() }
         }
     }

@@ -34,7 +34,7 @@ internal class BusinessHostApi(context: Context, messenger: BinaryMessenger) {
                 val response = BusinessDispatch(repository) { token -> io.github.centerionware.clockrove.invoice.LogoImages.recall(app, token) }.call(call)
                 if (response == null) result.notImplemented() else {
                     if (response is TimerRepository.Outcome) {
-                        TimerWidget.refreshAll(app)
+                        TimerWidget.refreshSettled(app)
                         if (response.conflict == null && call.method in setOf("saveSettings", "saveJob")) {
                             io.github.centerionware.clockrove.location.WorkLocationService.reconcile(app, repository)
                         }

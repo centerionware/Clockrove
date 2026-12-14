@@ -146,7 +146,7 @@ class TimerRepository internal constructor(context: Context,
         )
         if (applied.stateVersion != expectedLocalStateVersion) {
             publishVersion(applied.stateVersion)
-            try { TimerWidget.refreshAll(appContext) } catch (_: Exception) { }
+            try { TimerWidget.refreshSettled(appContext) } catch (_: Exception) { }
         }
         return applied
     }

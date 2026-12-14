@@ -27,7 +27,7 @@ internal class BackupHostApi(
                 val response = dispatch(call)
                 if (response == null) result.notImplemented() else {
                     if (call.method == "applyBackupImport") {
-                        try { TimerWidget.refreshAll(appContext) } catch (_: Exception) { }
+                        try { TimerWidget.refreshSettled(appContext) } catch (_: Exception) { }
                     }
                     result.success(response)
                 }
