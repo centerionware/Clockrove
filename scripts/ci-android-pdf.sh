@@ -3,6 +3,17 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true ]] || { echo 'This check runs only in GitHub Actions.' >&2; exit 2; }
 : "${ANDROID_HOME:?}" "${RUNNER_TEMP:?}" "${GITHUB_WORKSPACE:?}"
+clockrove_api="${1:?Android API required}"
+clockrove_validation_apk="${2:?Prebuilt app APK required}"
+clockrove_validation_test_apk="${3:?Prebuilt instrumentation APK required}"
+[[ "$clockrove_api" == 24 || "$clockrove_api" == 35 ]] || {
+  echo "Unsupported Android API: $clockrove_api" >&2
+  exit 2
+}
+[[ -s "$clockrove_validation_apk" && -s "$clockrove_validation_test_apk" ]] || {
+  echo "Prebuilt APK artifact is missing." >&2
+  exit 2
+}
 # A crashed QEMU dumps its multi-gigabyte guest memory into the workspace.
 # The hosted runner has a small SSD, and a core file can exhaust it before the
 # runner uploads the rest of the step summary. Disable core dumps for this job.
@@ -146,20 +157,10 @@ clockrove_require_disk_space() {
   fi
   return 0
 }
-(cd "$GITHUB_WORKSPACE/android" && ./gradlew --no-daemon :app:assembleDebugAndroidTest)
-(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
-# integration_test rebuilds the shared output APK with its test entrypoint.
-# Keep immutable copies so the next API always installs the real app and the
-# matching native instrumentation, regardless of the preceding benchmark.
-clockrove_validation_apk="$RUNNER_TEMP/clockrove-validation-app.apk"
-clockrove_validation_test_apk="$RUNNER_TEMP/clockrove-validation-tests.apk"
-cp "$GITHUB_WORKSPACE/build/app/outputs/flutter-apk/app-debug.apk" "$clockrove_validation_apk"
-cp "$GITHUB_WORKSPACE/build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$clockrove_validation_test_apk"
-for clockrove_api in 24 35; do
-  clockrove_stop_stale_emulators
+clockrove_stop_stale_emulators
   clockrove_log_host_resources "before API $clockrove_api"
   if ! clockrove_require_disk_space "$clockrove_api"; then
-    continue
+    exit 1
   fi
   if [[ "$clockrove_api" == 24 ]]; then
     clockrove_revision=8
@@ -419,7 +420,6 @@ done
   timeout --kill-after=5s 15s adb -s emulator-5554 emu kill || true
   clockrove_cleanup_emulator
   trap - EXIT
-done
 
 if ((${#clockrove_validation_failures[@]})); then
   echo 'Android validation failures:' >&2
