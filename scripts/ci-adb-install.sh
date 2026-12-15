@@ -528,7 +528,8 @@ clockrove_run_flutter_integration_test() {
   local diagnostics_dir="${GITHUB_WORKSPACE:?}/build/device-test-results/api-$api/install-diagnostics"
   local attempt=1
   local status=0
-  local timeout_seconds="${CLOCKROVE_FLUTTER_TEST_TIMEOUT_SECONDS:-240}"
+  # A fresh shard may need a cold Gradle build before Flutter installs the test APK.
+  local timeout_seconds="${CLOCKROVE_FLUTTER_TEST_TIMEOUT_SECONDS:-600}"
   local attempt_log
   if [[ ! "$timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
     echo 'Flutter integration-test timeout must be a positive integer.' >&2

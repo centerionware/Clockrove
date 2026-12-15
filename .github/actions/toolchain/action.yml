@@ -1,0 +1,67 @@
+name: Clockrove Android toolchain
+description: Start the published GHCR Android toolchain container required for validation
+inputs:
+  token:
+    required: true
+    description: Read-only packages token for GHCR
+  emulator:
+    default: 'false'
+    description: Expose the runner KVM device
+outputs:
+  digest:
+    description: Digest of the pulled Clockrove Android toolchain image
+    value: ${{ steps.image.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - id: image
+      shell: bash
+      env:
+        PACKAGE_TOKEN: ${{ inputs.token }}
+        EMULATOR: ${{ inputs.emulator }}
+      run: |
+        set -euo pipefail
+        image=ghcr.io/centerionware/clockrove-android:latest
+        export DOCKER_CONFIG="$(mktemp -d)"
+        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+        echo "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        # Leave room for Docker layers, the expanded system image and writable AVD.
+        # Hosted runners are ephemeral; never run this cleanup on the owner's VM.
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk /opt/ghc /usr/local/share/boost
+        if ! docker pull "$image"; then
+          echo "::error title=Clockrove toolchain image unavailable::Could not pull $image. Publish it from the protected Android toolchain publisher branch; hosted toolchain installs are no longer supported." >&2
+          exit 1
+        fi
+        digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image" 2>/dev/null || true)"
+        if [[ -z "$digest" ]]; then
+          digest="$(docker image inspect --format '{{.Id}}' "$image")"
+        fi
+        echo "Clockrove Android toolchain: $digest"
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          echo "Clockrove Android toolchain: \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "digest=$digest" >> "$GITHUB_OUTPUT"
+        if ! docker run --rm -i "$image" cmp -s /opt/clockrove-install.sh - < "$GITHUB_ACTION_PATH/install.sh" ||
+          ! docker run --rm -i "$image" cmp -s /opt/clockrove-emulator.sh - < "$GITHUB_ACTION_PATH/emulator.sh"; then
+          echo "::error title=Clockrove toolchain image stale::The published image at $digest does not match this revision's toolchain scripts. Refresh the image from the protected Android toolchain publisher branch before validating." >&2
+          exit 1
+        fi
+        args=()
+        if [[ "$EMULATOR" == true ]]; then
+          args+=(--device=/dev/kvm)
+        fi
+        mkdir -p "$RUNNER_TEMP/clockrove"
+        # Mount the whole runner temp directory so per-step GITHUB_* files stay visible.
+        docker run -d --name clockrove "${args[@]}" \
+          -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+          -v "$RUNNER_TEMP:$RUNNER_TEMP" \
+          -e GITHUB_ACTIONS -e GITHUB_WORKSPACE -e GITHUB_ACTOR -e GITHUB_REF \
+          -e GITHUB_SHA -e GITHUB_EVENT_NAME -e GITHUB_JOB -e GITHUB_RUN_ID \
+          -e GITHUB_RUN_ATTEMPT -e RUNNER_TEMP="$RUNNER_TEMP/clockrove" \
+          "$image" sleep infinity
+        docker exec clockrove git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        # Always compile with the checked-out Gradle init scripts, not a stale copy.
+        docker exec clockrove bash -ec \
+          'mkdir -p "$GRADLE_USER_HOME/init.d" && rm -f "$GRADLE_USER_HOME/init.d/"*.init.gradle && cp .github/gradle/*.init.gradle "$GRADLE_USER_HOME/init.d/"'
+        echo "started=true" >> "$GITHUB_OUTPUT"
+        echo "CLOCKROVE_CONTAINER=true" >> "$GITHUB_ENV"

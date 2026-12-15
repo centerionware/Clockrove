@@ -10,22 +10,20 @@ clockrove_validation_test_apk="${3:?Prebuilt instrumentation APK required}"
   echo "Unsupported Android API: $clockrove_api" >&2
   exit 2
 }
-[[ -s "$clockrove_validation_apk" && -s "$clockrove_validation_test_apk" ]] || {
-  echo "Prebuilt APK artifact is missing." >&2
-  exit 2
-}
+case "${4:-core}" in
+  backup-crypto-benchmark|help-credits|combined-billing|task-photo-zoom) ;;
+  *)
+    [[ -s "$clockrove_validation_apk" && -s "$clockrove_validation_test_apk" ]] || {
+      echo "Prebuilt APK artifact is missing." >&2
+      exit 2
+    }
+    ;;
+esac
 # A crashed QEMU dumps its multi-gigabyte guest memory into the workspace.
 # The hosted runner has a small SSD, and a core file can exhaust it before the
 # runner uploads the rest of the step summary. Disable core dumps for this job.
 ulimit -c 0 || true
 source "$GITHUB_WORKSPACE/scripts/ci-adb-install.sh"
-
-# gradle.properties allows an 8 GB heap for local builds, but the hosted runner
-# has less RAM than that. A daemon left alive by an earlier step competes with
-# QEMU and the Flutter engines during the device suites, and the kernel then
-# kills the emulator mid-run. Stop any existing daemon and build without a
-# persistent one so its heap is released before API 24 starts.
-(cd "$GITHUB_WORKSPACE/android" && ./gradlew --stop) || true
 
 declare -a clockrove_validation_failures=()
 declare -a clockrove_validation_failure_logs=()
@@ -118,6 +116,16 @@ clockrove_wait_for_device() {
   done
   echo "API $clockrove_api did not reach a stable boot." >&2
   return 1
+}
+
+clockrove_restart_crypto_device() {
+  [[ "$1" == "$clockrove_api" ]] || return 1
+  local first_log="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_api/emulator-first-boot.log"
+  clockrove_stop_device
+  cp "$RUNNER_TEMP/clockrove-pdf-emulator-$clockrove_api.log" "$first_log" || return 1
+  clockrove_stop_stale_emulators
+  clockrove_launch_device
+  clockrove_wait_for_device
 }
 
 # Keep the step from silently filling the hosted runner's small SSD. The
@@ -213,6 +221,16 @@ clockrove_stop_stale_emulators
   adb -s emulator-5554 shell settings put global transition_animation_scale 0
   adb -s emulator-5554 shell settings put global animator_duration_scale 0
   adb -s emulator-5554 shell settings put secure show_ime_with_hard_keyboard 1
+  # The core suite owns widget binding and the main PDF captures.
+  if [[ "${4:-core}" != core ]]; then
+    source "$GITHUB_WORKSPACE/scripts/ci-android-suite.sh"
+    if ! clockrove_run_suite "$clockrove_api" "$4" "$clockrove_validation_apk" "$clockrove_validation_test_apk"; then
+      clockrove_record_validation_failure "$clockrove_api" "$4" 1
+      exit 1
+    fi
+    echo "Suite $4 passed on API $clockrove_api."
+    exit 0
+  fi
   # Keep both APKs installed until the actual results and pages are captured.
   # Gradle's connected-test cleanup removes app-specific external files.
   echo "Installing app and instrumentation APKs on API $clockrove_api"
@@ -355,4 +373,4 @@ if ((${#clockrove_validation_failures[@]})); then
   exit 1
 fi
 
-echo 'All Android API 24 and 35 validation journeys passed.'
+echo "Core validation passed on API $clockrove_api."

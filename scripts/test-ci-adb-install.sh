@@ -12,25 +12,12 @@ if grep -Fq -- '--before-retry-hook' "$benchmark_script"; then
   echo 'Backup memory benchmark recovery must retry the measurement without another Flutter reseed install.' >&2
   exit 1
 fi
-device_script="$script_dir/ci-android-pdf.sh"
-if grep -Eq -- '--(no-dds|disable-dds)([[:space:]]|$)' "$device_script"; then
+device_script="$script_dir/ci-android-suite.sh"
+if grep -Eq -- '--(no-dds|disable-dds)([[:space:]]|$)' "$device_script" "$benchmark_script"; then
   echo 'Flutter integration tests require DDS for the golden comparator stream.' >&2
   exit 1
 fi
-memory_benchmark_line="$(grep -nF 'ci-android-backup-memory-benchmark.sh' "$device_script" | cut -d: -f1)"
-crypto_benchmark_line="$(grep -nF 'backup_crypto_benchmark_test.dart' "$device_script" | cut -d: -f1)"
-app_install_line="$(grep -nF 'clockrove_install_apk "$clockrove_api" app "$clockrove_validation_apk"' "$device_script" | cut -d: -f1)"
-first_native_journey_line="$(grep -nF 'ci-android-billing.sh' "$device_script" | cut -d: -f1)"
-last_native_journey_line="$(grep -nF 'ci-android-task-media.sh' "$device_script" | cut -d: -f1)"
-if [[ -z "$memory_benchmark_line" || -z "$crypto_benchmark_line" ||
-  -z "$app_install_line" || -z "$first_native_journey_line" ||
-  -z "$last_native_journey_line" ||
-  "$crypto_benchmark_line" -ge "$app_install_line" ||
-  "$app_install_line" -ge "$first_native_journey_line" ||
-  "$last_native_journey_line" -ge "$memory_benchmark_line" ]]; then
-  echo 'Run generated-byte crypto on the fresh emulator; run the isolated full-path benchmark after native journeys.' >&2
-  exit 1
-fi
+bash "$script_dir/test-ci-android-suite-policy.sh"
 
 test_root="$(mktemp -d)"
 trap 'rm -rf "$test_root"' EXIT
