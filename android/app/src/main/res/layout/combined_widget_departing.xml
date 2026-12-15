@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The timer header is row zero of the collection below on every supported API. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@drawable/widget_background" android:padding="8dp">
     <TextView android:id="@+id/widget_tasks_title" android:layout_width="match_parent"
