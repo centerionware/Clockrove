@@ -175,7 +175,7 @@ PY_WORKFLOW
 
   : > "$CALL_LOG"
   clockrove_run_suite 24 help-credits '' ''
-  [[ "$(grep -Fc '^flutter 24 ' "$CALL_LOG")" == 2 ]]
+  [[ "$(grep -c '^flutter 24 ' "$CALL_LOG")" == 2 ]]
   grep -Fq -- 'flutter 24 help-navigation ' "$CALL_LOG"
   grep -Fq -- 'flutter 24 job-credits ' "$CALL_LOG"
   ! grep -Fq 'install ' "$CALL_LOG"
@@ -185,7 +185,7 @@ PY_WORKFLOW
     echo 'A failed Flutter suite shard must fail the grouped suite.' >&2
     exit 1
   fi
-  [[ "$(grep -Fc '^flutter 24 ' "$CALL_LOG")" == 2 ]]
+  [[ "$(grep -c '^flutter 24 ' "$CALL_LOG")" == 2 ]]
   test -f "$workspace/build/device-test-results/api-24/help-navigation.txt"
   test -f "$workspace/build/device-test-results/api-24/job-credits.txt"
 
