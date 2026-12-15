@@ -8,8 +8,13 @@ Statuses describe evidence, not intent.
 
 [PR #159](https://github.com/centerionware/Clockrove/pull/159) changes how
 expanded Combined reads the active timer. [The M4 evidence](docs/plan/evidence/dec15-combined-widget.md)
-records two Android host failures, the correction in `c409d68d` and the open
-launcher check. Validation and physical confirmation remain pending.
+records the earlier Android host failures, correction `c409d68d`, the passing
+[Validate run 49501909615](https://github.com/centerionware/Clockrove/actions/runs/49501909615)
+on head `67fc17bc`, the policy and Android 15 recovery corrections, and the
+[verified Android toolchain image](https://github.com/centerionware/Clockrove/actions/runs/49493726817)
+(`sha256:5e19f1eac8e8366a3da1685726baa7a1dfaa8343278fe7c095527d3ee8aecb98`).
+All 22 executed validation jobs succeeded, including all 18 API 24/35 device
+shards. Physical launcher acceptance remains open.
 
 ## December 12 credit receipts, photos, navigation, widgets, Help and languages
 
