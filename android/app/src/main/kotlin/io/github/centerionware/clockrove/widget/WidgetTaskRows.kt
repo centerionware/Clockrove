@@ -59,6 +59,8 @@ internal fun widgetTaskView(context: Context, rows: WidgetTaskRows, position: In
     views.setTextViewText(R.id.widget_task_detail, if (rows.filtered) date else "${item.jobName} · $date")
     views.setTextColor(R.id.widget_task_detail, if (item.due < rows.today) 0xFFFFB4AB.toInt() else 0xFFCBD5E1.toInt())
     views.setContentDescription(R.id.widget_task_row, strings.getString(R.string.widget_task_open_board, item.title, item.jobName, date))
-    views.setOnClickFillInIntent(R.id.widget_task_row, Intent().putExtra("jobId", item.jobId).putExtra("taskId", item.id))
+    views.setOnClickFillInIntent(R.id.widget_task_row, Intent()
+        .putExtra(COLLECTION_ACTION, CombinedCollectionAction.OPEN_BOARD.name)
+        .putExtra("jobId", item.jobId).putExtra("taskId", item.id))
     return views
 }

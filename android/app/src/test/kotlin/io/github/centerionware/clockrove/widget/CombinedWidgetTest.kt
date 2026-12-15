@@ -48,9 +48,9 @@ class CombinedWidgetTest {
             val header = requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = spec), 0))
                 .apply(app, FrameLayout(app))
             assertNotNull(header.findViewById<View>(R.id.widget_action))
-            assertTrue("The job name must open the widget settings",
-                header.findViewById<View>(R.id.widget_job).hasOnClickListeners())
-            assertTrue(header.findViewById<View>(R.id.widget_action).hasOnClickListeners())
+            // Only an attached collection receives its template and click listeners.
+            // WidgetHostDeviceTest exercises those callbacks on both Android APIs.
+            assertEquals(spec.state.running?.jobName ?: job.name, header.findViewById<TextView>(R.id.widget_job).text)
         }
     }
 

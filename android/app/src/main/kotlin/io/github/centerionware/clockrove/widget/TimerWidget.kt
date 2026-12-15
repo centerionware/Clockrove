@@ -255,7 +255,8 @@ open class TimerWidget : AppWidgetProvider() {
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        internal fun bindTimerRow(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot, id: Int) {
+        internal fun bindTimerRow(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot,
+            id: Int, inCollection: Boolean = false) {
             val strings = localizedContext(context)
             val snapshot = bound.state
             val running = snapshot.running
@@ -293,6 +294,8 @@ open class TimerWidget : AppWidgetProvider() {
             views.setImageViewResource(R.id.widget_action,
                 if (running != null) R.drawable.ic_widget_stop
                 else if (defaultJob != null) R.drawable.ic_widget_start else R.drawable.ic_widget_open)
+            // The collection supplies fill-in intents against one shared template.
+            if (inCollection) return
             views.setOnClickPendingIntent(R.id.widget_action, actionIntent(context, id, running))
             // The job name opens the widget settings screen, as on the other widgets.
             views.setOnClickPendingIntent(R.id.widget_job, configureIntent(context, id))
@@ -318,14 +321,16 @@ open class TimerWidget : AppWidgetProvider() {
             @Suppress("DEPRECATION")
             views.setRemoteAdapter(R.id.widget_tasks, adapter)
             views.setEmptyView(R.id.widget_tasks, R.id.widget_tasks_empty)
-            val template = Intent(context, WidgetBoardActivity::class.java)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                .setData(Uri.parse("clockrove://widget/$id/board"))
+            val template = if (provider == TimerWidget::class.java) {
+                Intent(context, WidgetStartActivity::class.java).setAction(COLLECTION_TEMPLATE)
+                    .setData(Uri.parse("clockrove://widget/$id/collection"))
+            } else {
+                Intent(context, WidgetBoardActivity::class.java).setData(Uri.parse("clockrove://widget/$id/board"))
+            }
+            template.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            // Combined reserves one fill-in intent for its timer/settings rows.
-            val requestCode = if (provider == TimerWidget::class.java) id * 2 else id
-            views.setPendingIntentTemplate(R.id.widget_tasks, PendingIntent.getActivity(context, requestCode, template, flags))
+            views.setPendingIntentTemplate(R.id.widget_tasks, PendingIntent.getActivity(context, id, template, flags))
         }
     }
 }
