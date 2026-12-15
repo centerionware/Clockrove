@@ -78,19 +78,13 @@ that were corrected in `67fc17bc`:
   racing the financial test's legacy-schema seed. Native test
   `recoveryWithoutDatabaseDoesNotCreateOne` covers the guard.
 
-### Android toolchain image
-
-[Publisher run 49493726817](https://github.com/centerionware/Clockrove/actions/runs/49493726817)
-succeeded on protected branch commit `dc1c5c24b54760568be919b6d1d0ec2015b584a2`
-(`bootstrap/android-toolchain`): the publish job passed in 14m19s and the clean
-`packages: read` pull verification passed in 2m28s. The verified image
-`ghcr.io/centerionware/clockrove-android:latest` has digest
-`sha256:5e19f1eac8e8366a3da1685726baa7a1dfaa8343278fe7c095527d3ee8aecb98`.
-It contains Java 17.0.17+10, Flutter 3.50.1, Android SDK 36, build tools
-36.0.0, NDK 28.2.13676358, platform tools 37.0.1, emulator 37.1.11 and Gradle
-9.5.0 with warmed Pub, Gradle and Robolectric caches, without app source or
-APKs. Validate consumes the published tag, reports its digest and fails if the
-image is unavailable or stale; the publisher remains on its protected branch.
+The new 8+10 matrix layout, suite dispatch, emulator and install recovery,
+per-shard artifacts, and published GHCR toolchain image (publisher run
+[49493726817](https://github.com/centerionware/Clockrove/actions/runs/49493726817),
+verified digest
+`sha256:5e19f1eac8e8366a3da1685726baa7a1dfaa8343278fe7c095527d3ee8aecb98`) are
+documented in the
+[multi-matrix Android validation evidence](dec15-android-validation-matrix.md).
 
 ## Remaining evidence
 
