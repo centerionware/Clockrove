@@ -1,8 +1,15 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-12. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-15. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 15 Combined widget refresh
+
+[PR #159](https://github.com/centerionware/Clockrove/pull/159) changes how
+expanded Combined reads the active timer. [The M4 evidence](docs/plan/evidence/dec15-combined-widget.md)
+records two Android host failures, the correction in `c409d68d` and the open
+launcher check. Validation and physical confirmation remain pending.
 
 ## December 12 credit receipts, photos, navigation, widgets, Help and languages
 
