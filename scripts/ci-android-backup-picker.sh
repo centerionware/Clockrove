@@ -64,7 +64,7 @@ if [[ "$api" == 24 ]]; then
     https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.9-stable.tar.xz \
     -o "$legacy_tools/sdk.tar.xz"
   echo "25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a  $legacy_tools/sdk.tar.xz" | sha256sum --check
-  tar -xf "$legacy_tools/sdk.tar.xz" -C "$legacy_tools"
+  tar --no-same-owner -xf "$legacy_tools/sdk.tar.xz" -C "$legacy_tools"
   rm -f "$legacy_tools/sdk.tar.xz"
   fixture_source="$legacy_source"
 fi

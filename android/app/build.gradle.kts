@@ -45,6 +45,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // The Temurin 17 C2 compiler crashed in Node::uncast during CI.
+            // Limit only forked unit test JVMs to C1, leaving Gradle and the app alone.
+            if (System.getenv("GITHUB_ACTIONS") == "true") {
+                it.jvmArgs("-XX:TieredStopAtLevel=1")
+            }
             it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }

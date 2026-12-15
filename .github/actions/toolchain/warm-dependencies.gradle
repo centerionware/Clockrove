@@ -1,0 +1,22 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+gradle.projectsEvaluated {
+    rootProject.tasks.register("clockroveWarmDependencies") {
+        doLast {
+            rootProject.allprojects.each { targetProject ->
+                targetProject.configurations.each { configuration ->
+                    if (!configuration.canBeResolved) {
+                        return
+                    }
+                    try {
+                        configuration.incoming.artifactView { view ->
+                            view.componentFilter { component -> component instanceof ModuleComponentIdentifier }
+                        }.files.files.each { }
+                    } catch (Exception error) {
+                        logger.lifecycle("Skipping dependency configuration ${targetProject.path}:${configuration.name}: ${error.message}")
+                    }
+                }
+            }
+        }
+    }
+}

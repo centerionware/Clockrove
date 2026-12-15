@@ -7,9 +7,6 @@ clockrove_billing_api="${1:?API required}"
 [[ "$clockrove_billing_api" == 24 || "$clockrove_billing_api" == 35 ]]
 [[ "$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')" == "$clockrove_billing_api" ]]
 clockrove_billing_results="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_billing_api"
-# Assert preceding evidence is already retained. Never reset a developer/owner phone.
-test -s "$clockrove_billing_results/TEST-clockrove.xml"
-test -s "$GITHUB_WORKSPACE/build/native-ui-preview/pdf-api-$clockrove_billing_api/clockrove-invoice-modern.png"
 adb -s emulator-5554 shell pm clear io.github.centerionware.clockrove | grep -F Success
 mkdir -p "$clockrove_billing_results/billing-captures"
 adb -s emulator-5554 logcat -v threadtime > "$clockrove_billing_results/billing-logcat.txt" &

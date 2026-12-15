@@ -72,50 +72,71 @@ class WidgetConfigurationActivity : MainActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) { channel?.setMethodCallHandler(null); channel = null; super.cleanUpFlutterEngine(flutterEngine) }
 }
 
-/**
- * Clock-in executes natively, even with no Flutter engine and no GPS permission.
- *
- * The tap carries no trusted version: a launcher can keep an older published
- * RemoteViews, and a stale version used to make start fail and fall back to the
- * main screen. The activity reads the current binding and the committed version
- * itself. The job picker opens only when the widget has no usable default job;
- * a conflict (already running, stale race) just republishes the truth.
- */
+/** The shared collection template dispatches only known actions to fixed destinations. */
 class WidgetStartActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        worker.execute {
-            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            var choose = false
-            var startLocation = false
-            try {
-                if (!TimerWidget.owned(this, id)) {
-                    choose = true
-                } else {
-                    val repository = TimerRepository.get(this)
-                    val binding = repository.widgetSnapshot(id)
-                    val job = binding.defaultJob
-                    val token = binding.configuration.token
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+        val collection = intent.action == COLLECTION_TEMPLATE
+        val action = if (collection) intent.getStringExtra(COLLECTION_ACTION) else CombinedCollectionAction.START.name
+        when (action) {
+            CombinedCollectionAction.CONFIGURE.name -> {
+                startActivity(Intent(this, WidgetConfigurationActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                finish()
+            }
+            CombinedCollectionAction.OPEN_BOARD.name -> {
+                startActivity(Intent(this, WidgetBoardActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .putExtra("jobId", intent.getStringExtra("jobId"))
+                    .putExtra("taskId", intent.getStringExtra("taskId")))
+                finish()
+            }
+            CombinedCollectionAction.START.name, CombinedCollectionAction.STOP.name ->
+                worker.execute { applyTimerAction(id, action == CombinedCollectionAction.STOP.name, collection) }
+            else -> finish()
+        }
+    }
+
+    private fun applyTimerAction(id: Int, stop: Boolean, collection: Boolean) {
+        var choose = false
+        var startLocation = false
+        try {
+            if (TimerWidget.owned(this, id)) {
+                val repository = TimerRepository.get(this)
+                val binding = repository.widgetSnapshot(id)
+                val before = binding.state
+                val running = before.running
+                val job = binding.defaultJob
+                val token = binding.configuration.token
+                // Never toggle on delivery. A repeated Start cannot stop a session,
+                // and an old Stop cannot close a different session after a switch.
+                if (stop) {
+                    if (running != null && running.id == intent.getStringExtra("sessionId")) {
+                        repository.executeFromSurface("widget-stop-$id-${before.version}", before.version,
+                            TimerRepository.Action.STOP, null, TimerRepository.Origin.WIDGET)
+                    }
+                } else if (running == null && (!collection || token == intent.getStringExtra("bindingToken"))) {
                     if (job == null || token == null) {
                         choose = true
                     } else {
-                        val before = repository.snapshot()
                         val outcome = repository.startConfiguredWidget(id, before.version, token, job.id)
-                        startLocation = outcome.conflict == null && before.running == null &&
-                            repository.snapshot().running?.jobId == job.id
+                        startLocation = outcome.conflict == null && repository.snapshot().running?.jobId == job.id
                     }
                 }
-            } catch (_: Exception) {
-                // Leave the timer untouched; the refresh below shows committed state.
+            } else if (!collection) {
+                choose = true
             }
-            TimerWidget.refreshSettled(this)
-            runOnUiThread {
-                if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
-                else if (startLocation) {
-                    io.github.centerionware.clockrove.location.WorkLocationService.startForManualTimer(this)
-                }
-                finish()
+        } catch (_: Exception) {
+            // Republish committed state even if storage was unavailable.
+        }
+        TimerWidget.refreshSettled(this)
+        runOnUiThread {
+            if (choose) startActivity(Intent(this, WidgetPickerActivity::class.java))
+            else if (startLocation) {
+                io.github.centerionware.clockrove.location.WorkLocationService.startForManualTimer(this)
             }
+            finish()
         }
     }
     companion object { private val worker = Executors.newSingleThreadExecutor() }

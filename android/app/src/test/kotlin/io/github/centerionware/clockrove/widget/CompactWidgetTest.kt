@@ -74,7 +74,8 @@ class CompactWidgetTest {
                 TimerWidget.viewsForSize(app, snapshot, 100, TimerWidget::class.java, 300, height)
             val active = render(bound.copy(departure = null))
             val pending = render(bound)
-            val stopped = render(bound.copy(state = state.copy(version = 8, running = null), departure = null))
+            val stoppedBound = bound.copy(state = state.copy(version = 8, running = null), departure = null)
+            val stopped = render(stoppedBound)
             // Every surface rotates layout ids so a host cannot recycle a stale
             // chronometer row; the Combined surface keeps its task list id and
             // adapter identity stable, so only the header hierarchy is rebuilt.
@@ -84,9 +85,9 @@ class CompactWidgetTest {
             // hierarchy and inflate the new one. Render each state into its own
             // parent; reapply() cannot replace a layout.
             active.apply(app, FrameLayout(app))
-            val pendingRow = pending.apply(app, FrameLayout(app))
+            val pendingRow = if (height == 56) pending.apply(app, FrameLayout(app)) else requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = bound), 0)).apply(app, FrameLayout(app))
             assertEquals(View.VISIBLE, pendingRow.findViewById<TextView>(R.id.widget_departure).visibility)
-            val stoppedRow = stopped.apply(app, FrameLayout(app))
+            val stoppedRow = if (height == 56) stopped.apply(app, FrameLayout(app)) else requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = stoppedBound), 0)).apply(app, FrameLayout(app))
             assertEquals(View.GONE, stoppedRow.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
             assertEquals(View.GONE, stoppedRow.findViewById<TextView>(R.id.widget_departure).visibility)
             assertEquals(app.getString(R.string.widget_open), stoppedRow.findViewById<View>(R.id.widget_action).contentDescription)

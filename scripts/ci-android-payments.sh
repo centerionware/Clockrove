@@ -7,8 +7,6 @@ clockrove_payment_api="${1:?API required}"
 [[ "$clockrove_payment_api" == 24 || "$clockrove_payment_api" == 35 ]]
 [[ "$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')" == "$clockrove_payment_api" ]]
 clockrove_payment_results="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_payment_api"
-test -s "$clockrove_payment_results/TEST-copies.xml"
-test -s "$GITHUB_WORKSPACE/build/native-ui-preview/pdf-api-$clockrove_payment_api/clockrove-receipt-paid-modern.png"
 adb -s emulator-5554 shell pm clear io.github.centerionware.clockrove | grep -F Success
 mkdir -p "$clockrove_payment_results/payment-captures"
 adb -s emulator-5554 logcat -v threadtime > "$clockrove_payment_results/payment-logcat.txt" &

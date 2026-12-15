@@ -15,12 +15,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The expanded Combined surface is the only widget that carries a task collection.
- * A changing adapter identity makes the launcher rebuild the collection while the
- * timer row is applied, which is the reported stale "still running" row and stale
- * language. A shared layout id, in turn, lets a launcher keep the pre-tap timer row
- * after a clock-in. These tests pin both halves: a stable collection identity and a
- * fresh inflation on every timer state change.
+ * Expanded Combined uses one collection for its timer header and due tasks on
+ * every supported API. The adapter identity stays stable across clock changes;
+ * the factory supplies the current timer snapshot as row zero so no separately
+ * cached root header can remain behind after a stop.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [24, 35])
@@ -35,10 +33,9 @@ class CombinedWidgetTest {
     private fun views(snapshot: TimerRepository.WidgetSnapshot) =
         TimerWidget.viewsForSize(RuntimeEnvironment.getApplication(), snapshot, 100, TimerWidget::class.java, 300, 340)
 
-    @Test fun everyCombinedTimerStateInflatesAFreshLayout() {
-        // A launcher that receives one layout id for every state re-applies the
-        // header in place and can keep the pre-tap row. Three real layout files
-        // force an inflation, which is the apply a reported device honoured.
+    @Test fun everyCombinedTimerStateKeepsRootAndCollectionViews() {
+        // The root layouts remain distinct, while the actual timer content comes
+        // from the collection row rather than a separately cached header.
         val pending = bound(true).copy(departure = TimerRepository.Departure(running.id, 1, 2))
         val ids = listOf(views(bound(true)).layoutId, views(pending).layoutId, views(bound(false)).layoutId)
         assertEquals(3, ids.toSet().size)
@@ -48,23 +45,24 @@ class CombinedWidgetTest {
         for (spec in listOf(bound(true), pending, bound(false))) {
             val root = views(spec).apply(app, FrameLayout(app))
             assertNotNull(root.findViewById<View>(R.id.widget_tasks))
-            assertNotNull(root.findViewById<View>(R.id.widget_action))
-            assertTrue("The job name must open the widget settings",
-                root.findViewById<View>(R.id.widget_job).hasOnClickListeners())
-            assertTrue(root.findViewById<View>(R.id.widget_action).hasOnClickListeners())
+            val header = requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = spec), 0))
+                .apply(app, FrameLayout(app))
+            assertNotNull(header.findViewById<View>(R.id.widget_action))
+            // Only an attached collection receives its template and click listeners.
+            // WidgetHostDeviceTest exercises those callbacks on both Android APIs.
+            assertEquals(spec.state.running?.jobName ?: job.name, header.findViewById<TextView>(R.id.widget_job).text)
         }
     }
 
     @Test fun stoppedPublishReplacesARunningHeader() {
         val app = RuntimeEnvironment.getApplication()
-        val running = views(bound(true)).apply(app, FrameLayout(app))
+        val running = requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = bound(true)), 0)).apply(app, FrameLayout(app))
         assertEquals("Synthetic running job", running.findViewById<TextView>(R.id.widget_job).text)
         assertEquals(View.VISIBLE, running.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
 
-        // AppWidgetHostView discards the old hierarchy and calls apply() when
-        // the layout id changes. RemoteViews.reapply() only replays actions on
-        // the existing root and cannot exercise a replacement layout.
-        val stopped = views(bound(false, version = 8)).apply(app, FrameLayout(app))
+        // The stopped snapshot supplies a new collection row on every API;
+        // it does not depend on the root layout being reinflated.
+        val stopped = requireNotNull(combinedCollectionItemView(app, 100, WidgetTaskRows(timer = bound(false, version = 8)), 0)).apply(app, FrameLayout(app))
         assertEquals(View.GONE, stopped.findViewById<Chronometer>(R.id.widget_elapsed).visibility)
         assertEquals("Synthetic idle job", stopped.findViewById<TextView>(R.id.widget_job).text)
         assertEquals(app.getString(R.string.widget_clock_in_job, job.name),

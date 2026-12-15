@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import io.github.centerionware.clockrove.tracking.TimerRepository
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -141,6 +143,16 @@ class DepartureAlarmControllerTest {
         assertEquals(90000L, alarms.scheduledAlarms.single().triggerAtMs)
         assertEquals(TimerRepository.DepartureResult.FINALIZED, controller.deliver(deliveredIntent()))
         assertNull(repository.snapshot().running)
+    }
+
+    @Test fun recoveryWithoutDatabaseDoesNotCreateOne() {
+        repository.close()
+        context.deleteDatabase("clockrove.db")
+        assertFalse(context.getDatabasePath("clockrove.db").exists())
+        val finished = CountDownLatch(1)
+        DepartureRuntime.receive(context, Intent(Intent.ACTION_BOOT_COMPLETED), true) { finished.countDown() }
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
+        assertFalse(context.getDatabasePath("clockrove.db").exists())
     }
 
     @Test fun malformedAlarmsAndUnrelatedBroadcastsHaveNoEffects() {

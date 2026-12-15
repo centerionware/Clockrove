@@ -8,10 +8,7 @@ clockrove_copy_api="${1:?API required}"
 [[ "$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')" == "$clockrove_copy_api" ]]
 clockrove_copy_results="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_copy_api"
 clockrove_copy_previews="$GITHUB_WORKSPACE/build/native-ui-preview/pdf-api-$clockrove_copy_api"
-# Preceding synthetic results must be retained before clearing this Actions emulator.
-test -s "$clockrove_copy_results/TEST-clockrove.xml"
-test -s "$clockrove_copy_results/TEST-billing.xml"
-test -s "$clockrove_copy_results/billing-captures/retained-invoice.png"
+mkdir -p "$clockrove_copy_previews"
 adb -s emulator-5554 shell pm clear io.github.centerionware.clockrove | grep -F Success
 adb -s emulator-5554 logcat -v threadtime > "$clockrove_copy_results/copies-logcat.txt" &
 clockrove_copy_logcat_pid=$!

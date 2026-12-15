@@ -66,6 +66,11 @@ clockrove_force_stop_backup_benchmark_app() {
 
 clockrove_clear_backup_benchmark_app_data
 clockrove_force_stop_backup_benchmark_app
+# Flutter signs its seed APK locally. Only preserve that installation from
+# seed through export and restore, never the other runner's debug signer.
+instrumentation_package="${instrumentation_identity%% *}"
+timeout --kill-after=5s 30s adb -s emulator-5554 uninstall "$package"
+timeout --kill-after=5s 30s adb -s emulator-5554 uninstall "$instrumentation_package"
 
 clockrove_run_flutter_integration_test "$api" backup-snapshot-memory-seed \
   'BACKUP_SNAPSHOT_MEMORY_SEED pid=[0-9]+ process_start_ticks=[0-9]+ attachment_count=[0-9]+ media_bytes=[0-9]+' \

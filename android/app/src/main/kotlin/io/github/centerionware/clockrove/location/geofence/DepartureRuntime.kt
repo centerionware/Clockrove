@@ -18,6 +18,14 @@ internal object DepartureRuntime {
     }
 
     fun receive(context: Context, intent: Intent, recover: Boolean, finish: () -> Unit) {
+        // Android 15 delivers BOOT_COMPLETED when an app leaves the stopped
+        // state, including the first process start after install or pm clear.
+        // Without an existing database there is no pending departure or
+        // automation state to recover, so do not create an empty one.
+        if (recover && !context.getDatabasePath("clockrove.db").exists()) {
+            finish()
+            return
+        }
         executor.execute {
             try {
                 val controller = DepartureAlarmController(context, TimerRepository.get(context))
