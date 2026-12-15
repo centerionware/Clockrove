@@ -102,7 +102,7 @@ class WidgetHostDeviceTest {
                         android.util.Log.i("ClockroveWidgetTest", "Expanded resize=$cycle count=$count attached=${list?.isAttachedToWindow} height=${list?.height} adapter=${list?.adapter?.javaClass?.simpleName}")
                         lastCount = count
                     }
-                    count == 30
+                    count == 31
                 }
                 if (cycle < 2) {
                     instrumentation.runOnMainSync {
@@ -119,7 +119,7 @@ class WidgetHostDeviceTest {
             TimerWidget.refreshAll(app)
             until("A committed task edit must replace the remote adapter data without another resize") {
                 val list = view!!.findViewById<ListView>(R.id.widget_tasks)
-                list?.count == 30 && list.getChildAt(0)?.findViewById<android.widget.TextView>(R.id.widget_task_title)?.text == "Synthetic revised due task"
+                list?.count == 31 && list.getChildAt(1)?.findViewById<android.widget.TextView>(R.id.widget_task_title)?.text == "Synthetic revised due task"
             }
             var nextScrollRequest = 0L
             until("Task collection must load and scroll to its final row") {
@@ -131,7 +131,7 @@ class WidgetHostDeviceTest {
                 // discarded. Drive the current, laid-out collection until its
                 // actual final row is rendered; retain the same bounded deadline.
                 val now = SystemClock.uptimeMillis()
-                if (!loaded && list != null && list.count == 30 && list.height > 0 &&
+                if (!loaded && list != null && list.count == 31 && list.height > 0 &&
                     !list.isLayoutRequested && now >= nextScrollRequest) {
                     android.util.Log.i("ClockroveWidgetTest", "Scroll final row: first=${list.firstVisiblePosition}, last=${list.lastVisiblePosition}, children=${list.childCount}, height=${list.height}")
                     list.setSelection(29)
@@ -368,11 +368,11 @@ class WidgetHostDeviceTest {
                 taskView.findViewById<android.widget.TextView>(R.id.widget_job)?.text == "Synthetic native timer" &&
                     taskView.findViewById<View>(R.id.widget_elapsed)?.visibility == View.VISIBLE &&
                     taskView.findViewById<View>(R.id.widget_action)?.contentDescription == app.getString(R.string.widget_stop) &&
-                    list?.count == 1
+                    list?.count == 2
             }
             instrumentation.runOnMainSync {
-                assertEquals("Repeated updates must keep exactly one timer row", 1,
-                    taskView!!.findViewById<android.widget.LinearLayout>(R.id.widget_timer_container).childCount)
+                assertTrue("Repeated updates must keep a tappable collection-owned timer row",
+                    taskView!!.findViewById<View>(R.id.widget_action).hasOnClickListeners())
                 val bitmap = android.graphics.Bitmap.createBitmap(view!!.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
                 view.draw(android.graphics.Canvas(bitmap))
                 File(app.getExternalFilesDir(null), "widget-timer-running.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

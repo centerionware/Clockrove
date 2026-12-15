@@ -13,6 +13,8 @@ import java.util.concurrent.Executors
 /** Separate activities preserve pending forms in an already-open main Flutter engine. */
 class WidgetBoardActivity : MainActivity() {
     override fun getInitialRoute(): String {
+        val action = intent.getStringExtra(COLLECTION_ACTION)
+        if (action != null && action != CombinedCollectionAction.OPEN_BOARD.name) return "/widget-unavailable"
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
         val job = intent.getStringExtra("jobId")
         val active = try { if (TimerWidget.owned(this, id)) TimerRepository.get(this).snapshot().jobs.firstOrNull { it.id == job } else null }
@@ -24,8 +26,20 @@ class WidgetBoardActivity : MainActivity() {
 class WidgetPickerActivity : MainActivity() { override fun getInitialRoute() = "/" }
 class WidgetConfigurationActivity : MainActivity() {
     private var channel: MethodChannel? = null
-    override fun onCreate(savedInstanceState: Bundle?) { setResult(Activity.RESULT_CANCELED); super.onCreate(savedInstanceState) }
-    override fun getInitialRoute() = "/widget-configuration"
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Tapping the job name in the root Combined layout does not create the
+        // launcher's add-widget flow. Existing-widget settings still must save.
+        val openedFromCombined = intent.getStringExtra(COLLECTION_ACTION) == CombinedCollectionAction.CONFIGURE.name
+        setResult(if (openedFromCombined) Activity.RESULT_OK else Activity.RESULT_CANCELED,
+            Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
+                intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)))
+        super.onCreate(savedInstanceState)
+    }
+    override fun getInitialRoute(): String {
+        val action = intent.getStringExtra(COLLECTION_ACTION)
+        return if (action == null || action == CombinedCollectionAction.CONFIGURE.name) "/widget-configuration"
+        else "/widget-unavailable"
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "clockrove/widget/v1",
@@ -93,16 +107,22 @@ class WidgetStartActivity : Activity() {
                     choose = true
                 } else {
                     val repository = TimerRepository.get(this)
-                    val binding = repository.widgetSnapshot(id)
-                    val job = binding.defaultJob
-                    val token = binding.configuration.token
-                    if (job == null || token == null) {
-                        choose = true
+                    val collectionToggle = intent.getStringExtra(COLLECTION_ACTION) ==
+                        CombinedCollectionAction.TOGGLE_TIMER.name
+                    val before = repository.snapshot()
+                    if (collectionToggle && before.running != null) {
+                        repository.stopFromWidget(id)
                     } else {
-                        val before = repository.snapshot()
-                        val outcome = repository.startConfiguredWidget(id, before.version, token, job.id)
-                        startLocation = outcome.conflict == null && before.running == null &&
-                            repository.snapshot().running?.jobId == job.id
+                        val binding = repository.widgetSnapshot(id)
+                        val job = binding.defaultJob
+                        val token = binding.configuration.token
+                        if (job == null || token == null) {
+                            choose = true
+                        } else {
+                            val outcome = repository.startConfiguredWidget(id, before.version, token, job.id)
+                            startLocation = outcome.conflict == null && before.running == null &&
+                                repository.snapshot().running?.jobId == job.id
+                        }
                     }
                 }
             } catch (_: Exception) {

@@ -100,6 +100,9 @@ open class TimerWidget : AppWidgetProvider() {
             id in AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, it))
         }
 
+        internal fun isCombined(context: Context, id: Int): Boolean =
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(id)?.provider?.className == TimerWidget::class.java.name
+
         internal fun refreshAfterOpen(context: Context) {
             val app = context.applicationContext
             worker.execute { publish(app) }
@@ -147,20 +150,10 @@ open class TimerWidget : AppWidgetProvider() {
                         val expandedCombined = provider == TimerWidget::class.java &&
                             (hasTaskRoom(minWidth, maxHeight, context.resources.configuration.fontScale) ||
                                 hasTaskRoom(maxWidth, minHeight, context.resources.configuration.fontScale))
-                        // A launcher can rebind the collection while the layout is
-                        // applied, so reload rows on both sides of the update.
-                        notifyTasks(manager, id)
+                        val hasCollection = provider == TaskListWidget::class.java || expandedCombined
+                        if (hasCollection) notifyTasks(manager, id)
                         manager.updateAppWidget(id, views)
-                        notifyTasks(manager, id)
-                        if (expandedCombined) {
-                            // A collection host can finish an older full apply when
-                            // its adapter reconnects. Reassert only the timer header
-                            // after the collection notification. Partial updates merge
-                            // these actions into the host's current layout (all three
-                            // Combined layouts share these ids) without touching the
-                            // adapter or replacing the task rows.
-                            manager.partiallyUpdateAppWidget(id, combinedTimerHeader(context, bound, id))
-                        }
+                        if (hasCollection) notifyTasks(manager, id)
                     } catch (_: Exception) {
                         // A failed refresh must not crash an already committed command.
                         try { manager.updateAppWidget(id, unavailableViews(context, strings, id)) }
@@ -195,8 +188,10 @@ open class TimerWidget : AppWidgetProvider() {
                 (provider == TimerWidget::class.java && hasTaskRoom(width, height, context.resources.configuration.fontScale))
             if (!withTasks) return viewsFor(context, bound.state, id, bound)
             val views = RemoteViews(context.packageName, taskLayout(provider, bound))
-            bindTimerRow(views, context, bound, id)
-            if (provider == TaskListWidget::class.java) views.setViewVisibility(R.id.widget_timer_container, View.GONE)
+            if (provider == TaskListWidget::class.java) {
+                bindTimerRow(views, context, bound, id)
+                views.setViewVisibility(R.id.widget_timer_container, View.GONE)
+            }
             bindTaskList(views, context, bound, id)
             return views
         }
@@ -234,7 +229,7 @@ open class TimerWidget : AppWidgetProvider() {
         // the collection down. The identity therefore carries only what rebinds
         // it: the widget, its saved binding token, and the local day. Rows still
         // refresh through notifyAppWidgetViewDataChanged (the factory re-reads
-        // committed rows and re-localizes in getViewAt).
+        // committed timer and task rows and re-localizes in getViewAt).
         internal fun taskAdapterUri(bound: TimerRepository.WidgetSnapshot, id: Int, day: String): Uri = Uri.Builder()
             .scheme("clockrove").authority("widget").appendPath(id.toString()).appendPath("tasks")
             .appendPath(bound.configuration.token ?: "picker").appendPath(day).build()
@@ -260,13 +255,7 @@ open class TimerWidget : AppWidgetProvider() {
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        /** Header-only actions for the incremental publish following a collection refresh. */
-        private fun combinedTimerHeader(context: Context, bound: TimerRepository.WidgetSnapshot, id: Int): RemoteViews =
-            RemoteViews(context.packageName, taskLayout(TimerWidget::class.java, bound)).also {
-                bindTimerRow(it, context, bound, id)
-            }
-
-        private fun bindTimerRow(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot, id: Int) {
+        internal fun bindTimerRow(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot, id: Int) {
             val strings = localizedContext(context)
             val snapshot = bound.state
             val running = snapshot.running
@@ -334,7 +323,9 @@ open class TimerWidget : AppWidgetProvider() {
                 .setData(Uri.parse("clockrove://widget/$id/board"))
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            views.setPendingIntentTemplate(R.id.widget_tasks, PendingIntent.getActivity(context, id, template, flags))
+            // Combined reserves one fill-in intent for its timer/settings rows.
+            val requestCode = if (provider == TimerWidget::class.java) id * 2 else id
+            views.setPendingIntentTemplate(R.id.widget_tasks, PendingIntent.getActivity(context, requestCode, template, flags))
         }
     }
 }
