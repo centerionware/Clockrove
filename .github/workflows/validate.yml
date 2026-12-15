@@ -244,8 +244,9 @@ jobs:
       - name: Real Android PDF generation and rendering on API 24 and 35
         id: android_suites
         continue-on-error: true
-        # Reserve time for evidence uploads and the final summary if a device stalls.
-        timeout-minutes: 70
+        # These two emulators and the expanded device journeys can need longer
+        # than the previous 70-minute ceiling during slow hosted-runner sessions.
+        timeout-minutes: 90
         run: bash scripts/ci-android-pdf.sh
       - name: Check invoice viewer using actual Android-generated pages
         id: document_preview
