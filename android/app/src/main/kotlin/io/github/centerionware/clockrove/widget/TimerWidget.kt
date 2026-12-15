@@ -192,7 +192,7 @@ open class TimerWidget : AppWidgetProvider() {
                 bindTimerRow(views, context, bound, id)
                 views.setViewVisibility(R.id.widget_timer_container, View.GONE)
             }
-            bindTaskList(views, context, bound, id)
+            bindTaskList(views, context, bound, id, provider)
             return views
         }
 
@@ -298,7 +298,7 @@ open class TimerWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_job, configureIntent(context, id))
         }
 
-        private fun bindTaskList(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot, id: Int) {
+        private fun bindTaskList(views: RemoteViews, context: Context, bound: TimerRepository.WidgetSnapshot, id: Int, provider: Class<out TimerWidget>) {
             val strings = localizedContext(context)
             val defaultJob = bound.defaultJob
             val title = when {
