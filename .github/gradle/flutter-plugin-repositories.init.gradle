@@ -1,4 +1,8 @@
 // Flutter's included build owns its plugin repositories independently of the app.
+import java.net.URI
+
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2'
+
 gradle.beforeSettings { settings ->
     def flutterRoot = System.getenv('FLUTTER_ROOT')
     if (flutterRoot == null ||
@@ -8,12 +12,25 @@ gradle.beforeSettings { settings ->
     }
     settings.pluginManagement.repositories {
         mavenCentral {
-            url = uri('https://maven-central.storage-download.googleapis.com/maven2')
-            content {
-                includeGroup('org.jetbrains.kotlin')
-                includeModule('org.jetbrains', 'annotations')
-            }
+            url = uri(mirrorUrl)
         }
         gradlePluginPortal()
     }
+}
+
+def rewriteMavenCentral = { repositories ->
+    repositories.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+            def repoUrl = repo.url.toString()
+            if (repoUrl.startsWith('https://repo.maven.apache.org/maven2') ||
+                    repoUrl.startsWith('https://repo1.maven.org/maven2')) {
+                repo.url = new URI(mirrorUrl)
+            }
+        }
+    }
+}
+
+gradle.settingsEvaluated { settings ->
+    rewriteMavenCentral(settings.pluginManagement.repositories)
+    rewriteMavenCentral(settings.dependencyResolutionManagement.repositories)
 }

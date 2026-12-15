@@ -1,0 +1,138 @@
+name: Refresh Android toolchain
+# Publisher for the protected Android toolchain branch. Only the exact
+# owner-controlled branch, repository, ref, and owner actor may publish.
+on:
+  workflow_dispatch:
+  push:
+    branches: [bootstrap/android-toolchain]
+    paths:
+      - .github/workflows/android-toolchain.yml
+      - .github/actions/toolchain/Dockerfile
+      - .github/actions/toolchain/install.sh
+      - .github/actions/toolchain/emulator.sh
+      - .github/gradle/**
+      - android/**/*.gradle.kts
+      - android/gradle.properties
+      - android/gradle/wrapper/**
+      - pubspec.lock
+
+permissions:
+  contents: read
+concurrency:
+  group: clockrove-android-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'centerionware/Clockrove' && github.ref == 'refs/heads/bootstrap/android-toolchain' && github.actor == 'centerionware'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IMAGE: ghcr.io/centerionware/clockrove-android:latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17.0.17+10'
+      - name: Build the toolchain image
+        run: |
+          set -euo pipefail
+          # Hosted runners are ephemeral; free disk before the large image build.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk /opt/ghc /usr/local/share/boost
+          df -h /
+          docker buildx build --load --build-context jdk="$JAVA_HOME" \
+            --file .github/actions/toolchain/Dockerfile --tag "$IMAGE" .
+      - name: Verify the built toolchain image
+        run: |
+          set -euo pipefail
+          docker run --rm "$IMAGE" bash -ec '
+            java -version
+            flutter --version
+            test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+            test -x "$ANDROID_HOME/platform-tools/adb"
+            test -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties"
+            test -n "$(find "$GRADLE_USER_HOME/wrapper/dists" -type d -name "gradle-9.5.0" -print -quit)"
+            test -n "$(find "$GRADLE_USER_HOME/caches/modules-2/files-2.1" -mindepth 1 -maxdepth 1 -print -quit)"
+            test -n "$(find "$PUB_CACHE/hosted" -mindepth 1 -maxdepth 1 -print -quit)"
+            test -n "$(find /root/.m2 -type f -name "android-all*.jar" -print -quit 2>/dev/null)"
+            test ! -e /tmp/clockrove-warm-project
+            test ! -e /lib/main.dart
+          '
+          docker run --rm --device=/dev/kvm "$IMAGE" bash -ec '
+            test -w /dev/kvm
+            "$ANDROID_HOME/emulator/emulator" -accel-check
+            test ! -e /root/.android/debug.keystore
+            test ! -e /root/.docker/config.json
+            test ! -d /tmp/clockrove-warm-project
+            du -sh /opt/java /opt/flutter /opt/pub /opt/gradle /opt/clockrove-android-sdk /root/.m2 2>/dev/null || true
+            test ! -e /tmp/clockrove-warm-project
+            test ! -e /root/.android/debug.keystore
+          '
+      - name: Check out main source for container validation
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          path: main-validation
+          persist-credentials: false
+      - name: Validate the built image with main source
+        run: |
+          set -euo pipefail
+          work="$GITHUB_WORKSPACE/main-validation"
+          cleanup() { sudo rm -rf "$work"; }
+          trap cleanup EXIT
+          docker run --rm -v "$work:$work" -w "$work" "$IMAGE" bash -ec '
+            git config --global --add safe.directory "$PWD"
+            mkdir -p "$GRADLE_USER_HOME/init.d"
+            cp .github/gradle/*.init.gradle "$GRADLE_USER_HOME/init.d/"
+            flutter pub get --offline --enforce-lockfile
+            flutter build apk --release --config-only
+            (cd android && ./gradlew :app:compileReleaseJavaWithJavac)
+            flutter build apk --debug
+            (cd android && ./gradlew :app:assembleDebugAndroidTest)
+          '
+      - name: Publish the successful build
+        env:
+          PACKAGE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker buildx imagetools inspect "$IMAGE" | tee "$RUNNER_TEMP/published-image.txt"
+          grep -Fq 'Digest:' "$RUNNER_TEMP/published-image.txt"
+          {
+            echo '### Published Android toolchain image'
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/published-image.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify-pull:
+    needs: publish
+    if: github.repository == 'centerionware/Clockrove' && github.ref == 'refs/heads/bootstrap/android-toolchain' && github.actor == 'centerionware'
+    permissions:
+      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/centerionware/clockrove-android:latest
+    steps:
+      - name: Pull the published tag with only packages read
+        env:
+          PACKAGE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE"
+          docker run --rm "$IMAGE" bash -ec 'java -version; flutter --version; test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"; test -x "$ANDROID_HOME/platform-tools/adb"; test -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; test -n "$(find "$GRADLE_USER_HOME/wrapper/dists" -type d -name "gradle-9.5.0" -print -quit)"; test -n "$(find "$PUB_CACHE/hosted" -mindepth 1 -maxdepth 1 -print -quit)"'
