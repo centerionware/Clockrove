@@ -214,7 +214,7 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebugAndroidTest
       - name: Share immutable APKs with Android device matrix
-        id: compatibility_apks
+        id: android_validation_apks
         if: steps.android_build.outcome == 'success' && steps.instrumentation_build.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -287,7 +287,6 @@ jobs:
             Android instrumentation APK|${{ steps.instrumentation_build.outcome }}
             Native unit tests|${{ steps.native_tests.outcome }}
             Native test results artifact|${{ steps.native_results_artifact.outcome }}
-            Native UI artifact|${{ steps.native_ui_artifact.outcome }}
             Ruby setup|${{ steps.ruby_setup.outcome }}
             Release tooling and version policy|${{ steps.release_tools.outcome }}
         shell: bash
