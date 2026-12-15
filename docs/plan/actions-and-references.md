@@ -1,5 +1,18 @@
 ## 6. GitHub Actions and store delivery
 
+### Current validation architecture
+
+Validate uses one published, read-only GHCR Android toolchain container, one
+shared APK build and two API 24/35 device matrices: eight Flutter journey jobs
+that compile their own entry points start immediately, and ten shared-APK jobs
+join once the APK artifact exists. Dart/localization/formatting/Flutter/release
+checks and native release-compile/unit checks run alongside them. A final
+`android` job requires every dependency to succeed, and each shard retains its
+own evidence artifact. The container holds toolchains and caches only; source
+is mounted and built per checkout. See [the December 15 validation matrix
+evidence](evidence/dec15-android-validation-matrix.md) for job layout, suite
+dispatch, emulator/install recovery, image publishing and current timings.
+
 ### Workflow design
 
 1. **PR validation:** pinned Flutter/Dart, Java and Android build tools; formatting check, analysis, unit/native tests, migration/backup tests as introduced, and Android build validation. No release secrets.

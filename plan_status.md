@@ -1,8 +1,25 @@
 # Clockrove task status
 
 Geofence candidate fix and pending acceptance are tracked in [November 13 regression evidence](docs/plan/evidence/geofence-nov13.md).
-Updated 2026-12-12. Product contract: [app_plan.md](app_plan.md).
+Updated 2026-12-15. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
+
+## December 15 Combined widget refresh
+
+[PR #159](https://github.com/centerionware/Clockrove/pull/159) changes how
+expanded Combined reads the active timer and reorganizes Validate around a
+published GHCR toolchain image plus 8 Flutter and 10 shared-APK device workers
+on API 24 and 35. [The M4 evidence](docs/plan/evidence/dec15-combined-widget.md)
+records the earlier Android host failures, correction `c409d68d`, the passing
+[Validate run 49501909615](https://github.com/centerionware/Clockrove/actions/runs/49501909615)
+on head `67fc17bc`, and the policy and Android 15 recovery corrections. [The
+validation matrix evidence](docs/plan/evidence/dec15-android-validation-matrix.md)
+documents the job layout, suite dispatch, emulator and install recovery,
+per-shard artifacts, and the
+[verified Android toolchain image](https://github.com/centerionware/Clockrove/actions/runs/49493726817)
+(`sha256:5e19f1eac8e8366a3da1685726baa7a1dfaa8343278fe7c095527d3ee8aecb98`).
+All 22 executed validation jobs succeeded, including all 18 API 24/35 device
+shards. Physical launcher acceptance remains open.
 
 ## December 12 credit receipts, photos, navigation, widgets, Help and languages
 
