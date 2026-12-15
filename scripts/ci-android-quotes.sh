@@ -7,8 +7,6 @@ clockrove_quote_api="${1:?API required}"
 [[ "$clockrove_quote_api" == 24 || "$clockrove_quote_api" == 35 ]]
 [[ "$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')" == "$clockrove_quote_api" ]]
 clockrove_quote_results="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_quote_api"
-test -s "$clockrove_quote_results/TEST-payments.xml"
-test -s "$GITHUB_WORKSPACE/build/native-ui-preview/pdf-api-$clockrove_quote_api/clockrove-quote-modern.png"
 adb -s emulator-5554 shell pm clear io.github.centerionware.clockrove | grep -F Success
 mkdir -p "$clockrove_quote_results/quote-captures"
 adb -s emulator-5554 logcat -v threadtime > "$clockrove_quote_results/quote-logcat.txt" &

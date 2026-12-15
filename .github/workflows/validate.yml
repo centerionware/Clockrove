@@ -319,15 +319,15 @@ jobs:
       - name: Confirm bypass
         run: echo "Android validation bypassed for this patch."
 
-  android-device-journeys:
+  android-core-journeys:
     needs: android-build
     if: ${{ needs.android-build.result == 'success' }}
-    name: Android API ${{ matrix.api }} journeys
+    name: Android API ${{ matrix.api }} core UI and native
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 2
       matrix:
         api: [24, 35]
     steps:
@@ -375,7 +375,7 @@ jobs:
         with:
           name: android-validation-apks
           path: ${{ runner.temp }}/validation-apks
-      - name: Run full device journeys for this API
+      - name: Run native PDF and widget acceptance
         run: |
           bash scripts/ci-android-pdf.sh \
             "${{ matrix.api }}" \
@@ -387,22 +387,96 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: android-device-evidence-api-${{ matrix.api }}
+          name: android-core-evidence-api-${{ matrix.api }}
           path: |
             build/device-test-results/api-${{ matrix.api }}
             build/native-ui-preview/pdf-api-${{ matrix.api }}
           retention-days: 1
           if-no-files-found: ignore
 
+  android-suite-journeys:
+    needs: android-build
+    if: ${{ needs.android-build.result == 'success' }}
+    name: API ${{ matrix.api }} · ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        api: [24, 35]
+        suite: [backup-crypto-benchmark, backup-picker, billing, copies, payments, quotes, task-media, backup-memory-benchmark, help-navigation, combined-billing, job-credits, task-photo-zoom]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17.0.17+10'
+      - name: Install verified Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz -o "$RUNNER_TEMP/flutter.tar.xz"
+          echo "4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678  $RUNNER_TEMP/flutter.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="$RUNNER_TEMP/clockrove-android-sdk"
+          curl --fail --location --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          echo "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3  $RUNNER_TEMP/android-tools.zip" | sha256sum --check
+          mkdir -p "$sdk_root/cmdline-tools"
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk_root/cmdline-tools"
+          mv "$sdk_root/cmdline-tools/cmdline-tools" "$sdk_root/cmdline-tools/24.0"
+          sdkmanager="$sdk_root/cmdline-tools/24.0/bin/sdkmanager"
+          set +o pipefail
+          yes | "$sdkmanager" --sdk_root="$sdk_root" --licenses >/dev/null
+          license_result=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$license_result" -eq 0
+          "$sdkmanager" --sdk_root="$sdk_root" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Download the APKs built once by android-build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: android-validation-apks
+          path: ${{ runner.temp }}/validation-apks
+      - name: Run independent suite on a fresh emulator
+        run: |
+          bash scripts/ci-android-suite.sh \
+            "${{ matrix.api }}" \
+            "${{ matrix.suite }}" \
+            "$RUNNER_TEMP/validation-apks/flutter-apk/app-debug.apk" \
+            "$RUNNER_TEMP/validation-apks/apk/androidTest/debug/app-debug-androidTest.apk"
+      - name: Export suite evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-suite-${{ matrix.suite }}-api-${{ matrix.api }}
+          path: build/device-test-results/api-${{ matrix.api }}
+          retention-days: 1
+          if-no-files-found: ignore
+
   android:
     if: always() && !inputs.skip_android && !(github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'skip-android-validation'))
-    needs: [android-build, android-device-journeys]
+    needs: [android-build, android-core-journeys, android-suite-journeys]
     runs-on: ubuntu-24.04
     steps:
       - name: Require build and every API journey
         env:
           BUILD_RESULT: ${{ needs.android-build.result }}
-          DEVICE_RESULT: ${{ needs.android-device-journeys.result }}
+          CORE_RESULT: ${{ needs.android-core-journeys.result }}
+          SUITE_RESULT: ${{ needs.android-suite-journeys.result }}
         run: |
-          printf 'Build job result: %s\nAPI journey matrix result: %s\n' "$BUILD_RESULT" "$DEVICE_RESULT"
-          [[ "$BUILD_RESULT" == success && "$DEVICE_RESULT" == success ]]
+          printf 'Build: %s\nCore APIs: %s\nSuite matrix: %s\n' "$BUILD_RESULT" "$CORE_RESULT" "$SUITE_RESULT"
+          [[ "$BUILD_RESULT" == success && "$CORE_RESULT" == success && "$SUITE_RESULT" == success ]]

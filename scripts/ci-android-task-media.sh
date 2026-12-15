@@ -7,7 +7,6 @@ clockrove_media_api="${1:?API required}"
 [[ "$clockrove_media_api" == 24 || "$clockrove_media_api" == 35 ]]
 [[ "$(adb -s emulator-5554 shell getprop ro.build.version.sdk | tr -d '\r')" == "$clockrove_media_api" ]]
 clockrove_media_results="$GITHUB_WORKSPACE/build/device-test-results/api-$clockrove_media_api"
-test -s "$clockrove_media_results/TEST-quotes.xml"
 adb -s emulator-5554 shell pm clear io.github.centerionware.clockrove | grep -F Success
 # Keep camera and gallery intents deterministic: test-only handlers supply
 # synthetic images through the granted URI and document-picker contracts.
