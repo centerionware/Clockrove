@@ -4,6 +4,26 @@ Geofence candidate fix and pending acceptance are tracked in [November 13 regres
 Updated 2026-12-15. Product contract: [app_plan.md](app_plan.md).
 Statuses describe evidence, not intent.
 
+## December 21 Play open testing and V1.0.0 production promotion
+
+PR [#161](https://github.com/centerionware/Clockrove/pull/161) and follow-up PR
+[#162](https://github.com/centerionware/Clockrove/pull/162) moved Play delivery
+from closed testing `alpha` to open testing `beta`, removed the time-based
+versionCode floor in favor of `1` for an empty Play history or
+`max published + 1`, started the automated open testing versionName series at
+`1.0.0`, and changed `vMAJOR.MINOR.PATCH` tag runs to promote the latest completed
+open testing bundle to production without rebuilding or re-uploading an AAB.
+Main push [run 50872109637 attempt 2](https://github.com/centerionware/Clockrove/actions/runs/50872109637)
+accepted open testing versionCode `219512457` / versionName `1.0.0` at
+2026-12-21 18:53:42 UTC. Tag `v1.0.0` on main commit `06419dda` ran
+[Play delivery 50874350921](https://github.com/centerionware/Clockrove/actions/runs/50874350921),
+which skipped the rebuild job and promoted that same open testing versionCode
+`219512457` to production at 18:55:14 UTC. This proves upload and promotion
+submission only; Play review approval, live production availability, tester
+installation and physical-device behavior remain unverified.
+
+Details: [December 21 Play release automation evidence](docs/plan/evidence/dec21-play-open-testing-v1.md).
+
 ## December 15 Combined widget refresh
 
 [PR #159](https://github.com/centerionware/Clockrove/pull/159) changes how
