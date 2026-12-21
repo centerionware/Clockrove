@@ -9,9 +9,14 @@ def play_key
   ENV.fetch('PLAY_SERVICE_ACCOUNT_FILE')
 end
 
+def open_testing_track
+  # beta is Google Play's open testing track.
+  'beta'
+end
+
 lane :allocate_code do
   track = ENV.fetch('PLAY_TRACK')
-  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
+  UI.user_error!('Only open testing builds allocate version codes') unless track == open_testing_track
   client = Supply::Client.make_from_config(params: { json_key: play_key })
   begin
     client.begin_edit(package_name: play_package)
@@ -20,12 +25,10 @@ lane :allocate_code do
       Array(play_track.releases).flat_map { |release| Array(release.version_codes) }
     end
     code = ClockroveVersioning.next_code(client.aab_version_codes + client.apks_version_codes + published_codes)
-    name = if track == 'production'
-             ClockroveVersioning.production_name(ENV.fetch('RELEASE_TAG'))
-           else
-             published_names = play_tracks.flat_map { |play_track| Array(play_track.releases).map(&:name) }
-             ClockroveVersioning.next_closed_testing_name(published_names)
-           end
+    published_names = play_tracks.flat_map do |play_track|
+      Array(play_track.releases).map(&:name)
+    end
+    name = ClockroveVersioning.next_open_testing_name(published_names)
     File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') do |file|
       file.puts("code=#{code}")
       file.puts("name=#{name}")
@@ -38,7 +41,7 @@ end
 
 lane :deliver_play do
   track = ENV.fetch('PLAY_TRACK')
-  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
+  UI.user_error!('Only open testing builds upload a new AAB') unless track == open_testing_track
   upload_to_play_store(
     package_name: play_package,
     json_key: play_key,
@@ -53,4 +56,43 @@ lane :deliver_play do
     rescue_changes_not_sent_for_review: false
   )
   UI.success("Play #{track} upload/submission accepted; this does not prove review approval or availability")
+end
+
+lane :promote_play do
+  expected_name = ClockroveVersioning.production_name(ENV.fetch('RELEASE_TAG'))
+  client = Supply::Client.make_from_config(params: { json_key: play_key })
+  begin
+    client.begin_edit(package_name: play_package)
+    open_track = client.tracks(open_testing_track).first
+    completed = Array(open_track && open_track.releases).select { |release| release.status == 'completed' }
+    release = completed.max_by do |candidate|
+      Array(candidate.version_codes).map { |code| Integer(code) }.max || 0
+    end
+    UI.user_error!('Open testing track has no completed release to promote') unless release
+    version_codes = Array(release.version_codes)
+    UI.user_error!('Open testing release has no versionCode') if version_codes.empty?
+    if release.name && !release.name.empty? && release.name != expected_name
+      UI.user_error!("Latest open testing release #{release.name.inspect} does not match tag version #{expected_name.inspect}")
+    end
+    release.name = expected_name
+    release.status = 'completed'
+    release.user_fraction = nil
+    production_track = client.tracks('production').first
+    if production_track
+      production_track.releases = [release]
+    else
+      production_track = open_track.class.new(track: 'production', releases: [release])
+    end
+    client.update_track('production', production_track)
+    client.client.commit_edit(
+      client.current_package_name,
+      client.current_edit.id,
+      changes_not_sent_for_review: false
+    )
+    client.current_edit = nil
+    client.current_package_name = nil
+    UI.success("Promoted open testing versionCode #{version_codes.join(', ')} (#{expected_name}) to production; review approval and availability are separate")
+  ensure
+    client.abort_current_edit if client.current_edit
+  end
 end

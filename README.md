@@ -32,15 +32,18 @@ CI exports formatter corrections and continues independent checks in the same ru
 a final required gate still fails validation when formatting differs.
 The workflow installs pinned tools, resolves the lockfile, and runs checks on
 GitHub-hosted ubuntu-24.04. Validated pull requests merged to main publish to
-Play closed testing (`alpha`) through a separate protected workflow.
+Play open testing (`beta`) through a separate protected workflow.
 
 CI JDK: Eclipse Temurin **17.0.17+10** (exact setup-java-compatible pin). Android debug and signed bundle builds are verified in Actions.
 Do not interpret analysis success as Android build or device validation. Generated
 Gradle inputs select AGP 9.3.2 with built-in Kotlin and Gradle 9.5.0; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
 **28.2.13676358** are pinned. API 24 follows the selected Flutter minimum;
 recheck the target API against Play requirements before release.
-The permanent upload key is stored in repository secrets. Tagged production
-submission remains readiness-gated; see [Play delivery](https://github.com/centerionware/Clockrove/blob/documentation/docs/PLAY_DELIVERY.md).
+The permanent upload key is stored in repository secrets. Main pushes build and
+upload to open testing (`beta`). Version tags such as `v1.0.0` promote the latest
+completed open testing bundle to production with the matching semantic version
+name, without rebuilding or uploading another AAB; see
+[Play delivery](https://github.com/centerionware/Clockrove/blob/documentation/docs/PLAY_DELIVERY.md).
 
 Use the checked-in tool versions and workflows for validation. No host-specific
 SDK/JDK path belongs in committed Gradle settings. Historical VM setup attempts
@@ -65,6 +68,6 @@ Never publish `.local-skills`, `.tools`, `.local`, real data, or credentials.
 Architecture and dependency inventory are in the [documentation branch](https://github.com/centerionware/Clockrove/tree/documentation/docs). No private local skill is
 required to contribute. Validation runs formatting, analysis, implemented tests,
 UI previews, Android debug builds and native unit tasks without publishing secrets.
-Signed uploads are confirmed on the internal track; closed testing installation,
-physical tracking and production release remain unproven. See the [device checklist](https://github.com/centerionware/Clockrove/blob/documentation/docs/DEVICE_VALIDATION.md)
+Signed uploads are confirmed on the internal and closed testing tracks; open
+testing installation, physical tracking and live production availability remain unproven. See the [device checklist](https://github.com/centerionware/Clockrove/blob/documentation/docs/DEVICE_VALIDATION.md)
 and [UI direction](https://github.com/centerionware/Clockrove/blob/documentation/docs/UI_DESIGN.md).

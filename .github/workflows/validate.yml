@@ -375,4 +375,4 @@ jobs:
           jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
       - name: Publishing status
         shell: bash
-        run: echo 'Validation gates pull requests into main. Merged PRs trigger separate Play closed testing delivery; production tags remain readiness-gated.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Validation gates pull requests into main. Merged PRs trigger separate Play open testing delivery; production tags remain readiness-gated by PRODUCTION_READY.' >> "$GITHUB_STEP_SUMMARY"
