@@ -18,7 +18,7 @@ module ClockroveVersioning
     match[1]
   end
 
-  OPEN_TESTING_SERIES = /\A1\.0\.([1-9][0-9]*)\z/
+  OPEN_TESTING_SERIES = /\A1\.0\.(0|[1-9][0-9]*)\z/
 
   # Open testing starts at 1.0.0 for the first public release, then advances
   # through the 1.0.N series from names already published on Play.
