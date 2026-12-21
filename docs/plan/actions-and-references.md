@@ -16,8 +16,8 @@ dispatch, emulator/install recovery, image publishing and current timings.
 ### Workflow design
 
 1. **PR validation:** pinned Flutter/Dart, Java and Android build tools; formatting check, analysis, unit/native tests, migration/backup tests as introduced, and Android build validation. No release secrets.
-2. **Main validation/internal release:** same checks; once readiness is enabled, signed release AAB delivered automatically to Play internal testing.
-3. **Version-tag release:** validate semantic version/tag consistency, main ancestry and checks; assign a unique monotonically increasing Android versionCode; build/sign and submit production automatically. Serialize publishing to avoid racing store edits/version codes. Failed reruns must not reuse an already-published versionCode incorrectly.
+2. **Main validation/open testing release:** same checks; signed release AAB with the next sequential versionCode delivered automatically to Play open testing (`beta`) with versionName `1.0.N` starting at `1.0.0`.
+3. **Version-tag production release:** validate semantic version/tag consistency and main ancestry; promote the latest completed open testing bundle to Play production with the matching versionName, reusing the already uploaded AAB and versionCode. Serialize publishing to avoid racing store edits/version codes. Failed reruns must not reuse an already-published versionCode incorrectly.
 4. **Manual recovery:** workflow dispatch can retry explicitly selected eligible releases and prepare store testing tracks without bypassing checks. This supplements, not replaces, automatic main/tag delivery.
 
 Pin external actions to reviewed commit SHAs and toolchains to exact versions. Commit lockfiles. Use Fastlane with a locked Ruby bundle for publishing. Temporary secret files must be cleaned up and never uploaded/cached. In GitHub summaries distinguish validation, signing, upload, submission, approval, and live release.
