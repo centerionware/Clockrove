@@ -60,7 +60,7 @@ jobs:
           echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
   publish:
     needs: verify
-    if: needs.verify.outputs.eligible == 'true'
+    if: needs.verify.outputs.eligible == 'true' && needs.verify.outputs.track == 'beta'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -76,6 +76,7 @@ jobs:
       - name: Install locked publishing tools and test version policy
         run: |
           bundle install --jobs 4 --retry 3
+          bundle exec ruby -c fastlane/Fastfile
           bundle exec ruby test/release_version_test.rb
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -126,7 +127,6 @@ jobs:
         id: code
         env:
           PLAY_TRACK: ${{ needs.verify.outputs.track }}
-          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
         run: bundle exec fastlane allocate_code
       - name: Compose Play release notes from commit subjects
         env:
@@ -137,22 +137,17 @@ jobs:
         run: |
           set -euo pipefail
           base=''
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            git fetch --tags origin
-            base="$(git describe --tags --abbrev=0 --match 'v*' "$SOURCE_SHA^" 2>/dev/null || true)"
-          else
-            # Previous delivery whose publish job actually submitted a build.
-            while IFS=$'\t' read -r run_id sha; do
-              [[ -n "$sha" && "$sha" != "$SOURCE_SHA" ]] || continue
-              git cat-file -e "${sha}^{commit}" 2>/dev/null || continue
-              git merge-base --is-ancestor "$sha" "$SOURCE_SHA" || continue
-              conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.name == "publish") | .conclusion] | first // ""')"
-              if [[ "$conclusion" == success ]]; then
-                base="$sha"
-                break
-              fi
-            done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-delivery.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.event == "push" and .head_branch == "main") | [.id, .head_sha] | @tsv')
-          fi
+          # Previous delivery whose publish job actually submitted a build.
+          while IFS=$'\t' read -r run_id sha; do
+            [[ -n "$sha" && "$sha" != "$SOURCE_SHA" ]] || continue
+            git cat-file -e "${sha}^{commit}" 2>/dev/null || continue
+            git merge-base --is-ancestor "$sha" "$SOURCE_SHA" || continue
+            conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.name == "publish") | .conclusion] | first // ""')"
+            if [[ "$conclusion" == success ]]; then
+              base="$sha"
+              break
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-delivery.yml/runs?status=success&per_page=30" --jq '.workflow_runs[] | select(.event == "push" and .head_branch == "main") | [.id, .head_sha] | @tsv')
           if [[ -n "$base" ]]; then
             subjects="$(git log --reverse --no-merges --format=%s --max-count=200 "$base..$SOURCE_SHA")"
           else
@@ -204,12 +199,50 @@ jobs:
             echo "Open testing submission skipped: main advanced from $SOURCE_SHA to $current_main during the build." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload and submit selected Play track
-        if: ${{ needs.verify.outputs.track == 'production' || steps.freshness.outputs.eligible == 'true' }}
+        if: steps.freshness.outputs.eligible == 'true'
         env:
           PLAY_TRACK: ${{ needs.verify.outputs.track }}
         run: |
           bundle exec fastlane deliver_play
-          echo "Play upload/submission accepted. Approval and live/tester availability require separate Play evidence." >> "$GITHUB_STEP_SUMMARY"
+          echo "Play open testing upload/submission accepted. Approval and live/tester availability require separate Play evidence." >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean temporary credentials
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play-secrets"
+  promote:
+    needs: verify
+    if: needs.verify.outputs.eligible == 'true' && needs.verify.outputs.track == 'production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.verify.outputs.source_sha }}
+          persist-credentials: false
+      - uses: ruby/setup-ruby@4a9ddd6f338a97768b8006bf671dfbad383215f4 # v1.207.0
+        with:
+          ruby-version: '3.3.6'
+          bundler: '2.5.23'
+      - name: Install locked publishing tools and test release promotion policy
+        run: |
+          bundle install --jobs 4 --retry 3
+          bundle exec ruby -c fastlane/Fastfile
+          bundle exec ruby test/release_version_test.rb
+      - name: Prepare Play credentials
+        env:
+          ACCOUNT: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          test -n "$ACCOUNT" || { echo 'Publishing credentials missing'; exit 1; }
+          umask 077
+          mkdir -p "$RUNNER_TEMP/play-secrets"
+          printf '%s' "$ACCOUNT" > "$RUNNER_TEMP/play-secrets/account.json"
+          echo "PLAY_SERVICE_ACCOUNT_FILE=$RUNNER_TEMP/play-secrets/account.json" >> "$GITHUB_ENV"
+      - name: Promote latest open testing bundle to production
+        env:
+          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          bundle exec fastlane promote_play
+          echo "Play production promotion submitted from the existing open testing bundle. Review approval and live availability require separate Play evidence." >> "$GITHUB_STEP_SUMMARY"
       - name: Clean temporary credentials
         if: always()
         run: rm -rf "$RUNNER_TEMP/play-secrets"

@@ -39,8 +39,10 @@ Do not interpret analysis success as Android build or device validation. Generat
 Gradle inputs select AGP 9.3.2 with built-in Kotlin and Gradle 9.5.0; minimum SDK **24**, compile/target SDK **36**, build tools **36.0.0** and NDK
 **28.2.13676358** are pinned. API 24 follows the selected Flutter minimum;
 recheck the target API against Play requirements before release.
-The permanent upload key is stored in repository secrets. Version tags such as
-`v1.0.0` submit production releases with matching semantic version names; see
+The permanent upload key is stored in repository secrets. Main pushes build and
+upload to open testing (`beta`). Version tags such as `v1.0.0` promote the latest
+completed open testing bundle to production with the matching semantic version
+name, without rebuilding or uploading another AAB; see
 [Play delivery](https://github.com/centerionware/Clockrove/blob/documentation/docs/PLAY_DELIVERY.md).
 
 Use the checked-in tool versions and workflows for validation. No host-specific
