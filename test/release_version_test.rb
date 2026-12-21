@@ -15,19 +15,20 @@ def rejects
 end
 
 v = ClockroveVersioning
-expect(v.next_code([1], now: v::EPOCH + 100), 100)
-expect(v.next_code([200, '250'], now: v::EPOCH + 100), 251)
+expect(v.next_code([]), 1)
+expect(v.next_code([1]), 2)
+expect(v.next_code([200, '250']), 251)
 # A retry uses the just-published code as its floor even in the same second.
-expect(v.next_code([100], now: v::EPOCH + 100), 101)
-expect(v.next_code([], now: v::EPOCH - 1), 1)
+expect(v.next_code([100]), 101)
+expect(v.next_code([219_512_456]), 219_512_457)
 rejects { v.next_code([v::MAX_CODE]) }
 rejects { v.next_code(['not-a-code']) }
 rejects { v.next_code([-1]) }
 expect(v.production_name('v1.2.3'), '1.2.3')
 %w[1.2.3 v01.2.3 v1.2 v1.2.3-beta].each { |tag| rejects { v.production_name(tag) } }
-expect(v.next_closed_testing_name([]), '0.2.1')
-expect(v.next_closed_testing_name(['0.1.0-internal.9.1', '0.2.1', nil]), '0.2.2')
-expect(v.next_closed_testing_name(['0.2.1', '0.2.7', '0.3.1']), '0.2.8')
+expect(v.next_open_testing_name([]), '0.2.1')
+expect(v.next_open_testing_name(['0.1.0-internal.9.1', '0.2.1', nil]), '0.2.2')
+expect(v.next_open_testing_name(['0.2.1', '0.2.7', '0.3.1']), '0.2.8')
 
 n = ClockroveReleaseNotes
 expect(n.from_subjects([]), n::FALLBACK)

@@ -9,9 +9,14 @@ def play_key
   ENV.fetch('PLAY_SERVICE_ACCOUNT_FILE')
 end
 
+def supported_track?(track)
+  # beta is Google Play's open testing track.
+  %w[beta production].include?(track)
+end
+
 lane :allocate_code do
   track = ENV.fetch('PLAY_TRACK')
-  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
+  UI.user_error!('Unsupported publishing track') unless supported_track?(track)
   client = Supply::Client.make_from_config(params: { json_key: play_key })
   begin
     client.begin_edit(package_name: play_package)
@@ -24,7 +29,7 @@ lane :allocate_code do
              ClockroveVersioning.production_name(ENV.fetch('RELEASE_TAG'))
            else
              published_names = play_tracks.flat_map { |play_track| Array(play_track.releases).map(&:name) }
-             ClockroveVersioning.next_closed_testing_name(published_names)
+             ClockroveVersioning.next_open_testing_name(published_names)
            end
     File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') do |file|
       file.puts("code=#{code}")
@@ -38,7 +43,7 @@ end
 
 lane :deliver_play do
   track = ENV.fetch('PLAY_TRACK')
-  UI.user_error!('Unsupported publishing track') unless %w[alpha production].include?(track)
+  UI.user_error!('Unsupported publishing track') unless supported_track?(track)
   upload_to_play_store(
     package_name: play_package,
     json_key: play_key,

@@ -50,11 +50,11 @@ jobs:
             if [[ "$SOURCE_SHA" != "$current_main" ]]; then
               echo 'eligible=false' >> "$GITHUB_OUTPUT"
               echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
-              echo "::notice::Skipping closed testing delivery for stale main commit $SOURCE_SHA; current main is $current_main."
-              echo "Closed testing delivery skipped: main advanced from $SOURCE_SHA to $current_main before publishing." >> "$GITHUB_STEP_SUMMARY"
+              echo "::notice::Skipping open testing delivery for stale main commit $SOURCE_SHA; current main is $current_main."
+              echo "Open testing delivery skipped: main advanced from $SOURCE_SHA to $current_main before publishing." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            echo 'track=alpha' >> "$GITHUB_OUTPUT"
+            echo 'track=beta' >> "$GITHUB_OUTPUT"
           fi
           echo 'eligible=true' >> "$GITHUB_OUTPUT"
           echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
@@ -186,9 +186,9 @@ jobs:
           flutter build apk --release --config-only
           flutter build appbundle --release --no-pub --build-name="$BUILD_NAME" --build-number="$BUILD_CODE"
           jarsigner -verify -strict -keystore "$CLOCKROVE_UPLOAD_KEYSTORE" -storepass:env CLOCKROVE_UPLOAD_STORE_PASSWORD build/app/outputs/bundle/release/app-release.aab
-      - name: Recheck main before closed testing submission
+      - name: Recheck main before open testing submission
         id: freshness
-        if: needs.verify.outputs.track == 'alpha'
+        if: needs.verify.outputs.track == 'beta'
         env:
           SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
         shell: bash
@@ -200,8 +200,8 @@ jobs:
             echo 'eligible=true' >> "$GITHUB_OUTPUT"
           else
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping closed testing submission for stale main commit $SOURCE_SHA; current main is $current_main."
-            echo "Closed testing submission skipped: main advanced from $SOURCE_SHA to $current_main during the build." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Skipping open testing submission for stale main commit $SOURCE_SHA; current main is $current_main."
+            echo "Open testing submission skipped: main advanced from $SOURCE_SHA to $current_main during the build." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Upload and submit selected Play track
         if: ${{ needs.verify.outputs.track == 'production' || steps.freshness.outputs.eligible == 'true' }}
