@@ -26,9 +26,10 @@ rejects { v.next_code(['not-a-code']) }
 rejects { v.next_code([-1]) }
 expect(v.production_name('v1.2.3'), '1.2.3')
 %w[1.2.3 v01.2.3 v1.2 v1.2.3-beta].each { |tag| rejects { v.production_name(tag) } }
-expect(v.next_open_testing_name([]), '0.2.1')
-expect(v.next_open_testing_name(['0.1.0-internal.9.1', '0.2.1', nil]), '0.2.2')
-expect(v.next_open_testing_name(['0.2.1', '0.2.7', '0.3.1']), '0.2.8')
+expect(v.next_open_testing_name([]), '1.0.0')
+expect(v.next_open_testing_name(['0.1.0-internal.9.1', '0.2.1', nil]), '1.0.0')
+expect(v.next_open_testing_name(['0.2.20', '1.0.0', nil]), '1.0.1')
+expect(v.next_open_testing_name(['1.0.1', '1.0.7', '0.3.1']), '1.0.8')
 
 n = ClockroveReleaseNotes
 expect(n.from_subjects([]), n::FALLBACK)

@@ -18,15 +18,15 @@ module ClockroveVersioning
     match[1]
   end
 
-  OPEN_TESTING_SERIES = /\A0\.2\.([1-9][0-9]*)\z/
+  OPEN_TESTING_SERIES = /\A1\.0\.([1-9][0-9]*)\z/
 
-  # Open testing continues the automated 0.2.N series beginning at 0.2.1,
-  # derived from the version names already published on Play.
+  # Open testing starts at 1.0.0 for the first public release, then advances
+  # through the 1.0.N series from names already published on Play.
   def self.next_open_testing_name(published_names)
     patches = Array(published_names).filter_map do |name|
       match = OPEN_TESTING_SERIES.match(name.to_s)
       Integer(match[1]) if match
     end
-    "0.2.#{(patches.max || 0) + 1}"
+    "1.0.#{(patches.max || -1) + 1}"
   end
 end
