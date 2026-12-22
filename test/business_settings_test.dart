@@ -48,6 +48,7 @@ class _PreviewReportApi extends ReportApi {
   Future<InvoicePage> previewStyle({
     required String style,
     required String currency,
+    Map<String, String> currencySymbols = const {},
     required int digits,
     required Uint8List? logo,
     required int page,
@@ -542,9 +543,9 @@ void main() {
         const SettingsScreen(),
         timer: _Timer(events.stream),
       );
-      await _reveal(tester, 'Default hourly rate (USD)');
+      await _reveal(tester, 'Default hourly rate (US Dollar)');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Default hourly rate (USD)'),
+        find.widgetWithText(TextField, 'Default hourly rate (US Dollar)'),
         '123.45',
       );
       await _reveal(tester, 'Save settings');
@@ -626,9 +627,9 @@ void main() {
     (tester) async {
       final api = _SettingsApi();
       await _show(tester, api, const SettingsScreen());
-      await _reveal(tester, 'Default hourly rate (USD)');
+      await _reveal(tester, 'Default hourly rate (US Dollar)');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Default hourly rate (USD)'),
+        find.widgetWithText(TextField, 'Default hourly rate (US Dollar)'),
         '1234.56',
       );
       await _reveal(tester, 'Save settings');
@@ -641,6 +642,58 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('currency symbol subfield saves a selected world symbol', (
+    tester,
+  ) async {
+    final api = _SettingsApi();
+    await _show(tester, api, const SettingsScreen());
+    await _reveal(tester, 'Currency symbol');
+    final field = find.ancestor(
+      of: find.text('Currency symbol'),
+      matching: find.byType(DropdownButtonFormField<String>),
+    );
+    expect(field, findsOneWidget);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    final option = find.text('؋ — Afghan Afghani (AFN)');
+    if (option.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        option,
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tester.tap(option.last);
+    await tester.pumpAndSettle();
+    await _reveal(tester, 'Save settings');
+    await tester.tap(find.text('Save settings'));
+    await tester.pumpAndSettle();
+    expect(api.savedSettings!.currencySymbols, {'USD': '؋'});
+    expect(tester.takeException(), isNull);
+  });
+
+  test('company settings wire round trips currency symbol overrides', () {
+    const settings = CompanySettings(
+      currency: 'USD',
+      currencySymbols: {'USD': 'US\$'},
+      digits: 2,
+      defaultHourlyMinor: null,
+      companyName: 'Riverside Studio',
+      companyEmail: 'billing@example.test',
+      companyPhone: '',
+      companyAddress: '',
+      companyWebsite: '',
+      invoiceHeader: '',
+      invoiceFooter: '',
+      invoiceStyle: 'MODERN',
+      emailSubject: 'Invoice {invoice_number}',
+      emailBody: 'Hello {customer_name}',
+    );
+    final encoded = settings.encode();
+    expect(encoded['currencySymbols'], {'USD': 'US\$'});
+    final decoded = CompanySettings.decode({...encoded, 'fractionDigits': 2});
+    expect(decoded.currencySymbols, {'USD': 'US\$'});
+  });
   testWidgets(
     'global invoice billing policy validates and saves exact settings',
     (tester) async {
@@ -682,9 +735,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Round total time to the nearest hour').last);
       await tester.pumpAndSettle();
-      await _reveal(tester, 'Minimum per-task invoice fee (USD)');
+      await _reveal(tester, 'Minimum per-task invoice fee (US Dollar)');
       await tester.enterText(
-        find.widgetWithText(TextField, 'Minimum per-task invoice fee (USD)'),
+        find.widgetWithText(
+          TextField,
+          'Minimum per-task invoice fee (US Dollar)',
+        ),
         '25.00',
       );
       await _reveal(tester, 'Save settings');
@@ -779,9 +835,12 @@ void main() {
     await _reveal(tester, 'Use default minimum per-task fee');
     await tester.tap(find.text('Use default minimum per-task fee'));
     await tester.pumpAndSettle();
-    await _reveal(tester, 'Minimum task-rate invoice fee (USD)');
+    await _reveal(tester, 'Minimum task-rate invoice fee (US Dollar)');
     await tester.enterText(
-      find.widgetWithText(TextField, 'Minimum task-rate invoice fee (USD)'),
+      find.widgetWithText(
+        TextField,
+        'Minimum task-rate invoice fee (US Dollar)',
+      ),
       '50.00',
     );
     await _reveal(tester, 'Save job settings');

@@ -68,7 +68,7 @@ class _InvoiceReviewScreenState extends ConsumerState<InvoiceReviewScreen> {
           child: Text(
             value == null
                 ? AppMessage.invoiceReviewUnavailableAmount.of(context)
-                : '$currency $value',
+                : localizedMoneyValue(context, currency, value),
             textAlign: TextAlign.end,
             style: emphasized ? Theme.of(context).textTheme.titleLarge : null,
           ),
@@ -272,7 +272,11 @@ class _InvoiceReviewScreenState extends ConsumerState<InvoiceReviewScreen> {
                             Text(line.detail),
                             if (line.amount.isNotEmpty)
                               Text(
-                                '${data.currency} ${line.amount}',
+                                localizedMoneyValue(
+                                  context,
+                                  data.currency,
+                                  line.amount,
+                                ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),

@@ -11,6 +11,8 @@ import android.util.LruCache
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.localizedContext
 import io.github.centerionware.clockrove.tracking.BusinessStore
+import io.github.centerionware.clockrove.tracking.CurrencyDisplay
+import io.github.centerionware.clockrove.tracking.CurrencyCatalog
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import io.github.centerionware.clockrove.tracking.TaxRate
 import io.github.centerionware.clockrove.tracking.TimerRepository
@@ -18,7 +20,6 @@ import java.math.BigInteger
 import java.text.DateFormat
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.Currency
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -41,6 +42,9 @@ internal object InvoiceDocuments {
         return generate().also { bytes -> synchronized(rendered) { rendered.put(key, bytes) } }
     }
 
+    private fun symbolKey(symbols: Map<String, String>): String =
+        symbols.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }
+
     /** Concurrent renders may finish together; only the first derived PDF is retained. */
     fun ensure(context: Context, repository: TimerRepository, id: String, copyId: String? = null, languageTag: String? = null): InvoiceStore.Record {
         if (copyId == null) return ensureInvoice(context, repository, id, languageTag)
@@ -56,8 +60,9 @@ internal object InvoiceDocuments {
     private fun ensureInvoice(context: Context, repository: TimerRepository, id: String, languageTag: String?): InvoiceStore.Record {
         val before = repository.invoice(id)
         if (before.pdf != null && languageTag == null) return before
-        val bytes = render("invoice:$id:$languageTag", languageTag) {
-            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, languageTag = languageTag)
+        val symbols = repository.businessSnapshot().settings.currencySymbols
+        val bytes = render("invoice:$id:$languageTag:${symbolKey(symbols)}", languageTag) {
+            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, languageTag = languageTag, currencySymbols = symbols)
         }
         if (before.pdf == null) repository.cacheInvoicePdf(id, before.payload, bytes)
         return before.copy(pdf = bytes)
@@ -65,8 +70,9 @@ internal object InvoiceDocuments {
 
     private fun renderCopy(context: Context, repository: TimerRepository, copyId: String, before: InvoiceStore.Record, languageTag: String?): InvoiceStore.Record {
         if (before.pdf != null && languageTag == null) return before
-        val bytes = render("copy:$copyId:$languageTag", languageTag) {
-            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, languageTag = languageTag)
+        val symbols = repository.businessSnapshot().settings.currencySymbols
+        val bytes = render("copy:$copyId:$languageTag:${symbolKey(symbols)}", languageTag) {
+            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, languageTag = languageTag, currencySymbols = symbols)
         }
         if (before.pdf == null) repository.cacheInvoiceCopyPdf(copyId, before.payload, bytes, languageTag)
         return before.copy(pdf = bytes)
@@ -79,8 +85,9 @@ internal object InvoiceDocuments {
     fun ensureQuote(context: Context, repository: TimerRepository, id: String, revision: Int, languageTag: String? = null): InvoiceStore.Record {
         val before = repository.quoteDocument(id, revision, languageTag)
         if (before.pdf != null && languageTag == null) return before
-        val bytes = render("quote:$id:$revision:$languageTag", languageTag) {
-            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, "QUOTE", languageTag)
+        val symbols = repository.businessSnapshot().settings.currencySymbols
+        val bytes = render("quote:$id:$revision:$languageTag:${symbolKey(symbols)}", languageTag) {
+            InvoicePdf.generate(context, InvoiceStore.Snapshot.decode(before.payload), before.logo, "QUOTE", languageTag, symbols)
         }
         if (before.pdf == null) repository.cacheQuotePdf(id, revision, before.payload, bytes, languageTag)
         return before.copy(pdf = bytes)
@@ -212,13 +219,13 @@ internal object InvoiceDocuments {
     }
 
     /** Real native sample document for Settings; it consumes no invoice number and writes no records. */
-    fun settingsPreview(context: Context, style: String, currency: String, digits: Int, logoBytes: ByteArray? = null, languageTag: String? = null): ByteArray =
-        InvoicePdf.generate(context, sampleSnapshot(context, style, currency, digits, languageTag), logoBytes, languageTag = languageTag)
+    fun settingsPreview(context: Context, style: String, currency: String, digits: Int, logoBytes: ByteArray? = null, languageTag: String? = null, currencySymbols: Map<String, String> = emptyMap()): ByteArray =
+        InvoicePdf.generate(context, sampleSnapshot(context, style, currency, digits, languageTag, currencySymbols), logoBytes, languageTag = languageTag, currencySymbols = currencySymbols)
 
     /** Sample content in [languageTag] (or the saved preference), so tests can check the copy. */
-    internal fun sampleSnapshot(context: Context, style: String, currency: String, digits: Int, languageTag: String? = null): InvoiceStore.Snapshot {
+    internal fun sampleSnapshot(context: Context, style: String, currency: String, digits: Int, languageTag: String? = null, currencySymbols: Map<String, String> = emptyMap()): InvoiceStore.Snapshot {
         require(style in setOf("MINIMAL", "CLASSIC", "MODERN"))
-        val currencyDigits = Currency.getInstance(currency).defaultFractionDigits
+        val currencyDigits = CurrencyCatalog.requireDigits(currency)
         require(digits == currencyDigits && digits in 0..3)
         val factor = BigInteger.TEN.pow(digits)
         val subtotal = BigInteger.valueOf(312).multiply(factor)
@@ -234,19 +241,20 @@ internal object InvoiceDocuments {
         val sampleNumber = strings.getString(R.string.invoice_preview_sample_number)
         val unit = strings.getString(R.string.invoice_preview_square_feet)
         val amount = InvoiceStore.amount(unitPrice, digits)
+        val currencySymbol = CurrencyDisplay.symbol(currency, strings, currencySymbols)
         val basis = strings.getString(
             R.string.invoice_preview_sample_basis,
             "26",
             unit,
             amount,
-            currency,
+            currencySymbol,
         )
         val lineDetail = strings.getString(
             R.string.invoice_preview_sample_line_detail,
             "26",
             unit,
             amount,
-            currency,
+            currencySymbol,
             day,
         )
         val snapshot = InvoiceStore.Snapshot(

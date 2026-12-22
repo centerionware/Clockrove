@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'invoice_lifecycle_api.dart';
 import 'payment_api.dart';
@@ -186,7 +187,7 @@ class _LifecycleEditorState extends ConsumerState<_LifecycleEditor> {
     _message = null;
   });
   String _amount(String minor) =>
-      '${_invoice.currency} ${money(minor, _invoice.digits)}';
+      localizedMoney(context, _invoice.currency, minor, _invoice.digits);
   List<InvoiceEditLine> _freeze() => _lines
       .where((line) => line.included)
       .map((line) => line.freeze(context, _invoice.digits))
@@ -464,7 +465,10 @@ class _LifecycleEditorState extends ConsumerState<_LifecycleEditor> {
                                       ? AppMessage.invoiceLineAmount
                                       : AppMessage.invoiceLineUnitPrice)
                                   .format(context, {
-                                    'currency': _invoice.currency,
+                                    'currency': localizedCurrencyName(
+                                      context,
+                                      _invoice.currency,
+                                    ),
                                   }),
                               numeric: true,
                               max: 4101,

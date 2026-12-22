@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'invoice_detail_screen.dart';
 import 'legacy_invoice_screen.dart';
@@ -691,7 +692,10 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                         context,
                         taskQuantity(data.estimatedHours),
                       ),
-                      'currency': data.currency,
+                      'currency': resolvedCurrencySymbol(
+                        context,
+                        data.currency,
+                      ),
                       'rate': localizedDecimalValue(
                         context,
                         money(data.acceptedRate, data.digits),
@@ -700,7 +704,10 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                   ),
                   Text(
                     AppMessage.quoteInvoiceCurrentRate.format(context, {
-                      'currency': data.currency,
+                      'currency': resolvedCurrencySymbol(
+                        context,
+                        data.currency,
+                      ),
                       'rate': data.currentRate == null
                           ? AppMessage.quoteInvoiceRateUnset.of(context)
                           : localizedDecimalValue(
@@ -740,7 +747,10 @@ class _QuoteInvoiceFormState extends ConsumerState<_QuoteInvoiceForm> {
                           context,
                           taskQuantity(task.estimatedQuantity),
                         ),
-                        'currency': data.currency,
+                        'currency': resolvedCurrencySymbol(
+                          context,
+                          data.currency,
+                        ),
                         'accepted': localizedDecimalValue(
                           context,
                           money(task.acceptedPrice, data.digits),

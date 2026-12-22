@@ -99,7 +99,7 @@ internal object JobCreditStore {
         val available = liveCredits(db, jobId, job.second).subtract(applied).max(BigInteger.ZERO)
         return Context(
             jobId, job.first, job.second,
-            java.util.Currency.getInstance(job.second).defaultFractionDigits,
+            CurrencyCatalog.requireDigits(job.second),
             zone.id, now, SessionTime.format(now, zone.id),
             entries.map { it.copy(appliedMinor = allocations[it.id] ?: BigInteger.ZERO) },
             available, applied,

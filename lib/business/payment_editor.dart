@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../tracking/history_api.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'payment_api.dart';
 import '../navigation/workspace_menu_button.dart';
@@ -334,16 +335,22 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
             const SizedBox(height: 8),
             Text(
               AppMessage.invoiceBalanceDueWithAmount.format(context, {
-                'currency': data.currency,
-                'amount': money(data.due, data.digits),
+                'currency': resolvedCurrencySymbol(context, data.currency),
+                'amount': localizedDecimalValue(
+                  context,
+                  money(data.due, data.digits),
+                ),
               }),
             ),
             const SizedBox(height: 24),
             if (_correction) ...[
               Text(
                 AppMessage.paymentReverseAmount.format(context, {
-                  'currency': data.currency,
-                  'amount': money(widget.reversal!.amount, data.digits),
+                  'currency': resolvedCurrencySymbol(context, data.currency),
+                  'amount': localizedDecimalValue(
+                    context,
+                    money(widget.reversal!.amount, data.digits),
+                  ),
                 }),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -366,7 +373,7 @@ class _PaymentFormState extends ConsumerState<_PaymentForm> {
                   enableSuggestions: false,
                   decoration: InputDecoration(
                     labelText: AppMessage.paymentAmountField.format(context, {
-                      'currency': data.currency,
+                      'currency': localizedCurrencyName(context, data.currency),
                     }),
                     errorText: _amountError,
                     errorMaxLines: 4,

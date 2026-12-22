@@ -217,8 +217,8 @@ void main() {
   ) async {
     final api = _CreditsApi(_credits(entries: [_prior()]));
     await _show(tester, api);
-    expect(find.text('USD 50.00'), findsOneWidget);
-    expect(find.text('USD 12.34'), findsOneWidget);
+    expect(find.text(r'$50.00'), findsOneWidget);
+    expect(find.text(r'$12.34'), findsOneWidget);
     expect(find.textContaining('Check #42'), findsOneWidget);
 
     await tester.tap(find.text('Add credit'));
@@ -233,8 +233,8 @@ void main() {
     expect(api.saved?.method, 'CASH');
     expect(api.saved?.note, 'Deposit received');
     expect(api.saved?.jobId, 'job-one');
-    expect(find.text('USD 24.50'), findsOneWidget);
-    expect(find.text('USD 25.50'), findsOneWidget);
+    expect(find.text(r'$24.50'), findsOneWidget);
+    expect(find.text(r'$25.50'), findsOneWidget);
     expect(find.textContaining('Deposit received'), findsOneWidget);
   });
 
@@ -242,7 +242,7 @@ void main() {
     final api = _CreditsApi(_credits(entries: [_prior()]));
     await _show(tester, api);
 
-    await tester.tap(find.text('USD 12.34'));
+    await tester.tap(find.text(r'$12.34'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('View credit receipt'));
     await tester.pumpAndSettle();
@@ -276,7 +276,7 @@ void main() {
     final api = _CreditsApi(_credits(entries: [_prior()]));
     await _show(tester, api);
 
-    await tester.tap(find.text('USD 12.34'));
+    await tester.tap(find.text(r'$12.34'));
     await tester.pumpAndSettle();
     expect(find.text('Edit credit'), findsOneWidget);
     expect(find.text('Delete credit'), findsOneWidget);
@@ -301,8 +301,8 @@ void main() {
     expect(api.updated?.amountMinor, '2000');
     expect(api.updated?.method, 'CHECK');
     expect(api.updated?.note, 'Check #42');
-    expect(find.text('USD 20.00'), findsOneWidget);
-    expect(find.text('USD 57.66'), findsOneWidget);
+    expect(find.text(r'$20.00'), findsOneWidget);
+    expect(find.text(r'$57.66'), findsOneWidget);
     expect(find.textContaining('Check #42'), findsOneWidget);
   });
 
@@ -312,7 +312,7 @@ void main() {
     final api = _CreditsApi(_credits(entries: [_prior()]));
     await _show(tester, api);
 
-    await tester.tap(find.text('USD 12.34'));
+    await tester.tap(find.text(r'$12.34'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete credit'));
     await tester.pumpAndSettle();
@@ -322,8 +322,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.removed, 'prior');
-    expect(find.text('USD 12.34'), findsNothing);
-    expect(find.text('USD 37.66'), findsOneWidget);
+    expect(find.text(r'$12.34'), findsNothing);
+    expect(find.text(r'$37.66'), findsOneWidget);
     expect(find.text('No credits recorded for this job yet.'), findsOneWidget);
   });
 
@@ -333,11 +333,11 @@ void main() {
     final api = _CreditsApi(_credits(entries: [_prior(appliedMinor: '1234')]));
     await _show(tester, api);
     expect(
-      find.textContaining('Applied to an invoice: USD 12.34'),
+      find.textContaining('Applied to an invoice: \$ 12.34'),
       findsOneWidget,
     );
 
-    await tester.tap(find.text('USD 12.34'));
+    await tester.tap(find.text(r'$12.34'));
     await tester.pumpAndSettle();
     expect(
       find.text(

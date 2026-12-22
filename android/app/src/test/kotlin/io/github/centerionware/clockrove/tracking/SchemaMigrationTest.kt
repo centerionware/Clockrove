@@ -26,6 +26,21 @@ class SchemaMigrationTest {
         app.deleteDatabase("clockrove.db")
     }
 
+    @Test fun currencySymbolMigrationAddsEmptyOverrideMap() {
+        val db = SQLiteDatabase.create(null)
+        try {
+            db.execSQL("CREATE TABLE app_settings(id INTEGER PRIMARY KEY CHECK(id=1),currency TEXT NOT NULL)")
+            db.execSQL("INSERT INTO app_settings(id,currency) VALUES(1,'USD')")
+            BusinessSchema.migrateCurrencySymbols(db)
+            BusinessSchema.migrateCurrencySymbols(db)
+            db.rawQuery("SELECT currency_symbols FROM app_settings WHERE id=1", null).use {
+                assertTrue(it.moveToFirst()); assertEquals("{}", it.getString(0))
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun schemaSixteenUpgradeKeepsExistingGpsDeletionTableAndBackfillsPointRevisions() {
         val created = TimerRepository(app, wallClock = { at }).also { repository = it }
         val jobId = created.createJob("Synthetic migration job")
@@ -65,7 +80,7 @@ class SchemaMigrationTest {
             null,
             SQLiteDatabase.OPEN_READONLY,
         ).use { db ->
-            assertEquals(20, db.version)
+            assertEquals(21, db.version)
             assertEquals(
                 1,
                 db.rawQuery(

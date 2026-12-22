@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'business_command.dart';
+import 'currency_catalog.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
 import 'quote_api.dart';
@@ -376,7 +377,10 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                       'COMBINED' => AppMessage.billingCombined,
                       _ => AppMessage.quoteScopeHourlyMode,
                     }).of(context),
-                    'currency': _data.issued.draft.currency,
+                    'currency': localizedCurrencyName(
+                      context,
+                      _data.issued.draft.currency,
+                    ),
                     'rate': taxPercent(_data.issued.draft.taxUnits).toString(),
                   }),
                 ),
@@ -462,7 +466,10 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                   'unit': line.kind == 'HOURS'
                       ? AppMessage.estimatedHours.of(context)
                       : AppMessage.quoteUnitsUnit.of(context),
-                  'currency': _data.issued.draft.currency,
+                  'currency': resolvedCurrencySymbol(
+                    context,
+                    _data.issued.draft.currency,
+                  ),
                   'price': localizedDecimalValue(
                     context,
                     money(line.unitPrice, _data.issued.digits),
@@ -578,7 +585,10 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
               if (task != null && _data.target != null)
                 Text(
                   AppMessage.quoteScopeCurrentUnitPrice.format(context, {
-                    'currency': _data.target!.currency,
+                    'currency': resolvedCurrencySymbol(
+                      context,
+                      _data.target!.currency,
+                    ),
                     'price': task.price == null
                         ? AppMessage.quoteInvoiceRateUnset.of(context)
                         : localizedDecimalValue(
@@ -713,7 +723,7 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
               const SizedBox(height: 12),
               Text(
                 AppMessage.quoteScopeAcceptedTerms.format(context, {
-                  'currency': source.currency,
+                  'currency': localizedCurrencyName(context, source.currency),
                   'rate': taxPercent(source.taxUnits).toString(),
                 }),
               ),
@@ -739,14 +749,17 @@ class _ScopeFormState extends ConsumerState<QuoteScopeFormScreen> {
                                 ? AppMessage.quoteScopeTaskRateMode
                                 : AppMessage.quoteScopeHourlyMode)
                             .of(context),
-                    'currency': target.currency,
+                    'currency': localizedCurrencyName(context, target.currency),
                     'rate': taxPercent(target.taxUnits).toString(),
                   }),
                 ),
                 if (target.rate != null)
                   Text(
                     AppMessage.quoteScopeCurrentHourlyRate.format(context, {
-                      'currency': target.currency,
+                      'currency': resolvedCurrencySymbol(
+                        context,
+                        target.currency,
+                      ),
                       'rate': localizedDecimalValue(
                         context,
                         money(target.rate, target.digits),

@@ -765,6 +765,7 @@ class ReportApi {
   Future<InvoicePage> previewStyle({
     required String style,
     required String currency,
+    Map<String, String> currencySymbols = const {},
     required int digits,
     required Uint8List? logo,
     required int page,
@@ -775,6 +776,7 @@ class ReportApi {
       {
         'style': style,
         'currency': currency,
+        'currencySymbols': currencySymbols,
         'digits': digits,
         'logo': logo,
         'page': page,

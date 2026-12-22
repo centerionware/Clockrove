@@ -11,7 +11,9 @@ import 'l10n/language_preference.dart';
 import 'app_theme.dart';
 import 'navigation/workspace_shell.dart';
 import 'navigation/workspace_tabs.dart';
+import 'business/currency_catalog.dart';
 import 'business/job_screen.dart';
+import 'business/settings_api.dart';
 import 'widgets/widget_configuration_screen.dart';
 
 void main() {
@@ -74,54 +76,62 @@ class ClockroveApp extends ConsumerWidget {
   const ClockroveApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    navigatorKey: rootNavigatorKey,
-    navigatorObservers: [workspaceRouteObserver],
-    initialRoute: WidgetsBinding.instance.platformDispatcher.defaultRouteName,
-    locale: appLanguages[ref.watch(languagePreferenceProvider).value]?.$1,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localeListResolutionCallback: AppLocalizations.resolveDeviceLocales,
-    localizationsDelegates: [
-      AppLocalizations.delegate,
-      ...AppLocalizations.frameworkDelegates,
-    ],
-    debugShowCheckedModeBanner: false,
-    builder: (context, child) => _workspaceNavigationHost(child),
-    onGenerateTitle: AppMessage.appName.of,
-    theme: ClockroveTheme.light(),
-    darkTheme: ClockroveTheme.dark(),
-    routes: {
-      '/': (_) => const WorkspaceShell(),
-      '/widget-configuration': (_) => const WidgetConfigurationScreen(),
-    },
-    onGenerateInitialRoutes: (name) {
-      final uri = Uri.parse(name);
-      final Widget screen;
-      if (uri.path == '/widget-configuration') {
-        screen = const WidgetConfigurationScreen();
-      } else if (uri.path == '/widget-board' &&
-          uri.queryParameters['job'] != null) {
-        screen = Builder(
-          builder: (context) => JobBoardScreen(
-            jobId: uri.queryParameters['job']!,
-            jobName:
-                uri.queryParameters['name'] ??
-                AppMessage.boardTitle.of(context),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currencySymbols =
+        ref.watch(businessSettingsProvider).value?.settings.currencySymbols ??
+        const <String, String>{};
+    return MaterialApp(
+      navigatorKey: rootNavigatorKey,
+      navigatorObservers: [workspaceRouteObserver],
+      initialRoute: WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+      locale: appLanguages[ref.watch(languagePreferenceProvider).value]?.$1,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: AppLocalizations.resolveDeviceLocales,
+      localizationsDelegates: [
+        AppLocalizations.delegate,
+        ...AppLocalizations.frameworkDelegates,
+      ],
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) => CurrencySymbolScope(
+        symbols: currencySymbols,
+        child: _workspaceNavigationHost(child),
+      ),
+      onGenerateTitle: AppMessage.appName.of,
+      theme: ClockroveTheme.light(),
+      darkTheme: ClockroveTheme.dark(),
+      routes: {
+        '/': (_) => const WorkspaceShell(),
+        '/widget-configuration': (_) => const WidgetConfigurationScreen(),
+      },
+      onGenerateInitialRoutes: (name) {
+        final uri = Uri.parse(name);
+        final Widget screen;
+        if (uri.path == '/widget-configuration') {
+          screen = const WidgetConfigurationScreen();
+        } else if (uri.path == '/widget-board' &&
+            uri.queryParameters['job'] != null) {
+          screen = Builder(
+            builder: (context) => JobBoardScreen(
+              jobId: uri.queryParameters['job']!,
+              jobName:
+                  uri.queryParameters['name'] ??
+                  AppMessage.boardTitle.of(context),
+            ),
+          );
+        } else if (uri.path == '/widget-unavailable') {
+          screen = const _WidgetUnavailableScreen();
+        } else {
+          screen = const WorkspaceShell();
+        }
+        return [
+          MaterialPageRoute<void>(
+            settings: RouteSettings(name: name),
+            builder: (_) => screen,
           ),
-        );
-      } else if (uri.path == '/widget-unavailable') {
-        screen = const _WidgetUnavailableScreen();
-      } else {
-        screen = const WorkspaceShell();
-      }
-      return [
-        MaterialPageRoute<void>(
-          settings: RouteSettings(name: name),
-          builder: (_) => screen,
-        ),
-      ];
-    },
-  );
+        ];
+      },
+    );
+  }
 }
 
 class _WidgetUnavailableScreen extends StatelessWidget {

@@ -54,7 +54,7 @@ class QuoteBillingDeviceTest {
             "Private invoice review note" -> "quote-invoice-note"
             "First date (YYYY-MM-DD)" -> "quote-invoice-first"
             "Last date (YYYY-MM-DD)" -> "quote-invoice-last"
-            "Unit price (USD)" -> "task-unit-price"
+            "Unit price (US Dollar)" -> "task-unit-price"
             "Quantity" -> "task-quantity"
             else -> null
         })
@@ -326,7 +326,7 @@ class QuoteBillingDeviceTest {
         } }
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             File(captures, "$name-extracted.txt").writeText(extracted.toString())
-            for (expected in listOf("375.00", "28.13", "403.13", "30×12.50USDeach", "Quote", "Revision1")) assertTrue("Missing exact quote invoice text $expected", extracted.contains(expected))
+            for (expected in listOf("375.00", "28.13", "403.13", "30×12.50\$each", "Quote", "Revision1")) assertTrue("Missing exact quote invoice text $expected", extracted.contains(expected))
         }
         val email = InvoiceDocuments.email(app, record, repository.businessSnapshot().settings)
         assertArrayEquals(arrayOf("quote-customer@example.test"), email.getStringArrayExtra(Intent.EXTRA_EMAIL))
@@ -347,7 +347,7 @@ class QuoteBillingDeviceTest {
             waitFor("Quote draft"); scrollToStart(); enter("Name", "Synthetic tile work")
             scrollToStart()
             reveal("No customer selected"); click("No customer selected"); click("Synthetic quote customer")
-            enter("Description", "Install tile"); enter("Quantity", "26"); enter("Unit price (USD)", "12.50")
+            enter("Description", "Install tile"); enter("Quantity", "26"); enter("Unit price (US Dollar)", "12.50")
             enter("Tax percentage", "7.5"); reveal("Save quote draft"); click("Save quote draft")
             until("Actual quote draft was not saved") { count("quote_drafts") == 1 }
             val quoteId = inspect { db -> db.rawQuery("SELECT id FROM quotes", null).use { it.moveToFirst(); it.getString(0) } }
@@ -376,7 +376,7 @@ class QuoteBillingDeviceTest {
             noWorkOrInvoices(); waitFor("Work history"); capture("planned-scope")
             click("Task board")
             waitFor("Task board"); waitFor("Install tile"); click("Install tile"); waitFor("Edit task")
-            enter("Unit price (USD)", "9.99"); enter("Quantity", "30"); reveal("Save"); click("Save")
+            enter("Unit price (US Dollar)", "9.99"); enter("Quantity", "30"); reveal("Save"); click("Save")
             waitFor("Choose Labor or Supplies before saving.")
             click("Labor"); reveal("Save"); click("Save")
             until("Actual task quantity edit was not saved") { repository.boardSnapshot(binding.jobId).board.cards.single().quantityUnits == 300000L }
@@ -392,7 +392,7 @@ class QuoteBillingDeviceTest {
             scrollToStart(); reveal("Invoice actual work"); click("Invoice actual work")
             waitFor("Load available work")
             reveal("Load available work"); click("Load available work"); reveal("Install tile"); click("Install tile"); capture("actual-source-selection")
-            reveal("Review actual-work invoice"); click("Review actual-work invoice"); waitFor("Invoice total: USD403.13"); capture("actual-invoice-review")
+            reveal("Review actual-work invoice"); click("Review actual-work invoice"); waitFor("Invoice total: \$403.13"); capture("actual-invoice-review")
             click("Keep editing"); assertEquals(0, count("invoices"))
             reveal("Review actual-work invoice"); click("Review actual-work invoice"); click("Confirm invoice review")
             until("Invoice review left the keyboard open over the prepare action") { !keyboardVisible() }

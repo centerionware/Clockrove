@@ -4,7 +4,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.centerionware.clockrove.R
 import java.math.BigInteger
-import java.util.Currency
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -47,7 +46,7 @@ internal object QuoteStore {
         require(BusinessStore.validCurrency(currency)) { "INVALID_CURRENCY" }
         val issued = id?.let { latest(db, it) }?.let { JSONObject(it.payload) }
         val frozen = issued?.takeIf { it.getJSONObject("draft").getString("currency") == currency }?.getInt("digits")
-        return (frozen ?: Currency.getInstance(currency).defaultFractionDigits).also { require(it in 0..4) { "INVALID_CURRENCY" } }
+        return (frozen ?: CurrencyCatalog.requireDigits(currency)).also { require(it in 0..4) { "INVALID_CURRENCY" } }
     }
 
     fun revision(db: SQLiteDatabase, id: String, revision: Int): Revision? {
@@ -191,13 +190,14 @@ internal object QuoteStore {
         if (previous == null && sequence == Long.MAX_VALUE) return "QUOTE_SEQUENCE_EXHAUSTED"
         val number = previous?.number ?: "Q-$sequence"
         val digits = currencyDigits(db, id, draft.currency)
+        val currencySymbol = CurrencyDisplay.symbol(draft.currency, strings, company.currencySymbols)
         val reference = strings.getString(R.string.quote_email_reference, number, revision.toString())
         val amount = InvoiceStore.amount(total.total, digits)
         val values = mapOf("company_name" to company.companyName, "customer_name" to customer?.name.orEmpty(),
-            "job_name" to draft.title, "invoice_number" to reference, "amount" to amount, "currency" to draft.currency)
+            "job_name" to draft.title, "invoice_number" to reference, "amount" to amount, "currency" to currencySymbol)
         val defaults = BusinessStore.Settings(company.currency)
         val body = if (company.emailBody == defaults.emailBody) {
-            strings.getString(R.string.quote_email_body, customer?.name.orEmpty(), reference, amount, draft.currency, company.companyName)
+            strings.getString(R.string.quote_email_body, customer?.name.orEmpty(), reference, amount, currencySymbol, company.companyName)
         } else {
             strings.getString(R.string.quote_email_estimate_notice) + "\n\n" +
                 InvoiceEmailTemplate.expand(company.emailBody, values, false)
@@ -234,6 +234,7 @@ internal object QuoteStore {
         val issued = requireNotNull(QuoteStore.revision(db, id, revision)) { "QUOTE_UNAVAILABLE" }
         val v = JSONObject(issued.payload); val draft = Draft.decode(v.getJSONObject("draft").toString())
         val digits = v.getInt("digits")
+        val currencySymbol = CurrencyDisplay.symbol(draft.currency, strings, BusinessStore.settings(db).currencySymbols)
         val lines = draft.lines.map { line ->
             val units = line.quantity.toLong(); val price = MoneyMath.parse(line.unitPrice)
             val basis = strings.getString(
@@ -244,7 +245,7 @@ internal object QuoteStore {
                     else R.string.quote_pdf_units,
                 ),
                 InvoiceStore.amount(price, digits),
-                draft.currency,
+                currencySymbol,
                 strings.getString(
                     if (line.kind == "HOURS") R.string.quote_pdf_hour_suffix
                     else R.string.quote_pdf_each_suffix,

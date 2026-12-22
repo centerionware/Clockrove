@@ -228,7 +228,7 @@ class WidgetConfigurationTest {
         assertNull(repository.widgetSnapshot(1).configuration.token)
         assertEquals("", repository.businessSnapshot().settings.receivablesEmail)
         inspect { db ->
-            assertEquals(20, db.version)
+            assertEquals(21, db.version)
             db.rawQuery("SELECT COUNT(*) FROM invoice_payments", null).use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
             db.rawQuery("PRAGMA foreign_key_check", null).use { assertFalse(it.moveToFirst()) }
         }

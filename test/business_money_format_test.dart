@@ -1,8 +1,33 @@
 import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_calendar_date.dart';
+import 'package:clockrove/business/currency_catalog.dart';
 import 'package:clockrove/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _LoadedCatalog extends LocalizationsDelegate<AppLocalizations> {
+  const _LoadedCatalog(this.messages);
+
+  final Map<String, String> messages;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(AppLocalizations(messages));
+
+  @override
+  bool shouldReload(_LoadedCatalog old) => old.messages != messages;
+}
+
+Future<Map<String, String>> _loadCatalog(
+  WidgetTester tester,
+  Locale locale,
+) async => (await tester.runAsync(
+  () => AppLocalizations.loadCatalog(locale.toLanguageTag()),
+))!;
 
 void main() {
   Future<String> renderMoney(
@@ -13,11 +38,15 @@ void main() {
     required int digits,
   }) async {
     String? result;
+    final catalog = await _loadCatalog(tester, locale);
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
-        supportedLocales: [locale],
-        localizationsDelegates: AppLocalizations.frameworkDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          _LoadedCatalog(catalog),
+          ...AppLocalizations.frameworkDelegates,
+        ],
         home: Builder(
           builder: (context) {
             result = localizedMoney(context, currency, minor, digits);
@@ -41,7 +70,8 @@ void main() {
         minor: '12345',
         digits: 2,
       );
-      expect(money, contains('CHF'), reason: locale.toString());
+      expect(money, isNot(contains('CHF')), reason: locale.toString());
+      expect(money, isNotEmpty, reason: locale.toString());
       final context = tester.element(find.byType(SizedBox).last);
       final controls = MaterialLocalizations.of(context);
       final date = businessCalendarDate(context, '2026-12-11');
@@ -55,7 +85,7 @@ void main() {
     }
   });
 
-  testWidgets('formats currency with locale punctuation and code placement', (
+  testWidgets('formats currency with locale punctuation and symbol placement', (
     tester,
   ) async {
     final french = await renderMoney(
@@ -66,7 +96,7 @@ void main() {
       digits: 2,
     );
     expect(french, contains(',89'));
-    expect(french, contains('EUR'));
+    expect(french, contains('€'));
 
     final arabic = await renderMoney(
       tester,
@@ -75,7 +105,7 @@ void main() {
       minor: '12345',
       digits: 2,
     );
-    expect(arabic, contains('USD'));
+    expect(arabic, contains('US\$'));
     expect(arabic, contains('١٢٣'));
 
     final negative = await renderMoney(
@@ -129,6 +159,65 @@ void main() {
       expect(huge, contains('9,007,199,254,740,993,123.45'));
     },
   );
+
+  testWidgets(
+    'currency names and default symbols follow the selected language',
+    (tester) async {
+      String? name, symbol;
+      const locale = Locale('fr');
+      final catalog = await _loadCatalog(tester, locale);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            _LoadedCatalog(catalog),
+            ...AppLocalizations.frameworkDelegates,
+          ],
+          home: Builder(
+            builder: (context) {
+              name = localizedCurrencyName(context, 'USD');
+              symbol = localizedCurrencySymbol(context, 'USD');
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(name, 'dollar des États-Unis');
+      expect(symbol, r'$US');
+    },
+  );
+
+  testWidgets('currency symbol overrides change locale-aware money display', (
+    tester,
+  ) async {
+    String? result;
+    const locale = Locale('en');
+    final catalog = await _loadCatalog(tester, locale);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          _LoadedCatalog(catalog),
+          ...AppLocalizations.frameworkDelegates,
+        ],
+        home: CurrencySymbolScope(
+          symbols: const {'USD': 'US\$'},
+          child: Builder(
+            builder: (context) {
+              result = localizedMoney(context, 'USD', '12345', 2);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(result, contains('US\$'));
+    expect(result, contains('123.45'));
+  });
 
   testWidgets('formats ISO calendar days without changing the calendar date', (
     tester,

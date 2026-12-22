@@ -14,11 +14,13 @@ class InvoiceStylePreviewScreen extends ConsumerStatefulWidget {
     required this.currency,
     required this.digits,
     required this.logo,
+    this.currencySymbols = const {},
   });
 
   final String style, currency;
   final int digits;
   final Uint8List? logo;
+  final Map<String, String> currencySymbols;
 
   @override
   ConsumerState<InvoiceStylePreviewScreen> createState() =>
@@ -43,6 +45,7 @@ class _InvoiceStylePreviewScreenState
       .previewStyle(
         style: widget.style,
         currency: widget.currency,
+        currencySymbols: widget.currencySymbols,
         digits: widget.digits,
         logo: widget.logo,
         page: index,

@@ -212,7 +212,7 @@ void main() {
     (tester) async {
       final api = _Lifecycle();
       await _show(tester, api);
-      await _enter(tester, 'Unit price (USD)', '1.00');
+      await _enter(tester, 'Unit price (US Dollar)', '1.00');
       await _enter(
         tester,
         'Internal correction reason',
@@ -221,9 +221,12 @@ void main() {
       await _review(tester);
       expect(find.byType(AlertDialog), findsNothing);
       expect(api.replacements, isEmpty);
-      await _reveal(tester, _field('Unit price (USD)'));
+      await _reveal(tester, _field('Unit price (US Dollar)'));
       expect(
-        tester.widget<TextField>(_field('Unit price (USD)')).controller!.text,
+        tester
+            .widget<TextField>(_field('Unit price (US Dollar)'))
+            .controller!
+            .text,
         '1.00',
       );
     },
@@ -234,9 +237,12 @@ void main() {
       final api = _Lifecycle();
       await _show(tester, api);
       final invalid = '120.00${' ' * 4100}1';
-      await _enter(tester, 'Unit price (USD)', invalid);
+      await _enter(tester, 'Unit price (US Dollar)', invalid);
       expect(
-        tester.widget<TextField>(_field('Unit price (USD)')).controller!.text,
+        tester
+            .widget<TextField>(_field('Unit price (US Dollar)'))
+            .controller!
+            .text,
         invalid,
       );
       await _enter(
@@ -285,7 +291,7 @@ void main() {
           reply = Completer<TimerOutcome>();
       api.onReplace = () => reply.future;
       await _show(tester, api, events: events.stream);
-      await _enter(tester, 'Unit price (USD)', '120.00');
+      await _enter(tester, 'Unit price (US Dollar)', '120.00');
       await _enter(tester, 'Replacement tax (%)', '10');
       await _enter(
         tester,
@@ -294,7 +300,7 @@ void main() {
       );
       await _review(tester);
       expect(
-        find.textContaining('Remaining balance: USD 102.00'),
+        find.textContaining('Remaining balance: \$102.00'),
         findsOneWidget,
       );
       await tester.tap(find.text('Confirm review'));

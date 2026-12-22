@@ -3,7 +3,6 @@ package io.github.centerionware.clockrove.tracking
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.centerionware.clockrove.R
-import java.util.Currency
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,7 +47,7 @@ internal object QuoteScopeStore {
         } else if (issued.decision != "ACCEPTED") return "QUOTE_ACCEPTANCE_REQUIRED"
         if (QuoteStore.latest(db, value.quoteId)?.revision != value.revision && !value.historicalReviewed) return "QUOTE_HISTORICAL_REVIEW_REQUIRED"
         val frozen = JSONObject(issued.payload); val source = QuoteStore.Draft.decode(frozen.getJSONObject("draft").toString())
-        if (Currency.getInstance(source.currency).defaultFractionDigits != frozen.getInt("digits")) return "QUOTE_CURRENCY_PRECISION_CHANGED"
+        if (CurrencyCatalog.digits(source.currency) != frozen.getInt("digits")) return "QUOTE_CURRENCY_PRECISION_CHANGED"
         val byId = source.lines.associateBy { it.id }
         if (value.items.any { it.lineId !in byId }) return "QUOTE_LINE_UNAVAILABLE"
         val lines = value.items.map { byId.getValue(it.lineId) }

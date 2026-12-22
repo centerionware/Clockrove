@@ -456,7 +456,7 @@ void main() {
           boundary: key,
           dark: dark,
         );
-        expect(find.text('USD 215.00'), findsOneWidget);
+        expect(find.text(r'$215.00'), findsOneWidget);
         await tester.runAsync(
           () =>
               saveMapPreview(key, 'invoice-review-${dark ? 'dark' : 'light'}'),

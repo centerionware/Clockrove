@@ -123,7 +123,7 @@ void main() {
         find.text(englishCopy(AppMessage.reportDirectCosts)),
         findsOneWidget,
       );
-      expect(find.text('USD 12.34'), findsOneWidget);
+      expect(find.text(r'$12.34'), findsOneWidget);
     },
   );
 

@@ -53,10 +53,10 @@ class InvoicePaymentDeviceTest {
     }
     private fun find(label: String, editable: Boolean = false): AccessibilityNodeInfo? {
         val fieldId = when (label) {
-            "Payment amount (USD)" -> "invoice-payment-amount"
+            "Payment amount (US Dollar)" -> "invoice-payment-amount"
             "Internal note (optional)", "Reason for correction" -> "invoice-payment-note"
             "Accounts receivable email (optional)" -> "accounts-receivable-email"
-            "Unit price (USD)" -> "invoice-correction-price-0"
+            "Unit price (US Dollar)" -> "invoice-correction-price-0"
             "Replacement tax (%)" -> "invoice-correction-tax"
             "Internal correction reason" -> "invoice-correction-reason"
             else -> null
@@ -277,15 +277,15 @@ class InvoicePaymentDeviceTest {
             // Do not send forward-scroll actions during that transition: they
             // move the incoming form past the amount before it can be found.
             waitFor("Refresh invoice balance")
-            waitFor("Payment amount (USD)", true)
-            enter("Payment amount (USD)", "30.001")
+            waitFor("Payment amount (US Dollar)", true)
+            enter("Payment amount (US Dollar)", "30.001")
             reveal("Confirm payment"); click("Confirm payment")
             reveal("Enter an amount with up to 2 decimal places.")
             assertTrue(repository.invoicePayments("payment-invoice").second.payments.isEmpty())
-            scrollToStart(); reveal("Payment amount (USD)", true)
-            assertEquals("30.001", waitFor("Payment amount (USD)", true).text.toString())
+            scrollToStart(); reveal("Payment amount (US Dollar)", true)
+            assertEquals("30.001", waitFor("Payment amount (US Dollar)", true).text.toString())
             capture("invalid-payment")
-            enter("Payment amount (USD)", ".01")
+            enter("Payment amount (US Dollar)", ".01")
             enter("Internal note (optional)", "PRIVATE UI PAYMENT NOTE")
             capture("leading-dot-cent-payment")
             reveal("Confirm payment"); click("Confirm payment")
@@ -303,7 +303,7 @@ class InvoicePaymentDeviceTest {
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             revealDetailStatus("Partially paid"); capture("partial-balance")
             reveal("Mark paid"); click("Mark paid")
-            assertEquals("107.49", waitFor("Payment amount (USD)", true).text.toString())
+            assertEquals("107.49", waitFor("Payment amount (US Dollar)", true).text.toString())
             reveal("Confirm payment"); click("Confirm payment")
             until("Actual remaining payment did not settle the invoice") { repository.invoicePayments("payment-invoice").second.balance.due == BigInteger.ZERO }
             val second = repository.invoicePayments("payment-invoice").second.payments.single { it.id != first.id }
@@ -313,7 +313,7 @@ class InvoicePaymentDeviceTest {
             assertEquals("0.00", InvoiceStore.Snapshot.decode(paid.payload).statement!!.due)
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             revealDetailStatus("Paid"); reveal("Correct payment"); click("Correct payment")
-            waitFor("Reverse the recorded payment of USD 0.01.")
+            waitFor("Reverse the recorded payment of \$ 0.01.")
             enter("Reason for correction", "Corrected duplicate transfer entry")
             reveal("Confirm reversal"); click("Confirm reversal")
             until("Actual correction did not reverse its payment") { repository.invoicePayments("payment-invoice").second.payments.first { it.id == first.id }.reversalId != null }
@@ -330,7 +330,7 @@ class InvoicePaymentDeviceTest {
             closeActivities(); launch(); openTab("More"); click("Invoices"); click("INV-1000")
             waitFor("Job deleted · financial records retained"); waitFor("Partially paid"); capture("retained-balance")
             reveal("Mark paid"); click("Mark paid")
-            assertEquals("0.01", waitFor("Payment amount (USD)", true).text.toString())
+            assertEquals("0.01", waitFor("Payment amount (US Dollar)", true).text.toString())
             reveal("Confirm payment"); click("Confirm payment")
             until("Deleted-job invoice could not be settled") { repository.invoicePayments("payment-invoice").second.balance.due == BigInteger.ZERO }
             val final = repository.invoicePayments("payment-invoice").second.payments.single { it.id != first.id && it.id != second.id }
@@ -354,11 +354,11 @@ class InvoicePaymentDeviceTest {
             closeActivities(); launch(); openTab("More"); click("Invoices"); click("INV-1001")
             waitFor("Partially paid"); reveal("Correct this invoice"); click("Correct this invoice")
             reveal("Void & replace"); click("Void & replace")
-            enter("Unit price (USD)", "120.00"); enter("Replacement tax (%)", "10")
+            enter("Unit price (US Dollar)", "120.00"); enter("Replacement tax (%)", "10")
             enter("Internal correction reason", "Synthetic corrected tile unit price")
-            scrollToStart(); reveal("Unit price (USD)", true); capture("replacement-editor")
+            scrollToStart(); reveal("Unit price (US Dollar)", true); capture("replacement-editor")
             reveal("Review correction"); click("Review correction")
-            waitFor("Void and replace INV-1001?"); waitFor("Remaining balance: USD 102.00"); capture("replacement-review")
+            waitFor("Void and replace INV-1001?"); waitFor("Remaining balance: \$102.00"); capture("replacement-review")
             click("Keep editing")
             assertEquals("PARTIALLY_PAID", repository.invoicePayments("correction-invoice").second.balance.status)
             assertEquals(1, repository.invoices(correctionJob).invoices.size)

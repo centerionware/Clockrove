@@ -258,7 +258,7 @@ class InvoiceCopiesPdfTest {
                 }
                 pay(id, "$token-first", BigInteger.valueOf(3000))
                 val partial = render(id, "receipt-$token-first", "clockrove-receipt-partial-$token",
-                    listOf("PaidtodateUSD30.00", "BALANCEDUEUSD77.50", "USD107.50", "Syntheticpaymentreference"))
+                    listOf("Paidtodate\$30.00", "BALANCEDUE\$77.50", "\$107.50", "Syntheticpaymentreference"))
                 assertEquals("PARTIALLY_PAID", InvoiceStore.Snapshot.decode(partial.payload).statement!!.status)
                 assertFalse(partial.payload.contains("PRIVATE INTERNAL NOTE"))
                 val email = InvoiceDocuments.email(app, partial, repository.businessSnapshot().settings)
@@ -269,15 +269,15 @@ class InvoiceCopiesPdfTest {
                 app.contentResolver.openInputStream(uri)!!.use { assertArrayEquals(partial.pdf, it.readBytes()) }
                 pay(id, "$token-final", BigInteger.valueOf(7750))
                 val paid = render(id, "receipt-$token-final", "clockrove-receipt-paid-$token",
-                    listOf("PaidtodateUSD107.50", "BALANCEDUEUSD0.00", "USD107.50"))
+                    listOf("Paidtodate\$107.50", "BALANCEDUE\$0.00", "\$107.50"))
                 assertEquals("PAID", InvoiceStore.Snapshot.decode(paid.payload).statement!!.status)
                 assertNull(repository.prepareInvoiceBalanceCopy("copy-pdf-balance-$token", version, "settled-$token", id).conflict)
                 render(id, "balance-settled-$token", "clockrove-balance-paid-$token",
-                    listOf("PaidtodateUSD107.50", "BALANCEDUEUSD0.00", "Paymentreceived", "Paymentreceived"))
+                    listOf("Paidtodate\$107.50", "BALANCEDUE\$0.00", "Paymentreceived", "Paymentreceived"))
                 assertNull(repository.reverseInvoicePayment("copy-pdf-reverse-$token", version,
                     InvoicePaymentStore.Reversal("$token-reversal", id, "$token-first", System.currentTimeMillis(), "UTC", "PRIVATE REVERSAL REASON")).conflict)
                 render(id, "correction-$token-reversal", "clockrove-payment-correction-$token",
-                    listOf("PaidtodateUSD77.50", "BALANCEDUEUSD30.00", "Paymentreversed", "-30.00"))
+                    listOf("Paidtodate\$77.50", "BALANCEDUE\$30.00", "Paymentreversed", "-30.00"))
                 assertEquals(partial.payload, repository.invoiceCopy("receipt-$token-first").payload)
                 assertArrayEquals(paid.pdf, repository.invoiceCopy("receipt-$token-final").pdf)
                 assertEquals(original.payload, repository.invoice(id).payload); assertArrayEquals(original.pdf, repository.invoice(id).pdf)
@@ -294,20 +294,20 @@ class InvoiceCopiesPdfTest {
                 assertFalse(historicalNotice.contains("PRIVATE REPLACEMENT REASON"))
                 app.contentResolver.openInputStream(InvoiceDocuments.uri(app, original))!!.use { assertArrayEquals(original.pdf, it.readBytes()) }
                 val voided = render(id, "void-$id", "clockrove-void-$token",
-                    listOf("CredittransferredUSD77.50", "BALANCEDUEUSD0.00", "Cancelledunpaidbalance", "30.00"))
+                    listOf("Credittransferred\$77.50", "BALANCEDUE\$0.00", "Cancelledunpaidbalance", "30.00"))
                 assertEquals("VOID", InvoiceStore.Snapshot.decode(voided.payload).statement!!.status)
                 assertFalse(voided.payload.contains("PRIVATE REPLACEMENT REASON"))
                 val replacement = render(replacementId, null, "clockrove-replacement-$token",
-                    listOf("CreditatissueUSD77.50", "BALANCEDUEUSD54.50", "USD132.00", "120.00USDeach"))
+                    listOf("Creditatissue\$77.50", "BALANCEDUE\$54.50", "\$132.00", "120.00\$each"))
                 assertEquals("PARTIALLY_PAID", InvoiceStore.Snapshot.decode(replacement.payload).statement!!.status)
                 val replacementEmail = InvoiceDocuments.email(app, replacement, repository.businessSnapshot().settings)
                 assertArrayEquals(arrayOf("customer@example.test"), replacementEmail.getStringArrayExtra(android.content.Intent.EXTRA_EMAIL))
                 assertArrayEquals(arrayOf("accounts@example.test"), replacementEmail.getStringArrayExtra(android.content.Intent.EXTRA_CC))
-                assertTrue(replacementEmail.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("Balance due at issue: 54.50 USD"))
+                assertTrue(replacementEmail.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("Balance due at issue: 54.50 \$"))
                 for (copy in listOf(voided, replacement)) app.contentResolver.openInputStream(InvoiceDocuments.uri(app, copy))!!.use { assertArrayEquals(copy.pdf, it.readBytes()) }
                 pay(replacementId, "$token-replacement-final", BigInteger.valueOf(5450))
                 render(replacementId, "receipt-$token-replacement-final", "clockrove-replacement-paid-$token",
-                    listOf("PaidtodateUSD132.00", "BALANCEDUEUSD0.00", "54.50"))
+                    listOf("Paidtodate\$132.00", "BALANCEDUE\$0.00", "54.50"))
                 assertEquals(BigInteger.valueOf(13200), repository.invoicePayments(replacementId).second.balance.paid)
                 assertEquals(BigInteger.valueOf(1200), repository.invoicePayments(replacementId).second.collectedTax)
                 assertEquals(original.payload, repository.invoice(id).payload); assertArrayEquals(original.pdf, repository.invoice(id).pdf)

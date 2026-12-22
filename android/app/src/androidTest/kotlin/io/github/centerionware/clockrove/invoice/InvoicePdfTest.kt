@@ -81,7 +81,7 @@ class InvoicePdfTest {
             val longSnapshot = fixture(style).copy(subtotal = longValue, taxRateUnits = 0, taxAmount = "0.00", total = longValue,
                 lines = listOf(InvoiceStore.Line("Synthetic exact long amount", "One unit, exact decimal text", longValue)))
             exactMoneyPdf(longSnapshot, "clockrove-long-exact-invoice-${style.lowercase()}",
-                listOf(longValue, longValue, longValue, "SubtotalUSD", "TOTALUSD"))
+                listOf(longValue, longValue, longValue, "Subtotal\$", "TOTAL\$"))
         }
     }
     @Test fun allThreeStylesProduceActualReadablePdfPagesWithLogoAndEqualTotals() {
@@ -106,7 +106,7 @@ class InvoicePdfTest {
                     if (android.os.Build.VERSION.SDK_INT >= 35) {
                         val text = PdfTextApi35.read(page)
                         val compact = text.filterNot { it.isWhitespace() }
-                        assertTrue(compact.contains("USD1343.75")); assertTrue(compact.contains("SubtotalUSD1250.00")); assertTrue(compact.contains("Tax(7.5%)USD93.75"))
+                        assertTrue(compact.contains("\$1343.75")); assertTrue(compact.contains("Subtotal\$1250.00")); assertTrue(compact.contains("Tax(7.5%)\$93.75"))
                         assertTrue(text.contains("INV-000042")); assertTrue(text.contains("Synthetic Customer"))
                     }
                     File(root, "clockrove-invoice-${style.lowercase()}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }; bitmap.recycle()
@@ -153,7 +153,7 @@ class InvoicePdfTest {
                         // individual glyphs even though the page renders normally.
                         // Keep their order and require each complete priced row.
                         val compact = text.toString().filterNot { it.isWhitespace() }
-                        assertTrue(compact.contains("USD1343.75")); assertTrue(compact.contains("SubtotalUSD1250.00")); assertTrue(compact.contains("Tax(7.5%)USD93.75"))
+                        assertTrue(compact.contains("\$1343.75")); assertTrue(compact.contains("Subtotal\$1250.00")); assertTrue(compact.contains("Tax(7.5%)\$93.75"))
                         data.lines.forEachIndexed { index, line ->
                             val pricedRow = (line.title + line.amount).filterNot { it.isWhitespace() }
                             assertTrue("Missing priced row ${index + 1} in $style", compact.contains(pricedRow))

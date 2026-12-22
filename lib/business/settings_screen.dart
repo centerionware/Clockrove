@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'business_api.dart';
 import 'business_command.dart';
+import 'currency_catalog.dart';
 import 'settings_api.dart';
 import 'logo_controls.dart';
 import 'email_template.dart';
@@ -168,6 +169,9 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   String? _displayedDefaultBody;
   late String _currency = widget.initial.currency,
       _style = widget.initial.invoiceStyle;
+  late final Map<String, String> _currencySymbols = Map.of(
+    widget.initial.currencySymbols,
+  );
   late String _hourlyBillingMode = widget.initial.hourlyBillingMode;
   late String _defaultBillingMode = widget.initial.defaultBillingMode;
   late int _digits = widget.initial.digits;
@@ -273,9 +277,16 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
       return null;
     } on FormatException {
       return AppMessage.validationTaskFee.format(context, {
-        'currency': _currency,
+        'currency': localizedCurrencyName(context, _currency),
       });
     }
+  }
+
+  bool _sameSettings(CompanySettings other) {
+    final left = {..._loaded.encode(), 'currencySymbols': null};
+    final right = {...other.encode(), 'currencySymbols': null};
+    return mapEquals(left, right) &&
+        mapEquals(_loaded.currencySymbols, other.currencySymbols);
   }
 
   String? _hourlyRateError() {
@@ -339,22 +350,17 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
     final locationOnly = widget.group == _SettingsGroup.location;
     final logo = locationOnly ? null : ref.watch(logoProvider).value;
     final currencies = <String, int>{
-      'USD': 2,
-      'EUR': 2,
-      'GBP': 2,
-      'CAD': 2,
-      'AUD': 2,
-      'NZD': 2,
-      'CHF': 2,
-      'JPY': 0,
-      'INR': 2,
-      'ZAR': 2,
-      'SEK': 2,
-      'NOK': 2,
-      'DKK': 2,
-      'KWD': 3,
-      widget.initial.currency: widget.initial.digits,
+      for (final currency in currencyDefinitions)
+        currency.code: currency.digits,
+      if (!isSupportedCurrency(widget.initial.currency))
+        widget.initial.currency: widget.initial.digits,
     };
+    final symbolOverride = _currencySymbols[_currency];
+    final symbolOptions = currencySymbolOptions(context);
+    final symbolOptionValues = symbolOptions
+        .map((option) => option.symbol)
+        .toSet();
+    final automaticSymbol = localizedCurrencySymbol(context, _currency);
     return PopScope(
       canPop: !_dirty && !_pending && !_logoBusy,
       onPopInvokedWithResult: (popped, _) async {
@@ -421,7 +427,10 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                         ),
                         items: [
                           for (final c in currencies.keys)
-                            DropdownMenuItem(value: c, child: Text(c)),
+                            DropdownMenuItem(
+                              value: c,
+                              child: Text(currencyOptionLabel(context, c)),
+                            ),
                         ],
                         onChanged: (v) {
                           if (v != null && v != _currency) {
@@ -436,7 +445,61 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                         },
                       ),
                       Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.only(left: 16, top: 12),
+                        child: Semantics(
+                          identifier: 'currency-symbol',
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey(
+                              'currency-symbol/$_currency/${symbolOverride ?? ''}',
+                            ),
+                            isExpanded: true,
+                            itemHeight: null,
+                            initialValue: symbolOverride ?? '',
+                            decoration: InputDecoration(
+                              labelText: AppMessage.currencySymbol.of(context),
+                              helperText: AppMessage.currencySymbolHelp.of(
+                                context,
+                              ),
+                              helperMaxLines: 3,
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: '',
+                                child: Text(
+                                  '${AppMessage.currencySymbolAutomatic.of(context)} ($automaticSymbol)',
+                                ),
+                              ),
+                              if (symbolOverride != null &&
+                                  symbolOverride.isNotEmpty &&
+                                  !symbolOptionValues.contains(symbolOverride))
+                                DropdownMenuItem(
+                                  value: symbolOverride,
+                                  child: Text(symbolOverride),
+                                ),
+                              for (final option in symbolOptions)
+                                DropdownMenuItem(
+                                  value: option.symbol,
+                                  child: Text(
+                                    '${option.symbol} — ${option.name} (${option.code})',
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) {
+                              if (v == null) return;
+                              setState(() {
+                                _dirty = true;
+                                if (v.isEmpty) {
+                                  _currencySymbols.remove(_currency);
+                                } else {
+                                  _currencySymbols[_currency] = v;
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           AppMessage.settingsCurrencyChangeHelp.of(context),
                         ),
@@ -496,7 +559,12 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                         decoration: InputDecoration(
                           labelText: AppMessage.defaultHourlyRate.format(
                             context,
-                            {'currency': _currency},
+                            {
+                              'currency': localizedCurrencyName(
+                                context,
+                                _currency,
+                              ),
+                            },
                           ),
                           errorText: _rateError,
                           helperText: AppMessage.settingsRateBlankHelp.of(
@@ -582,7 +650,12 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                         decoration: InputDecoration(
                           labelText: AppMessage.minimumInvoiceTaskFee.format(
                             context,
-                            {'currency': _currency},
+                            {
+                              'currency': localizedCurrencyName(
+                                context,
+                                _currency,
+                              ),
+                            },
                           ),
                           helperText: AppMessage.settingsMinimumTaskFeeHelp.of(
                             context,
@@ -742,6 +815,9 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                               builder: (_) => InvoiceStylePreviewScreen(
                                 style: _style,
                                 currency: _currency,
+                                currencySymbols: Map.unmodifiable(
+                                  _currencySymbols,
+                                ),
                                 digits: _digits,
                                 logo: logo?.png,
                               ),
@@ -802,7 +878,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
               label: AppMessage.saveSettings.of(context),
               enabled: current != null && !_logoBusy,
               create: () {
-                if (!mapEquals(_loaded.encode(), current!.settings.encode())) {
+                if (!_sameSettings(current!.settings)) {
                   throw FormatException(
                     AppMessage.commandStaleState.of(context),
                   );
@@ -814,6 +890,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
                     ? _loaded.withLocationRecording(_defaultLocationRecording)
                     : CompanySettings(
                         currency: _currency,
+                        currencySymbols: Map.unmodifiable(_currencySymbols),
                         digits: _digits,
                         defaultHourlyMinor: parseMoney(_rate.text, _digits),
                         defaultTaxUnits: parseTaxPercent(_tax.text),

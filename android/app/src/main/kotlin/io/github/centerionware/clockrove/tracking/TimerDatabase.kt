@@ -5,7 +5,7 @@ import io.github.centerionware.clockrove.localizedContext
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-internal class TimerDatabase(private val context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 20) {
+internal class TimerDatabase(private val context: Context, private val now: () -> Long) : SQLiteOpenHelper(context, "clockrove.db", null, 21) {
     override fun onConfigure(db: SQLiteDatabase) {
         // Old-version upgrades rebuild the jobs parent. Keep child rows intact
         // while foreign keys are off, then re-enable enforcement in onOpen.
@@ -53,7 +53,7 @@ internal class TimerDatabase(private val context: Context, private val now: () -
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        check(oldVersion in 1..19 && newVersion == 20) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
+        check(oldVersion in 1..20 && newVersion == 21) { "Unsupported schema upgrade $oldVersion -> $newVersion" }
         if (oldVersion < 2) createLocationTable(db)
         if (oldVersion < 3) createDepartureTable(db)
         if (oldVersion < 4) GeofenceStore.createTables(db)
@@ -78,5 +78,6 @@ internal class TimerDatabase(private val context: Context, private val now: () -
         // Run after every child-table installer so the cascade-preservation
         // tables exist on all supported upgrades.
         if (oldVersion in 5..17) BusinessSchema.migrateCombinedBilling(db)
+        if (oldVersion < 21) BusinessSchema.migrateCurrencySymbols(db)
     }
 }

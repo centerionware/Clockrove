@@ -6,7 +6,6 @@ import io.github.centerionware.clockrove.R
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.text.SimpleDateFormat
-import java.util.Currency
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -63,13 +62,14 @@ internal object InvoiceStore {
         R.string.invoice_duration_minutes,
         value.add(BigInteger.valueOf(30_000)).divide(BigInteger.valueOf(60_000)).toString(),
     )
-    private fun taskLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int): List<Line> =
+    private fun taskLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int,
+        symbols: Map<String, String> = emptyMap()): List<Line> =
         report.tasks.map { task ->
             val price = task.priceMinor?.takeIf { task.currency == total.currency }
             val unitPrice = price?.let { strings.getString(
                 R.string.invoice_unit_price_each,
                 amount(it, digits),
-                total.currency,
+                CurrencyDisplay.symbol(total.currency, strings, symbols),
             ) } ?: strings.getString(R.string.invoice_unit_price_unset)
             val detail = strings.getString(
                 R.string.invoice_task_line_detail,
@@ -89,7 +89,8 @@ internal object InvoiceStore {
                 amount(fee, digits),
             )
         })
-    private fun timeLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int): List<Line> =
+    private fun timeLines(report: ReportStore.Report, total: ReportStore.Total, strings: Context, digits: Int,
+        symbols: Map<String, String> = emptyMap()): List<Line> =
         if (total.policyHourlyMode == InvoiceBillingPolicy.ROUND_TOTAL_UP) listOf(Line(
             strings.getString(R.string.invoice_finalized_work),
             strings.getString(R.string.invoice_hours_count, total.billedHours ?: "0"),
@@ -108,7 +109,7 @@ internal object InvoiceStore {
                     strings.getString(
                         R.string.invoice_rate_per_hour,
                         amount(it, digits),
-                        total.currency,
+                        CurrencyDisplay.symbol(total.currency, strings, symbols),
                     )
                 } ?: strings.getString(R.string.invoice_hourly_rate_unset),
             ),
@@ -121,14 +122,15 @@ internal object InvoiceStore {
                     duration(BigInteger.valueOf(it.end - it.start), strings),
                 ), "")
             }
-    fun billableLines(report: ReportStore.Report, strings: Context): List<Line> {
+    fun billableLines(report: ReportStore.Report, strings: Context,
+        symbols: Map<String, String> = emptyMap()): List<Line> {
         val total = report.totals.single()
-        val digits = Currency.getInstance(total.currency).defaultFractionDigits
+        val digits = CurrencyCatalog.requireDigits(total.currency)
         return when (total.mode) {
-            BillingMode.TASK -> taskLines(report, total, strings, digits)
-            BillingMode.HOURLY -> timeLines(report, total, strings, digits)
+            BillingMode.TASK -> taskLines(report, total, strings, digits, symbols)
+            BillingMode.HOURLY -> timeLines(report, total, strings, digits, symbols)
             else -> (if (report.intervals.isEmpty()) emptyList()
-                else timeLines(report, total, strings, digits)) + taskLines(report, total, strings, digits)
+                else timeLines(report, total, strings, digits, symbols)) + taskLines(report, total, strings, digits, symbols)
         }
     }
     fun coverageProblem(preview: InvoiceCoverageStore.Preview): String? {
@@ -175,7 +177,7 @@ internal object InvoiceStore {
         val sequence = db.rawQuery("SELECT next_invoice_number FROM app_settings WHERE id=1", null).use { it.moveToFirst(); it.getLong(0).coerceAtLeast(1000) }
         if (sequence == Long.MAX_VALUE) return "INVOICE_SEQUENCE_EXHAUSTED"
         val number = "INV-$sequence"
-        val digits = Currency.getInstance(total.currency).defaultFractionDigits
+        val digits = CurrencyCatalog.requireDigits(total.currency)
         val tax = TaxRate.amount(amountMinor, taxUnits)
         val subtotal = amount(amountMinor, digits)
         val gross = amountMinor.add(tax)
@@ -188,11 +190,12 @@ internal object InvoiceStore {
                 it.context.issued.revision.toString(),
             )
         }
-        val lines = billableLines(report, strings).map { line ->
+        val lines = billableLines(report, strings, company.currencySymbols).map { line ->
             if (quoteCaption == null) line else line.copy(detail = line.detail + "\n" + quoteCaption)
         }
+        val currencySymbol = CurrencyDisplay.symbol(total.currency, strings, company.currencySymbols)
         val values = mapOf("company_name" to company.companyName, "customer_name" to customer, "job_name" to job.settings.name,
-            "invoice_number" to number, "amount" to formatted, "currency" to total.currency)
+            "invoice_number" to number, "amount" to formatted, "currency" to currencySymbol)
         val snapshot = Snapshot(number, at, company.invoiceStyle, total.currency, digits, company.companyName,
             listOf(company.companyEmail, company.companyPhone, company.companyAddress, company.companyWebsite).filter { it.isNotBlank() }.joinToString("\n"),
             customer, contact,
@@ -210,7 +213,7 @@ internal object InvoiceStore {
                     strings.getString(
                         R.string.invoice_minimum_fee_adjustment,
                         amount(total.minimumTaskAdjustmentMinor, digits),
-                        total.currency,
+                        currencySymbol,
                     )
                 else null,
                 strings.getString(R.string.invoice_currency_rounding, digits.toString()),
@@ -227,7 +230,7 @@ internal object InvoiceStore {
                     strings.getString(
                         R.string.invoice_minimum_fee_adjustment,
                         amount(total.minimumTaskAdjustmentMinor, digits),
-                        total.currency,
+                        currencySymbol,
                     )
                 else null,
                 strings.getString(R.string.invoice_currency_rounding, digits.toString()),
@@ -240,7 +243,7 @@ internal object InvoiceStore {
                         strings.getString(
                             R.string.invoice_rate_per_hour,
                             amount(it, digits),
-                            total.currency,
+                            currencySymbol,
                         )
                     } ?: strings.getString(R.string.invoice_hourly_rate_unset),
                 ),

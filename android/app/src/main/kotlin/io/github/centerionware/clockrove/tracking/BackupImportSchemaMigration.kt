@@ -17,22 +17,25 @@ internal const val FIRST_RESTORABLE_BACKUP_SCHEMA = 16
  */
 internal fun BackupImportStore.migrateStagedBackup(handle: BackupImportStore.Handle) {
     if (handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION) return
-    if (handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20) {
+    if (handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 21) {
         migrateSchemaSixteen(handle)
     }
-    if (handle.stagedSchemaVersion == 17 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20) {
+    if (handle.stagedSchemaVersion == 17 && BackupExportStore.CURRENT_SCHEMA_VERSION == 21) {
         migrateSchemaSeventeen(handle)
         handle.stagedSchemaVersion = 18
     }
     // Schema 19 adds job credit tables and schema 20 adds credit voids; neither
-    // needs row changes in older archives.
+    // needs row changes in older archives. Schema 21 adds currency symbol overrides.
     if (handle.stagedSchemaVersion == 18) handle.stagedSchemaVersion = 19
     if (handle.stagedSchemaVersion == 19) handle.stagedSchemaVersion = 20
+    if (handle.stagedSchemaVersion == 20 && BackupExportStore.CURRENT_SCHEMA_VERSION == 21) {
+        migrateSchemaTwenty(handle)
+    }
     check(handle.stagedSchemaVersion == BackupExportStore.CURRENT_SCHEMA_VERSION)
 }
 
 private fun BackupImportStore.migrateSchemaSixteen(handle: BackupImportStore.Handle) {
-    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 20)
+    check(handle.stagedSchemaVersion == 16 && BackupExportStore.CURRENT_SCHEMA_VERSION == 21)
     val staging = handle.database
     var ordinal = handle.expected.recordCount
     var stagedBytes = handle.rawBytes
@@ -213,6 +216,57 @@ private fun BackupImportStore.migrateSchemaSeventeen(handle: BackupImportStore.H
     } finally {
         staging.endTransaction()
     }
+}
+
+private fun BackupImportStore.migrateSchemaTwenty(handle: BackupImportStore.Handle) {
+    check(handle.stagedSchemaVersion == 20 && BackupExportStore.CURRENT_SCHEMA_VERSION == 21)
+    val staging = handle.database
+    val settingsRows = mutableListOf<Pair<Long, String>>()
+    val revisionRows = mutableListOf<Pair<Long, String>>()
+    staging.rawQuery(
+        "SELECT ordinal,row_json FROM import_rows WHERE table_name IN ('app_settings','entity_revisions') ORDER BY ordinal",
+        null,
+    ).use { rows ->
+        while (rows.moveToNext()) {
+            val ordinal = rows.getLong(0)
+            val json = JSONObject(rows.getString(1))
+            val table = json.getString("table")
+            val values = json.getJSONObject("values")
+            var changed = false
+            if (table == "app_settings" && !values.has("currency_symbols")) {
+                values.put("currency_symbols", "{}")
+                changed = true
+            }
+            if (table == "entity_revisions" && values.optString("kind") == "settings" && !values.isNull("payload")) {
+                val payload = JSONObject(values.getString("payload"))
+                if (!payload.has("currency_symbols")) {
+                    val sorted = (payload.keys().asSequence().toList() + "currency_symbols").sorted()
+                    val rebuilt = JSONObject().apply {
+                        sorted.forEach { key ->
+                            put(key, if (key == "currency_symbols") "{}" else payload.get(key))
+                        }
+                    }
+                    values.put("payload", rebuilt.toString())
+                    changed = true
+                }
+            }
+            if (changed) {
+                json.put("values", values)
+                if (table == "app_settings") settingsRows.add(ordinal to json.toString())
+                else revisionRows.add(ordinal to json.toString())
+            }
+        }
+    }
+    staging.beginTransaction()
+    try {
+        (settingsRows + revisionRows).forEach { (ordinal, rowJson) ->
+            staging.execSQL("UPDATE import_rows SET row_json=? WHERE ordinal=?", arrayOf<Any>(rowJson, ordinal))
+        }
+        staging.setTransactionSuccessful()
+    } finally {
+        staging.endTransaction()
+    }
+    handle.stagedSchemaVersion = 21
 }
 
 private fun BackupImportStore.stagedTaskOwner(handle: BackupImportStore.Handle, taskId: String): String =

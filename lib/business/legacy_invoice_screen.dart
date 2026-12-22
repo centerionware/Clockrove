@@ -199,7 +199,9 @@ class _LegacyReviewFormState extends ConsumerState<_LegacyReviewForm> {
                   ),
                   const SizedBox(height: 8),
                   Text(data.jobName),
-                  Text('${data.currency} ${data.total} · ${data.period}'),
+                  Text(
+                    '${localizedMoneyValue(context, data.currency, data.total)} · ${data.period}',
+                  ),
                   const SizedBox(height: 16),
                   Text(AppMessage.legacyCoverageInstructions.of(context)),
                   const SizedBox(height: 12),

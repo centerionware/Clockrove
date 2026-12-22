@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'invoice_detail_screen.dart';
 import 'payment_api.dart';
 import 'report_api.dart';
@@ -90,13 +91,23 @@ class _InvoiceHistoryState extends ConsumerState<InvoiceHistory> {
                               })
                             : invoice.jobName,
                       if (invoice.customer.isNotEmpty) invoice.customer,
-                      '${invoice.currency} ${invoice.total}',
+                      localizedMoneyValue(
+                        context,
+                        invoice.currency,
+                        invoice.total,
+                      ),
                       if (invoice.status != null)
                         invoicePaymentStatus(invoice.status!).of(context),
                       if (invoice.due != null)
                         AppMessage.invoiceBalanceDueWithAmount.format(context, {
-                          'currency': invoice.currency,
-                          'amount': money(invoice.due, invoice.digits),
+                          'currency': resolvedCurrencySymbol(
+                            context,
+                            invoice.currency,
+                          ),
+                          'amount': localizedDecimalValue(
+                            context,
+                            money(invoice.due, invoice.digits),
+                          ),
                         }),
                       if (invoice.createdLabel.isNotEmpty)
                         AppMessage.invoiceIssuedOn.format(context, {

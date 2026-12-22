@@ -72,7 +72,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Synthetic customer'), findsOneWidget);
-      expect(find.textContaining('USD 107.50'), findsOneWidget);
+      expect(find.textContaining(r'$107.50'), findsOneWidget);
       expect(find.textContaining('Issued 2026-11-01'), findsOneWidget);
       await tester.tap(find.text('INV-1000'));
       await tester.pumpAndSettle();

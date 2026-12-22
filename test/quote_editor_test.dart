@@ -292,7 +292,7 @@ void main() {
       final prices = find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.labelText == 'Unit price (USD)',
+            widget.decoration?.labelText == 'Unit price (US Dollar)',
       );
       expect(tester.widget<TextField>(prices.last).controller?.text, '12.50');
       await tester.ensureVisible(descriptions.last);
@@ -384,7 +384,7 @@ void main() {
     (tester) async {
       final api = _Quotes(currency: 'BIF');
       await _show(tester, api);
-      final price = _field('Unit price (BIF)');
+      final price = _field('Unit price (Burundian Franc)');
       await _reveal(tester, price, 400);
       final priceForm = tester.widget<TextFormField>(
         find.ancestor(of: price, matching: find.byType(TextFormField)),

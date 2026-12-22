@@ -48,7 +48,7 @@ class InvoiceBillingDeviceTest {
             "Why this work belongs to the invoice" -> "legacy-invoice-review-note"
             "Default tax (%)" -> "default-tax-percent"
             "Job tax (%)" -> "job-tax-percent"
-            "Unit price (USD)" -> "task-unit-price"
+            "Unit price (US Dollar)" -> "task-unit-price"
             "Quantity" -> "task-quantity"
             else -> null
         }
@@ -442,16 +442,16 @@ class InvoiceBillingDeviceTest {
             closeActivities(); launch(); openTab("Jobs"); reveal(jobName); click(jobName)
             click("Task board"); reveal("Install 1 sq ft tile"); click("Install 1 sq ft tile")
             waitFor("Edit task")
-            enter("Unit price (USD)", "1000000000000000000.00"); enter("Quantity", "26")
+            enter("Unit price (US Dollar)", "1000000000000000000.00"); enter("Quantity", "26")
             reveal("Supplies"); click("Supplies"); capture("supplies-classification")
             reveal("Save"); click("Save")
             until("Wide unit price was narrowed during actual UI save") {
                 repository.boardSnapshot(job).board.cards.single { it.id == "new-task" }.priceMinor == java.math.BigInteger("100000000000000000000")
             }
-            waitFor("Task board"); waitFor("USD 26000000000000000000.00"); capture("wide-money-board")
-            click("Install 1 sq ft tile"); waitFor("Edit task"); reveal("Unit price (USD)", true)
-            assertTrue("Wide unit price did not reopen exactly", waitFor("Unit price (USD)", true).text?.toString()?.contains("1000000000000000000.00") == true)
-            enter("Unit price (USD)", "5.00")
+            waitFor("Task board"); waitFor("\$26,000,000,000,000,000,000.00"); capture("wide-money-board")
+            click("Install 1 sq ft tile"); waitFor("Edit task"); reveal("Unit price (US Dollar)", true)
+            assertTrue("Wide unit price did not reopen exactly", waitFor("Unit price (US Dollar)", true).text?.toString()?.contains("1000000000000000000.00") == true)
+            enter("Unit price (US Dollar)", "5.00")
             reveal("Save"); capture("quantity-editor"); click("Save")
             until("Actual task editor did not commit quantity and unit price") {
                 repository.boardSnapshot(job).board.cards.single { it.id == "new-task" }.let {
@@ -460,7 +460,7 @@ class InvoiceBillingDeviceTest {
             }
             waitFor("Task board"); capture("quantity-board")
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); click("Work report"); reveal("Export PDF"); click("Export PDF"); waitFor("Review invoice")
-            waitFor("USD 130.00"); waitFor("USD 9.75"); waitFor("USD 139.75")
+            waitFor("\$130.00"); waitFor("\$9.75"); waitFor("\$139.75")
             capture("unbilled-tax-review")
             reveal("Create invoice"); click("Create invoice"); waitFor("Prepared invoice")
             until("Actual invoice allocation did not persist") { repository.invoices(job).invoices.size == 2 }

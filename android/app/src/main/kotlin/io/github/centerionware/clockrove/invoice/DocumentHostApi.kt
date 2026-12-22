@@ -41,8 +41,14 @@ internal class DocumentHostApi(
                         val currency = requireNotNull(call.argument<String>("currency"))
                         val digits = requireNotNull(call.argument<Int>("digits"))
                         val page = requireNotNull(call.argument<Int>("page"))
+                        val currencySymbols = call.argument<Map<*, *>>("currencySymbols")
+                            ?.entries?.mapNotNull { entry ->
+                                val key = entry.key as? String ?: return@mapNotNull null
+                                val value = entry.value as? String ?: return@mapNotNull null
+                                key to value
+                            }?.toMap().orEmpty()
                         val pdf = InvoiceDocuments.settingsPreview(activity, style, currency, digits,
-                            call.argument<ByteArray>("logo"), call.argument<String>("languageTag"))
+                            call.argument<ByteArray>("logo"), call.argument<String>("languageTag"), currencySymbols)
                         result.success(InvoiceDocuments.preview(activity, pdf, page))
                     }
                     "pickLogo" -> main.post {
@@ -174,7 +180,7 @@ internal class DocumentHostApi(
                             selection.firstDate,
                             selection.lastDate,
                         )
-                        val bytes = if (pdf) BusinessReportPdf.generate(strings, snapshot.report)
+                        val bytes = if (pdf) BusinessReportPdf.generate(strings, snapshot.report, repository.businessSnapshot().settings.currencySymbols)
                             else io.github.centerionware.clockrove.tracking.ReportCsv.business(strings, snapshot.report).toByteArray(Charsets.UTF_8)
                         main.post {
                             if (!attached || activity.isFinishing) result.error("ACTIVITY_UNAVAILABLE", "Reopen the app to save your report", null)

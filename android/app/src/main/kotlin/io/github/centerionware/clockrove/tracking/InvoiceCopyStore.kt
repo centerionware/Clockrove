@@ -66,6 +66,7 @@ internal object InvoiceCopyStore {
         val cachedPdf = InvoiceBlobs.copy(db, copyId)
         val original = InvoiceStore.read(db, row.invoiceId, includePdf = false)
         val document = InvoiceStore.Snapshot.decode(original.payload)
+        val currencySymbol = CurrencyDisplay.symbol(document.currency, strings, BusinessStore.currencySymbols(db))
         val paid = PaymentMath.parseMinor(row.metadata.getString("paid_minor"))
         val due = PaymentMath.parseMinor(row.metadata.getString("due_minor"))
         val total = PaymentMath.parseMajor(document.total, document.digits)
@@ -88,11 +89,11 @@ internal object InvoiceCopyStore {
                     strings.getString(R.string.pdf_status_void),
                     detail,
                     document.total,
-                    document.currency,
+                    currencySymbol,
                     statement.paid,
-                    document.currency,
+                    currencySymbol,
                     statement.due,
-                    document.currency,
+                    currencySymbol,
                     copyId,
                 ),
                 statement = statement,
@@ -123,9 +124,9 @@ internal object InvoiceCopyStore {
         val body = listOf(
             strings.getString(R.string.invoice_copy_caption_number, caption, document.number),
             strings.getString(R.string.invoice_copy_status, status),
-            strings.getString(R.string.invoice_copy_original_total, document.total, document.currency),
-            strings.getString(R.string.invoice_copy_paid, statement.paid, document.currency),
-            strings.getString(R.string.invoice_copy_balance_due, statement.due, document.currency),
+            strings.getString(R.string.invoice_copy_original_total, document.total, currencySymbol),
+            strings.getString(R.string.invoice_copy_paid, statement.paid, currencySymbol),
+            strings.getString(R.string.invoice_copy_balance_due, statement.due, currencySymbol),
             strings.getString(R.string.pdf_copy_reference, copyId),
         ).joinToString("\n")
         val copy = document.copy(

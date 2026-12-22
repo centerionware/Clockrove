@@ -1,7 +1,6 @@
 package io.github.centerionware.clockrove.tracking
 
 import android.database.sqlite.SQLiteDatabase
-import java.util.Currency
 import java.math.BigInteger
 import java.util.UUID
 
@@ -101,7 +100,7 @@ internal object BoardStore {
         if (value.id.isBlank() || value.title.isBlank() || value.title.length > 240 || value.description.length > 20000 || !validDate(value.dueDate) ||
             !MoneyMath.valid(value.priceMinor) || !TaskClassification.valid(value.chargeType)) return "INVALID_TASK"
         val currency = db.rawQuery("SELECT currency FROM jobs WHERE id=?", arrayOf(value.jobId)).use { it.moveToFirst(); it.getString(0) }
-        if (value.currency != currency || try { Currency.getInstance(value.currency).defaultFractionDigits < 0 } catch (_: IllegalArgumentException) { true }) return "CURRENCY_MISMATCH"
+        if (value.currency != currency || !CurrencyCatalog.valid(value.currency)) return "CURRENCY_MISMATCH"
         val destination = columns(db, value.jobId).firstOrNull { it.id == value.columnId } ?: return "COLUMN_UNAVAILABLE"
         val previousJob = db.rawQuery("SELECT job_id FROM kanban_cards WHERE id=?", arrayOf(value.id)).use { if (it.moveToFirst()) it.getString(0) else null }
         if (previousJob != null && previousJob != value.jobId) return "TASK_JOB_IMMUTABLE"

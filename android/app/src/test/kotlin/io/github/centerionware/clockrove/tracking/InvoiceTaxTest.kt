@@ -41,7 +41,7 @@ class InvoiceTaxTest {
         val result = invoice("first")
         assertEquals("100.00", result.subtotal); assertEquals(75000, result.taxRateUnits)
         assertEquals("7.50", result.taxAmount); assertEquals("107.50", result.total)
-        assertEquals("100.00", result.lines.first().amount); assertTrue(result.body.contains("107.50 USD"))
+        assertEquals("100.00", result.lines.first().amount); assertTrue(result.body.contains("107.50 \$"))
         assertEquals(result, InvoiceStore.Snapshot.decode(result.encode()))
     }
     @Test fun explicitZeroOverridesNonzeroDefaultAndNullRestoresInheritance() {

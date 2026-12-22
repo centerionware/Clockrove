@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
 import 'quote_scope_form_screen.dart';
@@ -113,7 +114,10 @@ class _QuoteScopeScreenState extends ConsumerState<QuoteScopeScreen> {
                       if (group.rate != null)
                         Text(
                           AppMessage.quoteScopeAgreedRate.format(context, {
-                            'currency': source.currency,
+                            'currency': resolvedCurrencySymbol(
+                              context,
+                              source.currency,
+                            ),
                             'rate': localizedDecimalValue(
                               context,
                               money(group.rate, data.issued.digits),

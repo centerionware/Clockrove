@@ -3,8 +3,8 @@ package io.github.centerionware.clockrove.tracking
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import io.github.centerionware.clockrove.R
-import java.util.Currency
 import java.math.BigInteger
+import org.json.JSONObject
 
 /** Business data is mutated only in TimerRepository's serialized transaction. */
 internal object BusinessStore {
@@ -19,9 +19,11 @@ internal object BusinessStore {
         val hourlyBillingMode: String = InvoiceBillingPolicy.MINIMUM_THEN_EXACT,
         val minimumBillableHours: String = "0",
         val minimumTaskFeeMinor: BigInteger = BigInteger.ZERO,
-        val defaultBillingMode: String = BillingMode.HOURLY) {
+        val defaultBillingMode: String = BillingMode.HOURLY,
+        val currencySymbols: Map<String, String> = emptyMap()) {
         fun storedValues(): List<Any?> = listOf(currency, MoneyMath.legacy(defaultHourlyMinor), companyName, companyEmail, companyPhone,
             companyAddress, companyWebsite, invoiceHeader, invoiceFooter, invoiceStyle, emailSubject, emailBody)
+        fun currencySymbolsJson(): String = JSONObject(currencySymbols.toSortedMap()).toString()
         // Omit default-valued fields so old command receipts remain replayable.
         fun values(): List<Any?> = storedValues().toMutableList().apply { this[1] = MoneyMath.fingerprint(defaultHourlyMinor) } + (if (defaultTaxUnits == 0) emptyList() else listOf(defaultTaxUnits)) +
             (if (receivablesEmail.isEmpty()) emptyList() else listOf(receivablesEmail)) +
@@ -29,7 +31,8 @@ internal object BusinessStore {
             (if (hourlyBillingMode == InvoiceBillingPolicy.MINIMUM_THEN_EXACT) emptyList() else listOf(hourlyBillingMode)) +
             (if (minimumBillableHours == "0") emptyList() else listOf(minimumBillableHours)) +
             (if (minimumTaskFeeMinor.signum() == 0) emptyList() else listOf(MoneyMath.fingerprint(minimumTaskFeeMinor))) +
-            (if (defaultBillingMode == BillingMode.HOURLY) emptyList() else listOf(defaultBillingMode))
+            (if (defaultBillingMode == BillingMode.HOURLY) emptyList() else listOf(defaultBillingMode)) +
+            (if (currencySymbols.isEmpty()) emptyList() else listOf(currencySymbolsJson()))
     }
     data class Customer(val id: String, val name: String, val email: String = "", val phone: String = "",
         val address: String = "", val notes: String = "", val archived: Boolean = false) {
@@ -51,12 +54,37 @@ internal object BusinessStore {
         val effectiveMinimumBillableHours: String = "0", val effectiveMinimumTaskFeeMinor: BigInteger = BigInteger.ZERO)
     val customerColumns = listOf("id", "name", "email", "phone", "address", "notes", "archived")
 
-    fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode").joinToString(",")} FROM app_settings WHERE id=1", null).use {
+    private fun decodeCurrencySymbols(raw: String?): Map<String, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            val value = JSONObject(raw)
+            buildMap {
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val symbol = value.opt(key) as? String ?: continue
+                    if (symbol.isNotEmpty()) put(key, symbol)
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun currencySymbols(db: SQLiteDatabase): Map<String, String> = try {
+        db.rawQuery("SELECT currency_symbols FROM app_settings WHERE id=1", null).use {
+            if (it.moveToFirst() && !it.isNull(0)) decodeCurrencySymbols(it.getString(0)) else emptyMap()
+        }
+    } catch (_: Exception) {
+        emptyMap()
+    }
+
+    fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols").joinToString(",")} FROM app_settings WHERE id=1", null).use {
         check(it.moveToFirst())
         val billing = InvoiceBillingPolicyStore.defaults(db)
         Settings(it.getString(0), MoneyStore.read(db, "settings_money", "1", if (it.isNull(1)) null else it.getString(1)), it.getString(2), it.getString(3),
             it.getString(4), it.getString(5), it.getString(6), it.getString(7), it.getString(8), it.getString(9), it.getString(10), it.getString(11), BillingTaxStore.defaultUnits(db), InvoicePaymentStore.accountingEmail(db), LocationRecordingStore.defaultEnabled(db),
-            billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor, it.getString(12))
+            billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor, it.getString(12), decodeCurrencySymbols(it.getString(13)))
     }
     fun customers(db: SQLiteDatabase): List<Customer> = db.rawQuery("SELECT ${customerColumns.joinToString(",")} FROM customers ORDER BY archived,name,id", null).use { rows ->
         buildList { while (rows.moveToNext()) add(Customer(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getString(4), rows.getString(5), rows.getInt(6) != 0)) }
@@ -75,9 +103,16 @@ internal object BusinessStore {
             value.hourlyRateMinor ?: defaults.defaultHourlyMinor.takeIf { defaults.currency == value.currency }, value.taxUnits ?: defaults.defaultTaxUnits,
             billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor)
     }
-    fun validCurrency(value: String): Boolean = value.matches(Regex("[A-Z]{3}")) && try {
-        Currency.getInstance(value).defaultFractionDigits in 0..4
-    } catch (_: IllegalArgumentException) { false }
+    fun validCurrency(value: String): Boolean = value.matches(Regex("[A-Z]{3}")) && CurrencyCatalog.valid(value)
+
+    fun validCurrencySymbol(value: String): Boolean = value.isNotEmpty() &&
+        value.codePointCount(0, value.length) in 1..16 &&
+        value.toByteArray(Charsets.UTF_8).size <= 64 &&
+        value.any { !it.isWhitespace() } &&
+        value.none { it == '\u0000' || it.isISOControl() }
+
+    fun validCurrencySymbols(value: Map<String, String>): Boolean =
+        value.size <= 512 && value.all { (code, symbol) -> validCurrency(code) && validCurrencySymbol(symbol) }
     fun validEmail(value: String): Boolean = value.isEmpty() || (value.length <= 254 &&
         !value.any { it.isWhitespace() || it.isISOControl() } && android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches())
     private fun bounded(value: String, size: Int) = value.length <= size && !value.contains('\u0000')
@@ -90,16 +125,17 @@ internal object BusinessStore {
         if (!InvoiceBillingPolicy.validHours(value.minimumBillableHours)) return "INVALID_MINIMUM_HOURS"
         if (!MoneyMath.valid(value.minimumTaskFeeMinor)) return "INVALID_TASK_MINIMUM_FEE"
         if (!validCurrency(value.currency) || !MoneyMath.valid(value.defaultHourlyMinor) ||
+            !validCurrencySymbols(value.currencySymbols) ||
             !bounded(value.companyName, 240) || !validEmail(value.companyEmail) || !bounded(value.companyPhone, 120) ||
             !bounded(value.companyAddress, 4000) || !bounded(value.companyWebsite, 2000) ||
             !bounded(value.invoiceHeader, 4000) || !bounded(value.invoiceFooter, 4000) ||
             value.invoiceStyle !in setOf("MINIMAL", "CLASSIC", "MODERN")) return "INVALID_SETTINGS"
         if (!InvoiceEmailTemplate.valid(value.emailSubject, subject = true)) return "INVALID_EMAIL_SUBJECT"
         if (!InvoiceEmailTemplate.valid(value.emailBody, subject = false)) return "INVALID_EMAIL_BODY"
-        val columns = BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode"
+        val columns = BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols"
         // Existing jobs keep their own currency; a new default never converts existing money.
         db.execSQL("UPDATE app_settings SET ${columns.joinToString(",") { "$it=?" }} WHERE id=1",
-            (value.storedValues() + value.defaultBillingMode).toTypedArray())
+            (value.storedValues() + value.defaultBillingMode + value.currencySymbolsJson()).toTypedArray())
         MoneyStore.save(db, "settings_money", "1", null, value.defaultHourlyMinor, at)
         BillingTaxStore.saveDefault(db, value.defaultTaxUnits, at)
         InvoicePaymentStore.saveAccountingEmail(db, value.receivablesEmail, at)

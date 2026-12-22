@@ -702,7 +702,7 @@ class TimerRepository internal constructor(context: Context,
         val job = BusinessStore.job(db, jobId)
         return CreditReceipt(
             JobCreditStore.entry(db, jobId, creditId), job.settings.name, job.settings.currency,
-            java.util.Currency.getInstance(job.settings.currency).defaultFractionDigits,
+            CurrencyCatalog.requireDigits(job.settings.currency),
             job.customer, BusinessStore.settings(db), logo().bytes,
         )
     }

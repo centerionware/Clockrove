@@ -7,6 +7,7 @@ import '../../navigation/destination_row.dart';
 import '../../navigation/workspace_menu_button.dart';
 import '../../navigation/workspace_section.dart';
 import '../business_api.dart';
+import '../currency_catalog.dart';
 import '../business_command.dart';
 import '../job_navigation.dart';
 import '../job_screen.dart' show JobDestinations;
@@ -184,14 +185,25 @@ class _Board extends ConsumerWidget {
                         ? AppMessage.boardNonbillable.of(context)
                         : card.priceMinor == null
                         ? AppMessage.boardPriceNotSet.of(context)
-                        : '${board.currency} ${money(card.amountMinor, board.digits)}',
+                        : localizedMoney(
+                            context,
+                            board.currency,
+                            card.amountMinor,
+                            board.digits,
+                          ),
                   ),
                   if (card.priceMinor != null)
                     Text(
                       AppMessage.boardTaskUnitPrice.format(context, {
                         'quantity': taskQuantity(card.quantityUnits),
-                        'currency': card.currency,
-                        'amount': money(card.priceMinor, board.digits),
+                        'currency': resolvedCurrencySymbol(
+                          context,
+                          card.currency,
+                        ),
+                        'amount': localizedDecimalValue(
+                          context,
+                          money(card.priceMinor, board.digits),
+                        ),
                       }),
                     ),
                   if (card.chargeType == 'SUPPLIES')
@@ -563,8 +575,11 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
       return total == null
           ? AppMessage.boardTaskTotalMissing.of(context)
           : AppMessage.boardTaskTotal.format(context, {
-              'currency': board.currency,
-              'amount': money(total, board.digits),
+              'currency': resolvedCurrencySymbol(context, board.currency),
+              'amount': localizedDecimalValue(
+                context,
+                money(total, board.digits),
+              ),
             });
     } on FormatException {
       return AppMessage.boardTaskTotalCheck.of(context);
@@ -635,7 +650,10 @@ class _TaskEditorState extends ConsumerState<_TaskEditor> {
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           labelText: AppMessage.boardUnitPrice.format(context, {
-                            'currency': board.currency,
+                            'currency': localizedCurrencyName(
+                              context,
+                              board.currency,
+                            ),
                           }),
                           helperText: AppMessage.boardPriceEntryHelp.of(
                             context,

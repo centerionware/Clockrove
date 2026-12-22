@@ -200,6 +200,7 @@ flow.write(
       'customer/',
       'job/',
       'currency/',
+      'currency-symbol/',
       'save-quote/',
     };
     for (final screen in screens) {

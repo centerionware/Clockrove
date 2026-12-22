@@ -6,6 +6,7 @@ import 'quote_history_tile.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_calendar_date.dart';
 import 'job_screen.dart';
 import '../navigation/destination_row.dart';
@@ -296,7 +297,10 @@ class _QuoteDetailState extends ConsumerState<_QuoteDetail> {
                       'unit': line.kind == 'HOURS'
                           ? AppMessage.estimatedHours.of(context)
                           : AppMessage.quoteUnitsUnit.of(context),
-                      'currency': draft.currency,
+                      'currency': resolvedCurrencySymbol(
+                        context,
+                        draft.currency,
+                      ),
                       'price': localizedDecimalValue(
                         context,
                         money(line.unitPrice, digits),

@@ -32,7 +32,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
             importStore.apply(database, first.importId, "unissued-token", before.version)
         }
         val review = importStore.finish(database, first.importId)
-        assertEquals(20, review.schemaVersion)
+        assertEquals(21, review.schemaVersion)
         assertEquals(records.size.toLong(), review.recordCount)
         assertEquals(fixturePng.size.toLong(), review.mediaBytes)
         assertEquals(1L, review.deletedCount)
@@ -118,7 +118,7 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
 
     @Test
     fun futureAndUnsupportedAncientSchemasAreRejectedBeforeStaging() {
-        for (version in listOf(15, 21)) {
+        for (version in listOf(15, 22)) {
             assertFailure("SCHEMA_UNSUPPORTED") {
                 importStore.begin(database, 1, version, "e".repeat(64), 0, 0, 0)
             }
@@ -138,10 +138,16 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
             val rawValues = record["values"] as? Map<*, *> ?: return@map record
             val values = rawValues.entries.associate { it.key.toString() to it.value }.toMutableMap()
             when {
-                table == "app_settings" -> values.remove("default_billing_mode")
+                table == "app_settings" -> {
+                    values.remove("default_billing_mode")
+                    values.remove("currency_symbols")
+                }
                 table == "entity_revisions" && values["kind"] == "settings" -> {
                     val payload = values["payload"] as? String ?: return@map record
-                    values["payload"] = JSONObject(payload).apply { remove("default_billing_mode") }.toString()
+                    values["payload"] = JSONObject(payload).apply {
+                        remove("default_billing_mode")
+                        remove("currency_symbols")
+                    }.toString()
                 }
                 else -> return@map record
             }
@@ -149,17 +155,19 @@ class BackupImportSchemaMigrationTest : BackupImportStoreTestBase() {
         }
         val started = stage(17, schema17)
         val review = importStore.finish(database, started.importId)
-        assertEquals(20, review.schemaVersion)
+        assertEquals(21, review.schemaVersion)
         assertEquals(0L, review.conflictCount)
         assertTrue(review.applyReady)
         importStore.apply(database, started.importId, review.previewToken, review.localStateVersion)
         assertEquals("HOURLY", readRowValues("app_settings", "id", "1")["default_billing_mode"])
+        assertEquals("{}", readRowValues("app_settings", "id", "1")["currency_symbols"])
         val payload = database.rawQuery(
             "SELECT payload FROM entity_revisions WHERE kind='settings' AND payload IS NOT NULL " +
                 "ORDER BY changed_ms DESC LIMIT 1",
             null,
         ).use { it.moveToFirst(); JSONObject(it.getString(0)) }
         assertEquals("HOURLY", payload.getString("default_billing_mode"))
+        assertEquals("{}", payload.getString("currency_symbols"))
     }
 
     private fun schema16Rows(): List<Map<String, Any?>> {

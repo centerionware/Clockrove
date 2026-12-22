@@ -26,6 +26,7 @@ class CompanySettings {
     this.minimumBillableHours = '0',
     this.minimumTaskFeeMinor = '0',
     this.defaultBillingMode = 'HOURLY',
+    this.currencySymbols = const {},
   });
   final String currency,
       companyName,
@@ -45,6 +46,7 @@ class CompanySettings {
   final String hourlyBillingMode, minimumBillableHours, minimumTaskFeeMinor;
   final String defaultBillingMode;
   final String? defaultHourlyMinor;
+  final Map<String, String> currencySymbols;
   factory CompanySettings.decode(Map<Object?, Object?> v) => CompanySettings(
     currency: v['currency'] as String,
     digits: v['fractionDigits'] as int,
@@ -67,6 +69,10 @@ class CompanySettings {
     minimumBillableHours: v['minimumBillableHours'] as String? ?? '0',
     minimumTaskFeeMinor: v['minimumTaskFeeMinor'] as String? ?? '0',
     defaultBillingMode: v['defaultBillingMode'] as String? ?? 'HOURLY',
+    currencySymbols: {
+      for (final entry in ((v['currencySymbols'] as Map?) ?? const {}).entries)
+        entry.key as String: entry.value as String,
+    },
   );
   CompanySettings withLocationRecording(bool enabled) =>
       CompanySettings.decode({
@@ -95,6 +101,7 @@ class CompanySettings {
     'minimumBillableHours': minimumBillableHours,
     'minimumTaskFeeMinor': minimumTaskFeeMinor,
     'defaultBillingMode': defaultBillingMode,
+    'currencySymbols': currencySymbols,
   };
 }
 

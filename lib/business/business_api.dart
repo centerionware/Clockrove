@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../tracking/timer_api.dart';
 import '../tracking/timer_providers.dart';
+import 'currency_catalog.dart';
 
 String newBusinessId() => List.generate(
   16,
@@ -89,6 +90,7 @@ String localizedMoneyValue(
   return _currencyPattern(
     locale,
     currency,
+    resolvedCurrencySymbol(context, currency),
     match[3]?.length ?? 0,
     match[1] == '-',
     amount,
@@ -113,6 +115,7 @@ String localizedInteger(BuildContext context, int value) =>
 String _currencyPattern(
   String locale,
   String currency,
+  String symbol,
   int digits,
   bool negative,
   String amount,
@@ -124,7 +127,7 @@ String _currencyPattern(
   final numericProbe = number.format(probe);
   final currencyProbe = NumberFormat.currency(
     name: currency,
-    symbol: currency,
+    symbol: symbol,
     locale: locale,
     decimalDigits: digits,
   ).format(negative ? -probe : probe);

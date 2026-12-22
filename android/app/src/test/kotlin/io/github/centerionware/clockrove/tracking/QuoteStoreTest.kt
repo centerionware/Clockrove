@@ -219,7 +219,7 @@ class QuoteStoreTest {
         assertNull(repository.issueQuote("issue-frozen", version, "frozen", true).conflict)
         val revision = JSONObject(repository.quote("frozen").latest!!.payload)
         assertEquals(3, revision.getInt("digits")); assertEquals("34.938", revision.getString("total"))
-        assertEquals("1.250", InvoiceStore.Snapshot.decode(repository.quoteDocument("frozen", 2).payload).lines.single().detail.substringAfter("× ").substringBefore(" USD"))
+        assertEquals("1.250", InvoiceStore.Snapshot.decode(repository.quoteDocument("frozen", 2).payload).lines.single().detail.substringAfter("× ").substringBefore(" \$"))
     }
     @Test fun statusFiltersApplyBeforePaginationAndKeepExpirySeparateFromDecisions() {
         issue(draft("alpha")); issue(draft("bravo")); issue(draft("charlie").copy(validUntil = "2026-10-01"))

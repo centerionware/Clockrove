@@ -81,6 +81,8 @@ internal object InvoiceLifecycleStore {
         if (!TaxRate.valid(value.taxUnits)) return "INVALID_TAX_RATE"
         if (value.lines.size > 7000 || value.lines.map { it.sourceIndex }.distinct().size != value.lines.size) return "INVALID_REPLACEMENT_LINES"
         val source = before.document
+        val company = BusinessStore.settings(db)
+        val symbols = company.currencySymbols
         val edited = mutableListOf<InvoiceStore.Line>()
         for (line in value.lines) {
             val old = source.lines.getOrNull(line.sourceIndex) ?: return "INVALID_REPLACEMENT_LINES"
@@ -102,7 +104,7 @@ internal object InvoiceLifecycleStore {
                     strings.getString(
                         R.string.invoice_unit_price_each,
                         InvoiceStore.amount(price, source.digits),
-                        source.currency,
+                        CurrencyDisplay.symbol(source.currency, strings, symbols),
                     ),
                 ) +
                     line.detail.substringAfter('\n', "").let { if (it.isBlank()) "" else "\n$it" }
@@ -122,7 +124,7 @@ internal object InvoiceLifecycleStore {
             if (preview.report.totals.single().currency != source.currency) return "PAYMENT_CURRENCY_MISMATCH"
             preview.report
         }
-        if (added != null) edited.addAll(InvoiceStore.billableLines(added, strings))
+        if (added != null) edited.addAll(InvoiceStore.billableLines(added, strings, symbols))
         if (edited.size > 7000 || edited.none { it.amount.isNotBlank() }) return "NO_BILLABLE_ITEMS"
         val subtotal = edited.filter { it.amount.isNotBlank() }.fold(BigInteger.ZERO) { sum, line ->
             sum.add(PaymentMath.parseMajor(line.amount, source.digits))
@@ -133,7 +135,6 @@ internal object InvoiceLifecycleStore {
         if (total < before.balance.paid) return "REPLACEMENT_BELOW_CREDIT"
         val sourceCredit = source.creditApplied?.let { PaymentMath.parseMajor(it, source.digits) } ?: BigInteger.ZERO
         val credited = sourceCredit.min(total.subtract(before.balance.paid)).max(BigInteger.ZERO)
-        val company = BusinessStore.settings(db)
         if (!InvoiceEmailTemplate.valid(company.emailSubject, true)) return "INVALID_EMAIL_SUBJECT"
         if (!InvoiceEmailTemplate.valid(company.emailBody, false)) return "INVALID_EMAIL_BODY"
         val sequence = db.rawQuery("SELECT next_invoice_number FROM app_settings WHERE id=1", null).use { check(it.moveToFirst()); it.getLong(0).coerceAtLeast(1000) }
@@ -151,9 +152,12 @@ internal object InvoiceLifecycleStore {
                 "exactDurationMillis" to policy.durationMillis.toString(), "billedHours" to policy.billedHours,
                 "taskMinimumAdjustmentMinor" to policy.minimumTaskAdjustmentMinor.toString()) })).toString()
         val tokens = mapOf("company_name" to source.company, "customer_name" to source.customer, "job_name" to source.job,
-            "invoice_number" to number, "amount" to formatted, "currency" to source.currency)
+            "invoice_number" to number, "amount" to formatted,
+            "currency" to CurrencyDisplay.symbol(source.currency, strings, symbols))
         val notice = strings.getString(R.string.invoice_email_replacement_notice, source.number,
-            InvoiceStore.amount(balance.paid, source.digits), source.currency, InvoiceStore.amount(balance.due, source.digits))
+            InvoiceStore.amount(balance.paid, source.digits),
+            CurrencyDisplay.symbol(source.currency, strings, symbols),
+            InvoiceStore.amount(balance.due, source.digits))
         val replacement = source.copy(number = number, created = at, lines = edited,
             subtotal = InvoiceStore.amount(subtotal, source.digits), taxRateUnits = value.taxUnits, taxAmount = InvoiceStore.amount(tax, source.digits), total = formatted,
             creditApplied = credited.takeIf { it.signum() > 0 }?.let { InvoiceStore.amount(it, source.digits) },

@@ -11,7 +11,7 @@ import java.util.UUID
 internal object BusinessSchema {
     val settingsColumns = listOf("id", "currency", "default_hourly_minor", "company_name", "company_email",
         "company_phone", "company_address", "company_website", "invoice_header", "invoice_footer", "invoice_style",
-        "email_subject", "email_body", "logo_id", "next_invoice_number", "default_billing_mode")
+        "email_subject", "email_body", "logo_id", "next_invoice_number", "default_billing_mode", "currency_symbols")
     val jobColumns = listOf("id", "name", "archived", "archived_ms", "color_argb", "billing_mode",
         "currency", "hourly_rate_minor", "customer_id", "customer_email_override")
     val sessionColumns = listOf("id", "job_id", "start_ms", "end_ms", "timezone", "offset_seconds", "origin")
@@ -21,7 +21,7 @@ internal object BusinessSchema {
     fun install(db: SQLiteDatabase, now: Long, strings: Context) {
         db.execSQL("CREATE TABLE customers(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',phone TEXT NOT NULL DEFAULT '',address TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '',archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN(0,1)))")
         db.execSQL("CREATE TABLE logo_assets(id TEXT PRIMARY KEY,mime TEXT NOT NULL,width INTEGER NOT NULL CHECK(width>0),height INTEGER NOT NULL CHECK(height>0),content_hash TEXT NOT NULL,bytes BLOB NOT NULL)")
-        db.execSQL("CREATE TABLE app_settings(id INTEGER PRIMARY KEY CHECK(id=1),currency TEXT NOT NULL,default_hourly_minor INTEGER CHECK(default_hourly_minor IS NULL OR (typeof(default_hourly_minor)='integer' AND default_hourly_minor>=0)),company_name TEXT NOT NULL DEFAULT '',company_email TEXT NOT NULL DEFAULT '',company_phone TEXT NOT NULL DEFAULT '',company_address TEXT NOT NULL DEFAULT '',company_website TEXT NOT NULL DEFAULT '',invoice_header TEXT NOT NULL DEFAULT '',invoice_footer TEXT NOT NULL DEFAULT '',invoice_style TEXT NOT NULL DEFAULT 'MODERN' CHECK(invoice_style IN('MINIMAL','CLASSIC','MODERN')),email_subject TEXT NOT NULL DEFAULT 'Invoice {invoice_number} — {job_name}',email_body TEXT NOT NULL DEFAULT 'Hello {customer_name},\n\nPlease find invoice {invoice_number} attached.\nAmount: {amount} {currency}\n\n{company_name}',logo_id TEXT REFERENCES logo_assets(id),next_invoice_number INTEGER NOT NULL DEFAULT 1000 CHECK(next_invoice_number>0),default_billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(default_billing_mode IN('HOURLY','TASK','COMBINED')))")
+        db.execSQL("CREATE TABLE app_settings(id INTEGER PRIMARY KEY CHECK(id=1),currency TEXT NOT NULL,default_hourly_minor INTEGER CHECK(default_hourly_minor IS NULL OR (typeof(default_hourly_minor)='integer' AND default_hourly_minor>=0)),company_name TEXT NOT NULL DEFAULT '',company_email TEXT NOT NULL DEFAULT '',company_phone TEXT NOT NULL DEFAULT '',company_address TEXT NOT NULL DEFAULT '',company_website TEXT NOT NULL DEFAULT '',invoice_header TEXT NOT NULL DEFAULT '',invoice_footer TEXT NOT NULL DEFAULT '',invoice_style TEXT NOT NULL DEFAULT 'MODERN' CHECK(invoice_style IN('MINIMAL','CLASSIC','MODERN')),email_subject TEXT NOT NULL DEFAULT 'Invoice {invoice_number} — {job_name}',email_body TEXT NOT NULL DEFAULT 'Hello {customer_name},\n\nPlease find invoice {invoice_number} attached.\nAmount: {amount} {currency}\n\n{company_name}',logo_id TEXT REFERENCES logo_assets(id),next_invoice_number INTEGER NOT NULL DEFAULT 1000 CHECK(next_invoice_number>0),default_billing_mode TEXT NOT NULL DEFAULT 'HOURLY' CHECK(default_billing_mode IN('HOURLY','TASK','COMBINED')),currency_symbols TEXT NOT NULL DEFAULT '{}')")
         val currency = try { Currency.getInstance(Locale.getDefault())?.currencyCode ?: "USD" } catch (_: IllegalArgumentException) { "USD" }
         db.execSQL("INSERT INTO app_settings(id,currency) VALUES(1,?)", arrayOf(currency))
         db.execSQL("ALTER TABLE jobs ADD COLUMN archived_ms INTEGER CHECK(archived_ms IS NULL OR archived_ms>=0)")
@@ -52,7 +52,21 @@ internal object BusinessSchema {
         RevisionStore.snapshotRows(db, "work_sites", "site", siteColumns, now, "job_id", origin = "MIGRATION")
     }
 
-    /** Schema 18 widens job billing modes and adds the new-job default. */
+    /** Schema 21 adds per-currency symbol overrides to company settings. */
+    fun migrateCurrencySymbols(db: SQLiteDatabase) {
+        val hasColumn = db.rawQuery("PRAGMA table_info(app_settings)", null).use { rows ->
+            var found = false
+            while (rows.moveToNext()) if (rows.getString(1) == "currency_symbols") found = true
+            found
+        }
+        if (!hasColumn) {
+            db.execSQL("ALTER TABLE app_settings ADD COLUMN currency_symbols TEXT NOT NULL DEFAULT '{}'")
+        }
+    }
+
+    /**
+     * Schema 18 widens job billing modes and adds the new-job default.
+     */
     fun migrateCombinedBilling(db: SQLiteDatabase) {
         val hasDefault = db.rawQuery("PRAGMA table_info(app_settings)", null).use { rows ->
             var found = false

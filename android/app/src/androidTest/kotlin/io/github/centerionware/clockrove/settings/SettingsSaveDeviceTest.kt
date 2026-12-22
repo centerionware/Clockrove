@@ -390,7 +390,7 @@ class SettingsSaveDeviceTest {
         val invoice = InvoiceStore.Snapshot.decode(repository.invoice("actual-invoice").payload)
         assertEquals("INV-1000", invoice.number)
         assertEquals("Invoice INV-1000", invoice.subject)
-        assertTrue(invoice.body.contains("125.00 USD"))
+        assertTrue(invoice.body.contains("125.00 \$"))
     }
     @Test fun mainSettingsSaveSurvivesNativeCommitAndCanBeOpenedAgain() {
         val app = instrumentation.targetContext
