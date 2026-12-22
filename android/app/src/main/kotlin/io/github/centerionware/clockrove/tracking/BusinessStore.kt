@@ -71,6 +71,14 @@ internal object BusinessStore {
         }
     }
 
+    fun currencySymbols(db: SQLiteDatabase): Map<String, String> = try {
+        db.rawQuery("SELECT currency_symbols FROM app_settings WHERE id=1", null).use {
+            if (it.moveToFirst() && !it.isNull(0)) decodeCurrencySymbols(it.getString(0)) else emptyMap()
+        }
+    } catch (_: Exception) {
+        emptyMap()
+    }
+
     fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols").joinToString(",")} FROM app_settings WHERE id=1", null).use {
         check(it.moveToFirst())
         val billing = InvoiceBillingPolicyStore.defaults(db)

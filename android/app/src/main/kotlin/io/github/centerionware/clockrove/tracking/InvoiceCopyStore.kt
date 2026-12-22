@@ -66,7 +66,7 @@ internal object InvoiceCopyStore {
         val cachedPdf = InvoiceBlobs.copy(db, copyId)
         val original = InvoiceStore.read(db, row.invoiceId, includePdf = false)
         val document = InvoiceStore.Snapshot.decode(original.payload)
-        val currencySymbol = CurrencyDisplay.symbol(document.currency, strings, BusinessStore.settings(db).currencySymbols)
+        val currencySymbol = CurrencyDisplay.symbol(document.currency, strings, BusinessStore.currencySymbols(db))
         val paid = PaymentMath.parseMinor(row.metadata.getString("paid_minor"))
         val due = PaymentMath.parseMinor(row.metadata.getString("due_minor"))
         val total = PaymentMath.parseMajor(document.total, document.digits)
