@@ -677,6 +677,7 @@ void main() {
       currency: 'USD',
       currencySymbols: {'USD': 'US\$'},
       digits: 2,
+      defaultHourlyMinor: null,
       companyName: 'Riverside Studio',
       companyEmail: 'billing@example.test',
       companyPhone: '',

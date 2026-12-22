@@ -2,8 +2,32 @@ import 'package:clockrove/business/business_api.dart';
 import 'package:clockrove/business/business_calendar_date.dart';
 import 'package:clockrove/business/currency_catalog.dart';
 import 'package:clockrove/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _LoadedCatalog extends LocalizationsDelegate<AppLocalizations> {
+  const _LoadedCatalog(this.messages);
+
+  final Map<String, String> messages;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(AppLocalizations(messages));
+
+  @override
+  bool shouldReload(_LoadedCatalog old) => old.messages != messages;
+}
+
+Future<Map<String, String>> _loadCatalog(
+  WidgetTester tester,
+  Locale locale,
+) async => (await tester.runAsync(
+  () => AppLocalizations.loadCatalog(locale.toLanguageTag()),
+))!;
 
 void main() {
   Future<String> renderMoney(
@@ -14,12 +38,13 @@ void main() {
     required int digits,
   }) async {
     String? result;
+    final catalog = await _loadCatalog(tester, locale);
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: [
-          AppLocalizations.delegate,
+          _LoadedCatalog(catalog),
           ...AppLocalizations.frameworkDelegates,
         ],
         home: Builder(
@@ -139,12 +164,14 @@ void main() {
     'currency names and default symbols follow the selected language',
     (tester) async {
       String? name, symbol;
+      const locale = Locale('fr');
+      final catalog = await _loadCatalog(tester, locale);
       await tester.pumpWidget(
         MaterialApp(
-          locale: const Locale('fr'),
+          locale: locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: [
-            AppLocalizations.delegate,
+            _LoadedCatalog(catalog),
             ...AppLocalizations.frameworkDelegates,
           ],
           home: Builder(
@@ -166,12 +193,14 @@ void main() {
     tester,
   ) async {
     String? result;
+    const locale = Locale('en');
+    final catalog = await _loadCatalog(tester, locale);
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('en'),
+        locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: [
-          AppLocalizations.delegate,
+          _LoadedCatalog(catalog),
           ...AppLocalizations.frameworkDelegates,
         ],
         home: CurrencySymbolScope(

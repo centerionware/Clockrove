@@ -169,7 +169,7 @@ class _CompanyFormState extends ConsumerState<_CompanyForm> {
   String? _displayedDefaultBody;
   late String _currency = widget.initial.currency,
       _style = widget.initial.invoiceStyle;
-  late Map<String, String> _currencySymbols = Map.of(
+  late final Map<String, String> _currencySymbols = Map.of(
     widget.initial.currencySymbols,
   );
   late String _hourlyBillingMode = widget.initial.hourlyBillingMode;
