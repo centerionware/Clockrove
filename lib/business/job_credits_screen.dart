@@ -8,6 +8,7 @@ import '../navigation/workspace_section.dart';
 import '../tracking/history_api.dart';
 import '../tracking/timer_providers.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'credit_receipt_screen.dart';
 import 'job_credit_api.dart';
@@ -229,14 +230,22 @@ class _CreditsBody extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '$currency ${money(data.availableMinor, digits)}',
+                    localizedMoney(
+                      context,
+                      currency,
+                      data.availableMinor,
+                      digits,
+                    ),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     AppMessage.creditsApplied.format(context, {
-                      'amount': money(data.appliedMinor, digits),
-                      'currency': currency,
+                      'amount': localizedDecimalValue(
+                        context,
+                        money(data.appliedMinor, digits),
+                      ),
+                      'currency': resolvedCurrencySymbol(context, currency),
                     }),
                   ),
                 ],
@@ -264,7 +273,12 @@ class _CreditsBody extends ConsumerWidget {
                 child: ListTile(
                   onTap: () => _openActions(context, ref, entry),
                   title: Text(
-                    '${entry.currency} ${money(entry.amountMinor, digits)}',
+                    localizedMoney(
+                      context,
+                      entry.currency,
+                      entry.amountMinor,
+                      digits,
+                    ),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   subtitle: Text(
@@ -275,8 +289,14 @@ class _CreditsBody extends ConsumerWidget {
                       }),
                       if (entry.applied)
                         AppMessage.creditEntryApplied.format(context, {
-                          'amount': money(entry.appliedMinor, digits),
-                          'currency': entry.currency,
+                          'amount': localizedDecimalValue(
+                            context,
+                            money(entry.appliedMinor, digits),
+                          ),
+                          'currency': resolvedCurrencySymbol(
+                            context,
+                            entry.currency,
+                          ),
                         }),
                       if (entry.note.isNotEmpty) entry.note,
                     ].join('\n'),
@@ -477,7 +497,7 @@ class _JobCreditEditorState extends ConsumerState<JobCreditEditor> {
               maxLengthEnforcement: MaxLengthEnforcement.none,
               decoration: InputDecoration(
                 labelText: AppMessage.creditAmountField.format(context, {
-                  'currency': data.currency,
+                  'currency': localizedCurrencyName(context, data.currency),
                 }),
                 errorText: _amountError,
                 errorMaxLines: 4,

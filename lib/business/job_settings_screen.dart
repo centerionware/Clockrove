@@ -8,6 +8,7 @@ import '../navigation/workspace_section.dart';
 import '../widgets/labeled_choice_button.dart';
 import '../automation/automation_screen.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'settings_api.dart';
 import 'settings_screen.dart';
@@ -132,7 +133,7 @@ class _JobFormState extends ConsumerState<_JobForm> {
       return null;
     } on FormatException {
       return AppMessage.validationTaskFee.format(context, {
-        'currency': currency,
+        'currency': localizedCurrencyName(context, currency),
       });
     }
   }
@@ -239,7 +240,10 @@ class _JobFormState extends ConsumerState<_JobForm> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: AppMessage.jobHourlyRateOverride.format(context, {
-              'currency': widget.initial.currency,
+              'currency': localizedCurrencyName(
+                context,
+                widget.initial.currency,
+              ),
             }),
             helperText: AppMessage.jobRateBlankHelp.of(context),
           ),
@@ -380,10 +384,21 @@ class _JobFormState extends ConsumerState<_JobForm> {
           title: Text(AppMessage.useDefaultTaskFee.of(context)),
           subtitle: Text(
             widget.business.settings.currency == widget.initial.currency
-                ? '${widget.business.settings.currency} ${money(widget.business.settings.minimumTaskFeeMinor, widget.business.settings.digits)}'
+                ? localizedMoney(
+                    context,
+                    widget.business.settings.currency,
+                    widget.business.settings.minimumTaskFeeMinor,
+                    widget.business.settings.digits,
+                  )
                 : AppMessage.jobGlobalFeeDifferentCurrency.format(context, {
-                    'global_currency': widget.business.settings.currency,
-                    'job_currency': widget.initial.currency,
+                    'global_currency': localizedCurrencyName(
+                      context,
+                      widget.business.settings.currency,
+                    ),
+                    'job_currency': localizedCurrencyName(
+                      context,
+                      widget.initial.currency,
+                    ),
                   }),
           ),
           value: _inheritMinimumTaskFee,
@@ -401,7 +416,10 @@ class _JobFormState extends ConsumerState<_JobForm> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               labelText: AppMessage.jobMinimumTaskFee.format(context, {
-                'currency': widget.initial.currency,
+                'currency': localizedCurrencyName(
+                  context,
+                  widget.initial.currency,
+                ),
               }),
               helperText: AppMessage.jobMinimumFeeHelp.of(context),
               errorText: _minimumTaskFeeError,

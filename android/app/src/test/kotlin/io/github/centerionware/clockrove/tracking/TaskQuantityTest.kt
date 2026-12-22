@@ -37,7 +37,7 @@ class TaskQuantityTest {
         val snapshot = InvoiceStore.Snapshot.decode(repository.invoice("invoice").payload)
         assertEquals("130.00", snapshot.subtotal); assertEquals("9.75", snapshot.taxAmount); assertEquals("139.75", snapshot.total)
         assertEquals("260000", snapshot.lines.single().quantityUnits); assertEquals("500", snapshot.lines.single().unitPriceMinor)
-        assertTrue(snapshot.lines.single().detail.contains("26 × 5.00 USD each"))
+        assertTrue(snapshot.lines.single().detail.contains("26 × 5.00 \$ each"))
         assertEquals(snapshot, InvoiceStore.Snapshot.decode(snapshot.encode()))
         assertNull(repository.saveCard("edit", version, task(units = 300000, price = 900)).conflict)
         assertEquals(snapshot, InvoiceStore.Snapshot.decode(repository.invoice("invoice").payload))

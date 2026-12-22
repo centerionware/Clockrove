@@ -44,7 +44,7 @@ class QuoteDocumentTest {
         val reference = app.getString(R.string.quote_email_reference, record.number, record.quoteRevision.toString())
         assertEquals(reference, snapshot.number); assertEquals("349.38", snapshot.total)
         assertEquals("325.00", snapshot.subtotal); assertEquals("24.38", snapshot.taxAmount); assertNull(snapshot.statement)
-        assertEquals("325.00", snapshot.lines.single().amount); assertTrue(snapshot.lines.single().detail.contains("26 units × 12.50 USD each"))
+        assertEquals("325.00", snapshot.lines.single().amount); assertTrue(snapshot.lines.single().detail.contains("26 units × 12.50 \$ each"))
         assertTrue(snapshot.period.contains("2026-12-01")); assertTrue(snapshot.footer.contains("Synthetic terms"))
         assertTrue(snapshot.subject.startsWith(reference))
         assertEquals(
@@ -53,7 +53,7 @@ class QuoteDocumentTest {
                 "Synthetic customer",
                 reference,
                 "349.38",
-                "USD",
+                "\$",
                 "Original company",
             ),
             snapshot.body,
@@ -103,7 +103,7 @@ class QuoteDocumentTest {
         )
         assertEquals(
             app.getString(R.string.quote_email_estimate_notice) +
-                "\n\nScope for Synthetic estimate: 349.38 USD — Original company",
+                "\n\nScope for Synthetic estimate: 349.38 \$ — Original company",
             snapshot.body,
         )
         val originalRecord = repository.quoteDocument("quote", 1)

@@ -113,8 +113,13 @@ internal fun BackupImportStore.normalizeRecord(handle: StageWriterHandle, input:
         }
         val blobColumnsWithData = blobs.map { it.column }.toSet()
         val requiredValueColumns = spec.valueColumns + (spec.blobColumns - blobColumnsWithData)
-        val legacyValueColumns = if (handle.expected.schemaVersion < 18 && table == "app_settings")
-            requiredValueColumns - "default_billing_mode" else requiredValueColumns
+        val legacyValueColumns = when {
+            table != "app_settings" -> emptySet()
+            handle.expected.schemaVersion < 18 ->
+                requiredValueColumns - "default_billing_mode" - "currency_symbols"
+            handle.expected.schemaVersion < 21 -> requiredValueColumns - "currency_symbols"
+            else -> emptySet()
+        }
         if (values.keys != requiredValueColumns && values.keys != legacyValueColumns ||
             blobs.any { it.column in values && values[it.column] != null } ||
             spec.primaryKey.any { it !in values || values[it] == null }) {

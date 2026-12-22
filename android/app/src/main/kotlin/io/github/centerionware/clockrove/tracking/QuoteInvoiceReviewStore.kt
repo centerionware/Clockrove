@@ -2,7 +2,6 @@ package io.github.centerionware.clockrove.tracking
 
 import android.database.sqlite.SQLiteDatabase
 import java.math.BigInteger
-import java.util.Currency
 import org.json.JSONObject
 
 /** Read-only agreement/actual-work boundary. Never turns estimated work into a charge. */
@@ -32,7 +31,7 @@ internal object QuoteInvoiceReviewStore {
         val job = BusinessStore.job(db, jobId)
         val digits = frozen.getInt("digits")
         if (job.settings.currency != agreement.currency) return Read("CURRENCY_MISMATCH")
-        if (Currency.getInstance(agreement.currency).defaultFractionDigits != digits) return Read("QUOTE_CURRENCY_PRECISION_CHANGED")
+        if (CurrencyCatalog.digits(agreement.currency) != digits) return Read("QUOTE_CURRENCY_PRECISION_CHANGED")
         val linked = db.rawQuery("SELECT line_id FROM quote_scope_revisions WHERE quote_id=? AND revision=?", arrayOf(request.quoteId, request.revision.toString())).use { rows -> buildSet {
             while (rows.moveToNext()) add(rows.getString(0))
         } }

@@ -170,7 +170,7 @@ void main() {
             'label': englishCopy(AppMessage.quoteEstimatedTotalLabel),
             'amount': NumberFormat.currency(
               locale: 'en',
-              symbol: 'USD',
+              symbol: r'$',
               decimalDigits: 2,
             ).format(349.38),
           }),

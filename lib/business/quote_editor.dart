@@ -7,6 +7,7 @@ import '../navigation/destination_row.dart';
 import 'business_api.dart';
 import 'business_command.dart';
 import 'creation_fields.dart';
+import 'currency_catalog.dart';
 import 'customer_screens.dart';
 import 'quote_api.dart';
 import 'quote_task_template_picker.dart';
@@ -169,24 +170,13 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
   bool _submitted = false;
   int _validationRevision = 0;
   Map<String, int> get _currencies => {
-    'USD': 2,
-    'EUR': 2,
-    'GBP': 2,
-    'CAD': 2,
-    'AUD': 2,
-    'NZD': 2,
-    'CHF': 2,
-    'JPY': 0,
-    'INR': 2,
-    'ZAR': 2,
-    'SEK': 2,
-    'NOK': 2,
-    'DKK': 2,
-    'KWD': 3,
-    _data.business.settings.currency: _data.business.settings.digits,
-    if (_data.quote.latest != null)
+    for (final currency in currencyDefinitions) currency.code: currency.digits,
+    if (!isSupportedCurrency(_data.business.settings.currency))
+      _data.business.settings.currency: _data.business.settings.digits,
+    if (_data.quote.latest != null &&
+        !isSupportedCurrency(_data.quote.latest!.draft.currency))
       _data.quote.latest!.draft.currency: _data.quote.latest!.digits,
-    _currency: _digits,
+    if (!isSupportedCurrency(_currency)) _currency: _digits,
   };
   bool get _enabled => !_pending && !_reading;
 
@@ -205,8 +195,8 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
       _notice = template.currency == _currency || template.priceMinor == null
           ? AppMessage.quoteTemplateAddedEditable.of(context)
           : AppMessage.quoteTemplateAddedCurrencyNotice.format(context, {
-              'currency': template.currency,
-              'quote_currency': _currency,
+              'currency': localizedCurrencyName(context, template.currency),
+              'quote_currency': localizedCurrencyName(context, _currency),
             });
     });
   }
@@ -408,7 +398,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
       line.price.clear();
     }
     _notice = AppMessage.quoteCurrencyChanged.format(context, {
-      'currency': currency,
+      'currency': localizedCurrencyName(context, currency),
     });
   }
 
@@ -587,7 +577,7 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
           _text(
             line.price,
             AppMessage.quoteUnitPriceField.format(context, {
-              'currency': _currency,
+              'currency': localizedCurrencyName(context, _currency),
               'hour_suffix': line.kind == 'HOURS'
                   ? AppMessage.quotePerHourSuffix.of(context)
                   : '',
@@ -759,8 +749,10 @@ class _QuoteFormState extends ConsumerState<_QuoteForm> {
         ),
         items: _currencies.keys
             .map(
-              (currency) =>
-                  DropdownMenuItem(value: currency, child: Text(currency)),
+              (currency) => DropdownMenuItem(
+                value: currency,
+                child: Text(currencyOptionLabel(context, currency)),
+              ),
             )
             .toList(),
         onChanged: !_enabled

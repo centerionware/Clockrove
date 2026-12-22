@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_calendar_date.dart';
 import 'actual_cost_screen.dart';
 import 'business_financial_report_screen.dart';
@@ -441,7 +442,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                   ('COMBINED', null) =>
                                     AppMessage.reportHourlyRateUnset.format(
                                       context,
-                                      {'currency': total.currency},
+                                      {
+                                        'currency': localizedCurrencyName(
+                                          context,
+                                          total.currency,
+                                        ),
+                                      },
                                     ),
                                   ('COMBINED', final rate) =>
                                     AppMessage.reportCombinedBreakdown.format(
@@ -451,7 +457,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                           context,
                                           total.duration,
                                         ),
-                                        'currency': total.currency,
+                                        'currency': resolvedCurrencySymbol(
+                                          context,
+                                          total.currency,
+                                        ),
                                         'rate': localizedDecimalValue(
                                           context,
                                           money(rate, total.digits),
@@ -461,7 +470,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                   (_, null) =>
                                     AppMessage.reportHourlyRateUnset.format(
                                       context,
-                                      {'currency': total.currency},
+                                      {
+                                        'currency': localizedCurrencyName(
+                                          context,
+                                          total.currency,
+                                        ),
+                                      },
                                     ),
                                   (_, final rate) =>
                                     AppMessage.reportHourlyBreakdown.format(
@@ -471,7 +485,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                           context,
                                           total.duration,
                                         ),
-                                        'currency': total.currency,
+                                        'currency': resolvedCurrencySymbol(
+                                          context,
+                                          total.currency,
+                                        ),
                                         'rate': localizedDecimalValue(
                                           context,
                                           money(rate, total.digits),

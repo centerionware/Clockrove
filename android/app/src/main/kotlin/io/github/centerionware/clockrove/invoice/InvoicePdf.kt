@@ -18,6 +18,7 @@ import android.text.TextPaint
 import android.text.style.StyleSpan
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.localizedContext
+import io.github.centerionware.clockrove.tracking.CurrencyDisplay
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import io.github.centerionware.clockrove.tracking.ImageLimits
 import io.github.centerionware.clockrove.tracking.PaymentMath
@@ -27,7 +28,7 @@ import java.io.ByteArrayOutputStream
 
 /** Three native, paginated layouts. Render on a worker, outside repository writes. */
 internal object InvoicePdf {
-    fun generate(context: Context, snapshot: InvoiceStore.Snapshot, logoBytes: ByteArray? = null, documentKind: String = "INVOICE", languageTag: String? = null): ByteArray {
+    fun generate(context: Context, snapshot: InvoiceStore.Snapshot, logoBytes: ByteArray? = null, documentKind: String = "INVOICE", languageTag: String? = null, currencySymbols: Map<String, String> = emptyMap()): ByteArray {
         require(documentKind in setOf("INVOICE", "QUOTE", "CREDIT"))
         val logo = logoBytes?.let {
             require(it.size <= ImageLimits.NORMALIZED_BYTES) { "INVALID_LOGO" }
@@ -40,7 +41,7 @@ internal object InvoicePdf {
             val document = PdfDocument()
             try {
                 val strings = localizedContext(context, languageTag)
-                val flow = Flow(document, snapshot, logo, documentKind == "QUOTE", strings, documentKind == "CREDIT")
+                val flow = Flow(document, snapshot, logo, documentKind == "QUOTE", strings, documentKind == "CREDIT", currencySymbols)
                 flow.start()
                 snapshot.statement?.let {
                     flow.text(strings.getString(R.string.pdf_payment_recorded, ReportCsv.instant(it.created, "UTC")), 9f)
@@ -73,8 +74,8 @@ internal object InvoicePdf {
                         "REPLACEMENT" -> R.string.pdf_credit_at_issue
                         else -> R.string.pdf_paid_to_date
                     }
-                    flow.text(strings.getString(paidLabel, snapshot.currency, it.paid), 12f, bold = true)
-                    flow.text(strings.getString(R.string.pdf_balance_due, snapshot.currency, it.due), 16f, bold = true)
+                    flow.text(strings.getString(paidLabel, flow.currencySymbol, it.paid), 12f, bold = true)
+                    flow.text(strings.getString(R.string.pdf_balance_due, flow.currencySymbol, it.due), 16f, bold = true)
                     flow.space(8f)
                     if (it.events.isNotEmpty()) {
                         if (it.kind == "BALANCE") flow.text(strings.getString(R.string.pdf_payments_credits), 12f, bold = true)
@@ -102,7 +103,10 @@ internal object InvoicePdf {
         val quote: Boolean,
         val strings: Context,
         val receipt: Boolean,
+        val currencySymbols: Map<String, String>,
     ) {
+        val currencySymbol: String get() = CurrencyDisplay.symbol(data.currency, strings, currencySymbols)
+        val currencyName: String get() = CurrencyDisplay.name(data.currency, strings)
         private data class PartyParagraph(val value: String, val size: Float, val bold: Boolean = false)
         private class PartyColumn(val paragraphs: List<PartyParagraph>) {
             var paragraphIndex = 0
@@ -329,7 +333,7 @@ internal object InvoicePdf {
         }
 
         private fun financialRow(label: String, amount: String) {
-            val value = "$label   ${data.currency} $amount"
+            val value = "$label   $currencySymbol $amount"
             val styled = SpannableString(value).apply {
                 val start = value.lastIndexOf(amount)
                 if (start >= 0) setSpan(StyleSpan(Typeface.BOLD), start, start + amount.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -362,7 +366,7 @@ internal object InvoicePdf {
             ensure(36f)
             if (modern) canvas.drawRoundRect(RectF(margin, y, width - margin, y + 27), 4f, 4f, Paint().apply { color = Color.rgb(232, 244, 238) })
             canvas.drawText(strings.getString(R.string.pdf_description), margin + 8, y + 18, paint(9f, true))
-            val amount = strings.getString(R.string.pdf_amount_heading, data.currency)
+            val amount = strings.getString(R.string.pdf_amount_heading, currencyName)
             canvas.drawText(amount, width - margin - 8 - paint(9f, true).measureText(amount), y + 18, paint(9f, true))
             y += 36
         }
@@ -377,7 +381,7 @@ internal object InvoicePdf {
             text(if (compact) value.detail.replace("\n", " · ") else value.detail, 9f, available = if (compact) (width - margin * 2).toInt() else 352)
             if (value.amount.isNotBlank() && !fitsColumn) {
                 // Exact values must never overlap descriptions or disappear off-page.
-                text(strings.getString(R.string.pdf_amount_row, data.currency, value.amount), 11f, true)
+                text(strings.getString(R.string.pdf_amount_row, currencyName, value.amount), 11f, true)
             }
             space(if (compact) 2f else if (classic) 4f else 8f)
             canvas.drawLine(margin, y, width - margin, y, Paint().apply { color = Color.rgb(222, 228, 224); strokeWidth = .5f })
@@ -403,7 +407,7 @@ internal object InvoicePdf {
                     )
                 }
             }
-            val value = "${data.currency} ${data.total}"
+            val value = "$currencySymbol ${data.total}"
             val label = strings.getString(when {
                 receipt -> R.string.pdf_amount_received
                 quote -> R.string.pdf_estimated_total
@@ -446,7 +450,7 @@ internal object InvoicePdf {
         /** Keep the closing balance in the total's amount column, not below its label. */
         private fun balanceDue(amount: String, size: Float) {
             text(
-                strings.getString(R.string.pdf_balance_due, data.currency, amount),
+                strings.getString(R.string.pdf_balance_due, currencySymbol, amount),
                 size,
                 true,
                 available = (width - margin * 2 - 12).toInt(),

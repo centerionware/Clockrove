@@ -225,7 +225,7 @@ void main() {
             find.text(
               NumberFormat.currency(
                 locale: 'en',
-                symbol: 'USD',
+                symbol: r'$',
                 decimalDigits: 2,
               ).format(task ? 185 : 340),
             ),

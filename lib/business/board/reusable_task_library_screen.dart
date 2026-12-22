@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../business_api.dart';
+import '../currency_catalog.dart';
 import '../business_command.dart';
 import '../../navigation/workspace_menu_button.dart';
 
@@ -95,7 +96,7 @@ class _TemplatesState extends ConsumerState<ReusableTaskLibraryScreen> {
                               ? AppMessage.quoteChargeSupplies.of(context)
                               : task.chargeType == 'LABOR'
                               ? AppMessage.quoteChargeLabor.of(context)
-                              : AppMessage.boardUnclassified.of(context)} · ${AppMessage.quoteQuantity.of(context)} ${taskQuantity(task.quantityUnits)} · ${task.currency}${task.priceMinor == null ? ' · ${AppMessage.boardPriceNotSetLong.of(context)}' : ''}',
+                              : AppMessage.boardUnclassified.of(context)} · ${AppMessage.quoteQuantity.of(context)} ${taskQuantity(task.quantityUnits)} · ${resolvedCurrencySymbol(context, task.currency)}${task.priceMinor == null ? ' · ${AppMessage.boardPriceNotSetLong.of(context)}' : ''}',
                         ),
                         onTap: () {
                           final board = ref

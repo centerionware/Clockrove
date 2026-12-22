@@ -286,7 +286,7 @@ void main() {
         find.text(
           NumberFormat.currency(
             locale: 'en',
-            symbol: 'USD',
+            symbol: r'$',
             decimalDigits: 2,
           ).format(123.45),
         ),
@@ -300,7 +300,7 @@ void main() {
       await tester.tap(find.text(englishCopy(AppMessage.reportExportPdf)));
       await tester.pumpAndSettle();
       expect(find.text('Review invoice'), findsOneWidget);
-      expect(find.text('USD 132.71'), findsOneWidget);
+      expect(find.text(r'$132.71'), findsOneWidget);
       expect(api.attempts, isEmpty);
       await tester.scrollUntilVisible(
         find.text('Create invoice'),

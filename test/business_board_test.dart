@@ -330,18 +330,21 @@ void main() {
       await _show(tester);
       await tester.tap(find.text('Install kitchen tiles'));
       await tester.pumpAndSettle();
-      final price = find.widgetWithText(TextFormField, 'Unit price (USD)');
+      final price = find.widgetWithText(
+        TextFormField,
+        'Unit price (US Dollar)',
+      );
       final quantity = find.widgetWithText(TextFormField, 'Quantity');
       expect(price, findsOneWidget);
       expect(
-        find.widgetWithText(TextFormField, 'Fixed price (USD)'),
+        find.widgetWithText(TextFormField, 'Fixed price (US Dollar)'),
         findsNothing,
       );
       expect(find.byType(TextFormField), findsNWidgets(4));
       await tester.enterText(price, '5.00');
       await tester.enterText(quantity, '26');
       await tester.pumpAndSettle();
-      expect(find.text('Task total: USD 130.00'), findsOneWidget);
+      expect(find.text('Task total: \$ 130.00'), findsOneWidget);
       await tester.enterText(quantity, '0');
       await tester.ensureVisible(find.text(englishCopy(AppMessage.save)));
       await tester.tap(find.text(englishCopy(AppMessage.save)));
@@ -362,7 +365,7 @@ void main() {
     await tester.tap(find.text('Install kitchen tiles'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Unit price (USD)'),
+      find.widgetWithText(TextFormField, 'Unit price (US Dollar)'),
       '5.00',
     );
     await tester.enterText(
@@ -414,7 +417,7 @@ void main() {
     (tester) async {
       await _show(tester);
       expect(find.text('Task board'), findsOneWidget);
-      expect(find.text('USD 1250.00'), findsOneWidget);
+      expect(find.text(r'$1,250.00'), findsOneWidget);
       expect(find.text('Due 2026-11-20'), findsOneWidget);
       expect(find.text('Price not set'), findsOneWidget);
       await tester.tap(find.byTooltip('Task actions').first);
@@ -504,7 +507,7 @@ void main() {
       await tester.tap(find.text('Install kitchen tiles'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Unit price (USD)'),
+        find.widgetWithText(TextFormField, 'Unit price (US Dollar)'),
         '5.00',
       );
       await tester.enterText(
@@ -513,7 +516,7 @@ void main() {
       );
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      expect(find.text('Task total: USD 130.00'), findsOneWidget);
+      expect(find.text('Task total: \$ 130.00'), findsOneWidget);
       await tester.runAsync(
         () => saveMapPreview(
           boundary,

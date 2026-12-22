@@ -2,7 +2,7 @@
 
 The app reads UTF-8 YAML catalogs from this directory. Each locale has its
 own file, named by its BCP 47 language tag, such as `es.yaml` or
-`zh-Hant.yaml`. Edit a value to change the translation for that locale.
+`zh-Hant.yaml`. Edit a value to change the translation for that locale. Currency names and default symbols live in each catalog's `currency.yaml` overlay (and regional overrides in `localizations/regions/`); they are generated from Unicode CLDR data so all 87 supported locales include every supported currency.
 
 When migrating a message, add its stable key to `en.yaml` and every shipped
 catalog. Run `python3 tool/flutter_catalog.py` to regenerate the typed Flutter
@@ -27,7 +27,7 @@ where the written language requires them. The shipped
 catalog test checks every registered locale for missing, extra, or empty keys.
 Run validation in GitHub Actions.
 
-The current catalog set covers 17 locales. Settings uses the phone's language
+The current catalog set covers 87 supported locale tags (71 base catalogs plus 16 regional variants). Settings uses the phone's language
 preferences by default. An explicit language is saved on the Android
 installation. English is the fallback when the device has no supported
 language. Full app copy coverage remains in progress; track uncovered surfaces

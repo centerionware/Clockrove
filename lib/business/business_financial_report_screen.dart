@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../navigation/workspace_menu_button.dart';
 import 'actual_cost_labels.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'invoice_detail_screen.dart';
 import 'report_api.dart';
 import 'report_screen.dart' show reportDate;
@@ -467,7 +468,10 @@ class _BusinessFinancialReportScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value.currency, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              localizedCurrencyName(context, value.currency),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             row(
               AppMessage.reportInvoicedSales.of(context),

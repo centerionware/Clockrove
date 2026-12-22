@@ -14,7 +14,6 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.centerionware.clockrove.invoice.TaskShareProvider
 import io.github.centerionware.clockrove.widget.TimerWidget
-import java.util.Currency
 import org.json.JSONObject
 
 /** Strict transport codec. All prices cross the channel as decimal integer strings. */
@@ -117,6 +116,14 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
         fun money(key: String): java.math.BigInteger? = nullable(key)?.let(MoneyMath::parse)
         fun quantity(): Long = if (!value.containsKey("quantityUnits")) TaskQuantityStore.one else requireNotNull(money("quantityUnits")).let { require(it.signum() > 0 && it <= java.math.BigInteger.valueOf(Long.MAX_VALUE)); it.toLong() }
         fun strings(key: String): List<String> = requireNotNull(value[key] as? List<*>).map { requireNotNull(it as? String) }
+        fun stringMap(key: String): Map<String, String> {
+            val raw = value[key] ?: return emptyMap()
+            require(raw is Map<*, *>)
+            return raw.entries.associate { (entryKey, entryValue) ->
+                require(entryKey is String && entryValue is String)
+                entryKey to entryValue
+            }
+        }
     }
     private fun historyEntry(entry: SessionHistoryStore.Entry) = mapOf(
         "id" to entry.id, "jobId" to entry.jobId, "start" to entry.start, "end" to entry.end, "timezone" to entry.timezone,
@@ -151,7 +158,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                     "bindings" to state.bindings.map { mapOf("lineId" to it.lineId, "jobId" to it.jobId, "taskId" to it.taskId, "kind" to it.kind, "originalRevision" to it.originalRevision) },
                     "jobs" to state.jobs.map { mapOf("jobId" to it.id, "name" to it.name, "mode" to it.mode, "currency" to it.currency, "archived" to it.archived) },
                     "target" to state.target?.let { target -> mapOf("jobId" to target.settings.id, "name" to target.settings.name,
-                        "mode" to target.settings.billingMode, "currency" to target.settings.currency, "digits" to Currency.getInstance(target.settings.currency).defaultFractionDigits,
+                        "mode" to target.settings.billingMode, "currency" to target.settings.currency, "digits" to CurrencyCatalog.requireDigits(target.settings.currency),
                         "archived" to target.archived, "customerId" to target.settings.customerId, "customerName" to target.customer?.name, "taxUnits" to target.effectiveTaxUnits,
                         "hourlyMinor" to target.effectiveHourlyMinor?.toString()) },
                     "tasks" to state.board?.cards.orEmpty().map { task -> mapOf("taskId" to task.id, "title" to task.title,
@@ -224,7 +231,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             }
             "sessionRevisions" -> return repository.sessionRevisions(input.string("jobId"), input.string("sessionId")).map(::historyRevision)
             "board" -> { val s = repository.boardSnapshot(input.string("jobId")); return mapOf("version" to s.version, "jobId" to s.board.jobId, "name" to s.board.name,
-                "currency" to s.board.currency, "fractionDigits" to Currency.getInstance(s.board.currency).defaultFractionDigits, "archived" to s.board.archived,
+                "currency" to s.board.currency, "fractionDigits" to CurrencyCatalog.requireDigits(s.board.currency), "archived" to s.board.archived,
                 "columns" to s.board.columns.map { mapOf("id" to it.id, "name" to it.name, "position" to it.position, "completed" to it.completed) },
                 "cards" to s.board.cards.map { mapOf("id" to it.id, "columnId" to it.columnId, "title" to it.title, "description" to it.description, "dueDate" to it.dueDate,
                     "position" to it.position, "completedMillis" to it.completedMillis, "billable" to it.billable, "priceMinor" to it.priceMinor?.toString(), "quantityUnits" to it.quantityUnits.toString(), "currency" to it.currency, "chargeType" to it.chargeType) }) }
@@ -296,7 +303,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                     "customerId" to entry.customerId, "customerName" to entry.customerName,
                     "taskId" to entry.taskId, "taskName" to entry.taskName,
                     "amountMinor" to entry.amountMinor.toString(), "currency" to entry.currency,
-                    "fractionDigits" to Currency.getInstance(entry.currency).defaultFractionDigits,
+                    "fractionDigits" to CurrencyCatalog.requireDigits(entry.currency),
                     "category" to entry.category, "occurred" to entry.occurred,
                     "timezone" to entry.timezone, "offsetSeconds" to entry.offsetSeconds,
                     "vendor" to entry.vendor, "reference" to entry.reference, "note" to entry.note,
@@ -387,7 +394,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
                 if (v.value.containsKey("hourlyBillingMode")) v.string("hourlyBillingMode") else InvoiceBillingPolicy.MINIMUM_THEN_EXACT,
                 if (v.value.containsKey("minimumBillableHours")) v.string("minimumBillableHours") else "0",
                 v.money("minimumTaskFeeMinor") ?: java.math.BigInteger.ZERO,
-                if (v.value.containsKey("defaultBillingMode")) v.string("defaultBillingMode") else BillingMode.HOURLY))
+                if (v.value.containsKey("defaultBillingMode")) v.string("defaultBillingMode") else BillingMode.HOURLY,
+                v.stringMap("currencySymbols")))
             "saveCustomer" -> repository.saveCustomer(id, version, BusinessStore.Customer(v.string("customerId"), v.string("name"), v.string("email"), v.string("phone"), v.string("address"), v.string("notes"), v.bool("archived")))
             "removeCustomer" -> repository.removeCustomer(id, version, v.string("customerId"))
             "archiveJob" -> repository.archiveJob(id, version, v.string("jobId"))
@@ -460,16 +468,16 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "copies" to context.copies.map { mapOf("id" to it.id, "kind" to it.kind, "created" to it.created,
                 "createdLabel" to ReportCsv.instant(it.created, context.timezone), "paidMinor" to it.paid, "dueMinor" to it.due) })
     }
-    private fun settings(v: BusinessStore.Settings): Map<String, Any?> = mapOf("currency" to v.currency, "fractionDigits" to Currency.getInstance(v.currency).defaultFractionDigits,
+    private fun settings(v: BusinessStore.Settings): Map<String, Any?> = mapOf("currency" to v.currency, "fractionDigits" to CurrencyCatalog.requireDigits(v.currency),
         "defaultHourlyMinor" to v.defaultHourlyMinor?.toString(), "companyName" to v.companyName, "companyEmail" to v.companyEmail, "companyPhone" to v.companyPhone,
         "companyAddress" to v.companyAddress, "companyWebsite" to v.companyWebsite, "invoiceHeader" to v.invoiceHeader, "invoiceFooter" to v.invoiceFooter,
         "invoiceStyle" to v.invoiceStyle, "emailSubject" to v.emailSubject, "emailBody" to v.emailBody, "defaultTaxUnits" to v.defaultTaxUnits, "receivablesEmail" to v.receivablesEmail,
         "defaultLocationRecording" to v.defaultLocationRecording, "hourlyBillingMode" to v.hourlyBillingMode,
         "minimumBillableHours" to v.minimumBillableHours, "minimumTaskFeeMinor" to v.minimumTaskFeeMinor.toString(),
-        "defaultBillingMode" to v.defaultBillingMode)
+        "defaultBillingMode" to v.defaultBillingMode, "currencySymbols" to v.currencySymbols)
     private fun customer(v: BusinessStore.Customer): Map<String, Any?> = mapOf("customerId" to v.id, "name" to v.name, "email" to v.email, "phone" to v.phone, "address" to v.address, "notes" to v.notes, "archived" to v.archived)
     private fun job(v: BusinessStore.JobSettings): Map<String, Any?> = mapOf("jobId" to v.id, "name" to v.name, "colorArgb" to v.colorArgb, "billingMode" to v.billingMode,
-        "currency" to v.currency, "fractionDigits" to Currency.getInstance(v.currency).defaultFractionDigits, "hourlyRateMinor" to v.hourlyRateMinor?.toString(), "customerId" to v.customerId, "customerEmailOverride" to v.customerEmailOverride, "taxUnits" to v.taxUnits,
+        "currency" to v.currency, "fractionDigits" to CurrencyCatalog.requireDigits(v.currency), "hourlyRateMinor" to v.hourlyRateMinor?.toString(), "customerId" to v.customerId, "customerEmailOverride" to v.customerEmailOverride, "taxUnits" to v.taxUnits,
         "locationRecordingOverride" to v.locationRecordingOverride, "hourlyBillingMode" to v.hourlyBillingMode,
         "minimumBillableHours" to v.minimumBillableHours, "minimumTaskFeeMinor" to v.minimumTaskFeeMinor?.toString())
     private fun minuteInstant(value: Long, zone: String): String = java.text.SimpleDateFormat(
@@ -478,7 +486,8 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
     private fun invoiceBillingPreview(s: TimerRepository.InvoiceBillingPreview): Map<String, Any?> {
         val preview = s.preview; val report = preview.report; val total = report.totals.single()
         val strings = repository.localizedStrings()
-        val digits = Currency.getInstance(total.currency).defaultFractionDigits
+        val currencySymbols = repository.businessSnapshot().settings.currencySymbols
+        val digits = CurrencyCatalog.requireDigits(total.currency)
         val subtotal = total.amountMinor?.takeIf { preview.legacy.isEmpty() }
         val tax = subtotal?.takeIf { TaxRate.valid(s.taxUnits) }?.let { TaxRate.amount(it, s.taxUnits) }
         val problem = if (!TaxRate.valid(s.taxUnits)) "INVALID_TAX_RATE" else InvoiceStore.coverageProblem(preview)
@@ -486,7 +495,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "taxUnits" to s.taxUnits, "subtotal" to subtotal?.let { InvoiceStore.amount(it, digits) },
             "tax" to tax?.let { InvoiceStore.amount(it, digits) }, "total" to tax?.let { InvoiceStore.amount(requireNotNull(subtotal).add(it), digits) },
             "problem" to problem, "mode" to total.mode,
-            "lines" to (if (problem == "INVOICE_TOO_LARGE") emptyList() else InvoiceStore.billableLines(report, strings)).map { mapOf("title" to it.title, "detail" to it.detail, "amount" to it.amount) },
+            "lines" to (if (problem == "INVOICE_TOO_LARGE") emptyList() else InvoiceStore.billableLines(report, strings, currencySymbols)).map { mapOf("title" to it.title, "detail" to it.detail, "amount" to it.amount) },
             "excluded" to preview.excluded.map { mapOf("invoiceId" to it.invoiceId, "number" to it.number, "title" to it.title,
                 "detail" to if (it.taskId != null) strings.getString(R.string.invoice_previously_invoiced_task) else "${minuteInstant(requireNotNull(it.start), report.selection.timezone)} — ${minuteInstant(requireNotNull(it.end), report.selection.timezone)}") },
             "legacy" to preview.legacy.map { mapOf("invoiceId" to it.first, "number" to it.second) })
@@ -512,7 +521,7 @@ internal class BusinessDispatch(private val repository: TimerRepository, private
             "points" to r.points.map(::point),
             "provisionalPoints" to r.provisionalPoints.map(::point),
             "tasks" to r.tasks.map { mapOf("id" to it.id, "jobId" to it.jobId, "title" to it.title, "completed" to it.completed, "priceMinor" to it.priceMinor?.toString(), "quantityUnits" to it.quantityUnits.toString(), "currency" to it.currency, "chargeType" to it.chargeType, "completedLabel" to ReportCsv.instant(it.completed, r.selection.timezone)) },
-            "totals" to r.totals.map { mapOf("jobId" to it.jobId, "jobName" to it.jobName, "mode" to it.mode, "currency" to it.currency, "fractionDigits" to Currency.getInstance(it.currency).defaultFractionDigits,
+            "totals" to r.totals.map { mapOf("jobId" to it.jobId, "jobName" to it.jobName, "mode" to it.mode, "currency" to it.currency, "fractionDigits" to CurrencyCatalog.requireDigits(it.currency),
                 "durationMillis" to it.durationMillis.toString(), "hourlyMinor" to it.hourlyMinor?.toString(), "amountMinor" to it.amountMinor?.toString(), "missingPrices" to it.missingPrices) })
     }
 

@@ -3,6 +3,7 @@ package io.github.centerionware.clockrove.invoice
 import android.content.Context
 import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.localizedContext
+import io.github.centerionware.clockrove.tracking.CurrencyDisplay
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import io.github.centerionware.clockrove.tracking.JobCreditStore
 import io.github.centerionware.clockrove.tracking.TimerRepository
@@ -21,6 +22,8 @@ internal object CreditReceipts {
         val receipt = repository.creditReceipt(jobId, creditId)
         val strings = localizedContext(context, languageTag)
         val entry = receipt.entry
+        val symbols = repository.businessSnapshot().settings.currencySymbols
+        val currencySymbol = CurrencyDisplay.symbol(entry.currency, strings, symbols)
         val locale = strings.resources.configuration.locales[0] ?: Locale.getDefault()
         val received = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
             .apply { timeZone = TimeZone.getTimeZone(entry.timezone) }
@@ -37,9 +40,9 @@ internal object CreditReceipts {
         val customerName = customer?.name.orEmpty()
         val companyName = company.companyName.ifBlank { strings.getString(R.string.app_name) }
         val greeting = if (customerName.isBlank()) {
-            strings.getString(R.string.credit_receipt_email_body_generic, number, receipt.jobName, entry.currency, amount, companyName)
+            strings.getString(R.string.credit_receipt_email_body_generic, number, receipt.jobName, currencySymbol, amount, companyName)
         } else {
-            strings.getString(R.string.credit_receipt_email_body, customerName, number, receipt.jobName, entry.currency, amount, companyName)
+            strings.getString(R.string.credit_receipt_email_body, customerName, number, receipt.jobName, currencySymbol, amount, companyName)
         }
         val snapshot = InvoiceStore.Snapshot(
             number = number,
@@ -65,7 +68,7 @@ internal object CreditReceipts {
             body = greeting,
             lines = emptyList(),
         )
-        val pdf = InvoicePdf.generate(context, snapshot, receipt.logo, "CREDIT", languageTag)
+        val pdf = InvoicePdf.generate(context, snapshot, receipt.logo, "CREDIT", languageTag, symbols)
         return InvoiceStore.Record(
             id = creditId, jobId = jobId, number = number, payload = snapshot.encode(),
             pdf = pdf, logo = receipt.logo, documentKind = "CREDIT",

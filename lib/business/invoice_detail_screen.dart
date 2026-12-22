@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'business_command.dart';
 import 'invoice_screen.dart';
 import 'invoice_lifecycle_editor.dart';
@@ -133,7 +134,12 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
             Text(title, style: Theme.of(context).textTheme.labelLarge),
             const SizedBox(height: 4),
             SelectableText(
-              '${widget.data.currency} ${money(minor, widget.data.digits)}',
+              localizedMoney(
+                context,
+                widget.data.currency,
+                minor,
+                widget.data.digits,
+              ),
               style: prominent
                   ? Theme.of(context).textTheme.headlineSmall
                   : Theme.of(context).textTheme.titleMedium,
@@ -219,8 +225,14 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
                     if (data.collectedTax != null)
                       Text(
                         AppMessage.invoiceCollectedTaxIncluded.format(context, {
-                          'currency': data.currency,
-                          'amount': money(data.collectedTax, data.digits),
+                          'currency': resolvedCurrencySymbol(
+                            context,
+                            data.currency,
+                          ),
+                          'amount': localizedDecimalValue(
+                            context,
+                            money(data.collectedTax, data.digits),
+                          ),
                         }),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -390,7 +402,12 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        '${payment.currency} ${money(payment.amount, data.digits)}',
+                        localizedMoney(
+                          context,
+                          payment.currency,
+                          payment.amount,
+                          data.digits,
+                        ),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(payment.receivedLabel),
@@ -494,10 +511,19 @@ class _InvoiceDetailState extends ConsumerState<_InvoiceDetail> {
                                   ? AppMessage.invoiceCreditTransferred
                                   : AppMessage.invoiceCopyPaid)
                               .of(context),
-                      'paid': money(copy.paid, data.digits),
+                      'paid': localizedDecimalValue(
+                        context,
+                        money(copy.paid, data.digits),
+                      ),
                       'dueLabel': AppMessage.invoiceCopyDue.of(context),
-                      'due': money(copy.due, data.digits),
-                      'currency': data.currency,
+                      'due': localizedDecimalValue(
+                        context,
+                        money(copy.due, data.digits),
+                      ),
+                      'currency': resolvedCurrencySymbol(
+                        context,
+                        data.currency,
+                      ),
                     }),
                   ].join('\n'),
                 ),

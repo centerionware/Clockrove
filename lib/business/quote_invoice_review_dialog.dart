@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'quote_invoice_api.dart';
 import 'quote_invoice_format.dart';
 import 'tax_rate.dart';
@@ -87,7 +88,7 @@ final class QuoteInvoiceReviewDialog extends StatelessWidget {
                     context,
                     taskQuantity(task.actualQuantity),
                   ),
-                  'currency': data.currency,
+                  'currency': resolvedCurrencySymbol(context, data.currency),
                   'amount': localizedDecimalValue(
                     context,
                     money(
@@ -146,7 +147,7 @@ final class QuoteInvoiceReviewDialog extends StatelessWidget {
             ),
             Text(
               AppMessage.quoteInvoiceWholeEstimate.format(context, {
-                'currency': data.currency,
+                'currency': resolvedCurrencySymbol(context, data.currency),
                 'total': localizedDecimalValue(context, accepted.total),
               }),
             ),

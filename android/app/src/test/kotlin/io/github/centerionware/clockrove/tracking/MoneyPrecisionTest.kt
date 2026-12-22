@@ -64,7 +64,7 @@ class MoneyPrecisionTest {
         assertEquals("1950000000000000000.00", invoice.taxAmount)
         assertEquals("27950000000000000000.00", invoice.total)
         assertEquals(wide.toString(), invoice.lines.single().unitPriceMinor)
-        assertTrue(invoice.body.contains("27950000000000000000.00 USD"))
+        assertTrue(invoice.body.contains("27950000000000000000.00 \$"))
         assertNull(repository.saveCard("changed", version, draft(wide.multiply(BigInteger.TEN))).conflict)
         assertEquals("NO_BILLABLE_ITEMS", repository.prepareInvoice("again", version, "another", selection).conflict)
         assertEquals(original, repository.invoice("invoice").payload)

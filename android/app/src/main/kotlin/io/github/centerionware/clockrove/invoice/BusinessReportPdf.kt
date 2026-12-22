@@ -12,6 +12,7 @@ import io.github.centerionware.clockrove.R
 import io.github.centerionware.clockrove.localizedContext
 import io.github.centerionware.clockrove.tracking.ActualCostStore
 import io.github.centerionware.clockrove.tracking.BusinessReportStore
+import io.github.centerionware.clockrove.tracking.CurrencyDisplay
 import io.github.centerionware.clockrove.tracking.InvoiceStore
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
@@ -29,7 +30,7 @@ internal object BusinessReportPdf {
     private const val RIGHT = 553f
     private const val BOTTOM = 790f
 
-    fun generate(context: Context, report: BusinessReportStore.Report): ByteArray {
+    fun generate(context: Context, report: BusinessReportStore.Report, currencySymbols: Map<String, String> = emptyMap()): ByteArray {
         val strings = localizedContext(context)
         val locale = strings.resources.configuration.locales[0] ?: Locale.getDefault()
         val rowCount = report.summaries.size + report.invoices.size + report.cash.size + report.costs.size
@@ -49,7 +50,8 @@ internal object BusinessReportPdf {
             flow.space(12f)
             flow.heading(strings.getString(R.string.report_pdf_financial_summary))
             report.summaries.forEach { value ->
-                flow.write(strings.getString(R.string.report_pdf_currency_digits, value.currency, value.digits.toString()), 12f, true)
+                val symbol = CurrencyDisplay.symbol(value.currency, strings, currencySymbols)
+                flow.write(strings.getString(R.string.report_pdf_currency_digits, CurrencyDisplay.name(value.currency, strings), value.digits.toString()), 12f, true)
                 listOf(
                     R.string.report_pdf_invoiced_sales_amount to value.invoicedSales,
                     R.string.report_pdf_cash_received_amount to value.cashReceived,
@@ -65,7 +67,7 @@ internal object BusinessReportPdf {
                     R.string.report_pdf_net_profit_amount to value.netProfit,
                     R.string.report_pdf_cash_surplus_amount to value.cashSurplus,
                 ).forEach { (label, amount) ->
-                    val formatted = "${money(amount, value.digits)} ${value.currency}"
+                    val formatted = "$symbol ${money(amount, value.digits)}"
                     flow.write(strings.getString(label, formatted), 9f)
                 }
                 flow.write(
@@ -112,11 +114,12 @@ internal object BusinessReportPdf {
             )
             if (report.invoices.isEmpty()) flow.write(strings.getString(R.string.report_pdf_no_invoice_activity), 9f)
             report.invoices.forEach { value ->
+                val symbol = CurrencyDisplay.symbol(value.currency, strings, currencySymbols)
                 val occurred = dateTime(value.occurred, report.selection.timezone, locale)
                 val amount = value.salesMinor?.let {
-                    strings.getString(R.string.report_pdf_sales_amount, "${money(it, value.digits)} ${value.currency}")
+                    strings.getString(R.string.report_pdf_sales_amount, "$symbol ${money(it, value.digits)}")
                 } ?: value.legacyTotalMinor?.let {
-                    strings.getString(R.string.report_pdf_legacy_total, "${money(it, value.digits)} ${value.currency}")
+                    strings.getString(R.string.report_pdf_legacy_total, "$symbol ${money(it, value.digits)}")
                 } ?: strings.getString(R.string.report_pdf_amount_unavailable)
                 val tax = value.taxMinor?.let { money(it, value.digits) }
                     ?: strings.getString(R.string.report_pdf_amount_unavailable)
@@ -140,6 +143,7 @@ internal object BusinessReportPdf {
             )
             if (report.cash.isEmpty()) flow.write(strings.getString(R.string.report_pdf_no_cash_activity), 9f)
             report.cash.forEach { value ->
+                val symbol = CurrencyDisplay.symbol(value.currency, strings, currencySymbols)
                 val title = when (value.kind) {
                     "TRANSFER" -> strings.getString(R.string.report_pdf_credit_transfer_title, value.number)
                     "REVERSAL" -> strings.getString(R.string.report_pdf_payment_correction_title, value.number)
@@ -151,11 +155,11 @@ internal object BusinessReportPdf {
                 flow.write("$title · $occurred", 10f, true)
                 val cashAmount = strings.getString(
                     R.string.report_pdf_cash_amount,
-                    "${money(value.cashMinor, value.digits)} ${value.currency}",
+                    "$symbol ${money(value.cashMinor, value.digits)}",
                 )
                 val creditAmount = strings.getString(
                     R.string.report_pdf_credit_amount,
-                    "${money(value.creditMinor, value.digits)} ${value.currency}",
+                    "$symbol ${money(value.creditMinor, value.digits)}",
                 )
                 flow.write(
                     "${value.customer.ifBlank { value.job }} · $cashAmount · $creditAmount · " +
@@ -174,10 +178,11 @@ internal object BusinessReportPdf {
             )
             if (report.costs.isEmpty()) flow.write(strings.getString(R.string.report_pdf_no_recorded_costs), 9f)
             report.costs.forEach { value ->
+                val symbol = CurrencyDisplay.symbol(value.currency, strings, currencySymbols)
                 val category = strings.getString(costCategoryResource(value.category))
                 val occurred = dateTime(value.occurred, value.timezone, locale)
                 flow.write(
-                    "$category · ${money(value.amountMinor, value.digits)} ${value.currency} · $occurred · ${value.timezone}",
+                    "$category · $symbol ${money(value.amountMinor, value.digits)} · $occurred · ${value.timezone}",
                     10f,
                     true,
                 )

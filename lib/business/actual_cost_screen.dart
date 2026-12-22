@@ -194,7 +194,12 @@ class _ActualCostScreenState extends ConsumerState<ActualCostScreen>
                     trailing: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 132),
                       child: Text(
-                        '${entry.currency} ${money(entry.amountMinor, entry.digits)}',
+                        localizedMoney(
+                          context,
+                          entry.currency,
+                          entry.amountMinor,
+                          entry.digits,
+                        ),
                         textAlign: TextAlign.end,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),

@@ -128,7 +128,7 @@ internal class BackupExportStore(
 
     companion object {
         const val ARCHIVE_FORMAT_VERSION = 2
-        const val CURRENT_SCHEMA_VERSION = 20
+        const val CURRENT_SCHEMA_VERSION = 21
         const val MAX_SNAPSHOT_BYTES = 281_474_976_645_120L
         const val MAX_PAGE_BYTES = 256 * 1024
         const val MIN_PAGE_BYTES = 1024

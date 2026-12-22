@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/destination_row.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 import 'job_screen.dart';
 import 'quote_scope_api.dart';
 import 'quote_scope_form_screen.dart';
@@ -128,7 +129,10 @@ class _QuoteConversionScreenState extends ConsumerState<QuoteConversionScreen> {
                   label: item.rate == null
                       ? AppMessage.quoteScopeFixedPriceItems.of(context)
                       : AppMessage.quoteScopeAgreedRate.format(context, {
-                          'currency': issued.draft.currency,
+                          'currency': resolvedCurrencySymbol(
+                            context,
+                            issued.draft.currency,
+                          ),
                           'rate': localizedDecimalValue(
                             context,
                             money(item.rate, issued.digits),

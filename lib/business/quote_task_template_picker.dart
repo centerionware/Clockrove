@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'business_api.dart';
+import 'currency_catalog.dart';
 
 Future<TaskTemplate?> chooseQuoteTaskTemplate({
   required BuildContext context,
@@ -104,7 +105,10 @@ Future<TaskTemplate?> chooseQuoteTaskTemplate({
                                 AppMessage.quoteTemplatePriceUnset.of(context)
                               else
                                 AppMessage.quoteTemplateEach.format(context, {
-                                  'currency': template.currency,
+                                  'currency': resolvedCurrencySymbol(
+                                    context,
+                                    template.currency,
+                                  ),
                                   'amount': localizedDecimalValue(
                                     context,
                                     money(

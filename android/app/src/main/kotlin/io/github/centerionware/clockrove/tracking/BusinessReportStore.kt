@@ -4,7 +4,6 @@ import android.database.sqlite.SQLiteDatabase
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
-import java.util.Currency
 import java.util.TimeZone
 import org.json.JSONObject
 
@@ -149,7 +148,7 @@ internal object BusinessReportStore {
     )
 
     private class Accumulator(val currency: String) {
-        val digits = Currency.getInstance(currency).defaultFractionDigits
+        val digits = CurrencyCatalog.requireDigits(currency)
         var sales = BigInteger.ZERO
         var cash = BigInteger.ZERO
         var taxBilled = BigInteger.ZERO
@@ -400,7 +399,7 @@ internal object BusinessReportStore {
                 if (cursor.isNull(3)) null else cursor.getString(3), cursor.getString(4),
                 if (cursor.isNull(5)) null else cursor.getString(5), cursor.getString(6),
                 cursor.getLong(10), cursor.getString(11), cursor.getInt(12), cursor.getString(8),
-                Currency.getInstance(cursor.getString(8)).defaultFractionDigits, cursor.getString(9),
+                CurrencyCatalog.requireDigits(cursor.getString(8)), cursor.getString(9),
                 MoneyMath.parse(cursor.getString(7)), cursor.getString(13), cursor.getString(14), cursor.getString(15),
             ))
         } }

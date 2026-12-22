@@ -226,21 +226,21 @@ void main() {
         const InvoicePaymentEditor(invoiceId: 'invoice'),
       );
       await tester.enterText(
-        find.widgetWithText(TextField, 'Payment amount (USD)'),
+        find.widgetWithText(TextField, 'Payment amount (US Dollar)'),
         '30.001',
       );
       await _reveal(tester, 'Confirm payment');
       await tester.tap(find.text('Confirm payment'));
       await tester.pumpAndSettle();
       expect(api.calls, isEmpty);
-      await _reveal(tester, 'Payment amount (USD)');
+      await _reveal(tester, 'Payment amount (US Dollar)');
       final field = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Payment amount (USD)'),
+        find.widgetWithText(TextField, 'Payment amount (US Dollar)'),
       );
       expect(field.controller!.text, '30.001');
       expect(field.decoration!.errorText, contains('2 decimal places'));
       await tester.enterText(
-        find.widgetWithText(TextField, 'Payment amount (USD)'),
+        find.widgetWithText(TextField, 'Payment amount (US Dollar)'),
         '30.00',
       );
       await _reveal(tester, 'Confirm payment');
@@ -259,7 +259,7 @@ void main() {
     final api = _Payments();
     await _show(tester, api, const InvoicePaymentEditor(invoiceId: 'invoice'));
     await tester.enterText(
-      find.widgetWithText(TextField, 'Payment amount (USD)'),
+      find.widgetWithText(TextField, 'Payment amount (US Dollar)'),
       '.01',
     );
     await _reveal(tester, 'Confirm payment');
@@ -283,7 +283,7 @@ void main() {
         events: events.stream,
       );
       final amount = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Payment amount (USD)'),
+        find.widgetWithText(TextField, 'Payment amount (US Dollar)'),
       );
       expect(amount.controller!.text, '107.50');
       await _reveal(tester, 'Confirm payment');

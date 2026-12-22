@@ -29,6 +29,7 @@ void main(List<String> arguments) {
     }
   }
   for (final file in _files('android/app/src/main/kotlin', '.kt')) {
+    if (file.path.endsWith('/CurrencyCatalog.kt')) continue;
     for (final candidate in auditKotlinPresentation(file.readAsStringSync())) {
       report('${file.path}:${candidate.line}', candidate.text);
     }
@@ -218,7 +219,7 @@ bool _isMachineDartValue(String source, int offset, int end, String text) {
   final isProtocolChannel = RegExp(r'^clockrove/[a-z0-9_-]+/v\d+$')
       .hasMatch(value);
   final isBusinessRecordKey = RegExp(
-    r'^(?:quote-invoice/|void-|balance-|receipt-|task/|scope/)[A-Za-z0-9_/\- ]*$',
+    r'^(?:quote-invoice/|currency-symbol/|void-|balance-|receipt-|task/|scope/)[A-Za-z0-9_/\- ]*$',
   ).hasMatch(value);
   final isUriHost =
       RegExp(r'^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(value) &&

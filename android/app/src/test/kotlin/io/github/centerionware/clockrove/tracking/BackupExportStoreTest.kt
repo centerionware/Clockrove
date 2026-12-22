@@ -263,10 +263,10 @@ class BackupExportStoreTest {
         ).conflict)
 
         val info = exportStore.info(database)
-        assertEquals(20, info.schemaVersion)
+        assertEquals(21, info.schemaVersion)
         assertTrue(info.portableTables.contains("location_deletion_ranges"))
         val started = exportStore.start(database)
-        assertEquals(20, started.schemaVersion)
+        assertEquals(21, started.schemaVersion)
         val records = readAll(started.snapshotId)
         val rangeRecord = records.single {
             it["table"] == "location_deletion_ranges" && values(it)["job_id"] == jobId

@@ -128,6 +128,31 @@ class BusinessCommandsTest {
         assertEquals("INVALID_JOB", job(detail.settings.copy(customerEmailOverride = "bad\naddress@example.test")).conflict)
         assertEquals(before, detail)
     }
+    @Test fun currencySymbolsPersistValidateAndJoinCommandFingerprints() {
+        val value = settings.copy(currencySymbols = mapOf("USD" to "US\$", "EUR" to "€"))
+        assertNull(save(value).conflict)
+        assertEquals(value.currencySymbols, settings.currencySymbols)
+        assertEquals("US\$", detailsSymbol("USD"))
+        assertEquals("€", detailsSymbol("EUR"))
+        inspect { db ->
+            val stored = db.rawQuery("SELECT currency_symbols FROM app_settings WHERE id=1", null).use { it.moveToFirst(); it.getString(0) }
+            assertEquals("{\"EUR\":\"€\",\"USD\":\"US\$\"}", stored)
+        }
+        val before = repository.businessSnapshot()
+        for (bad in listOf(
+            mapOf("USD" to ""),
+            mapOf("USD" to "x".repeat(17)),
+            mapOf("USD" to "line\nbreak"),
+            mapOf("bad" to "\$"),
+        )) {
+            assertEquals("INVALID_SETTINGS", save(before.settings.copy(currencySymbols = bad)).conflict)
+            assertEquals(before, repository.businessSnapshot())
+        }
+        val repeated = value.copy(companyName = "Synthetic changed")
+        assertNull(save(repeated).conflict)
+        assertEquals("€", detailsSymbol("EUR"))
+    }
+    private fun detailsSymbol(code: String): String? = repository.businessSnapshot().settings.currencySymbols[code]
     @Test fun failedSettingsRevisionRollsBackDataVersionAndCommandReceipt() {
         val before = repository.businessSnapshot()
         inspect { it.execSQL("CREATE TRIGGER fail_revision BEFORE INSERT ON entity_revisions WHEN NEW.kind='settings' BEGIN SELECT RAISE(ABORT,'synthetic failure'); END") }

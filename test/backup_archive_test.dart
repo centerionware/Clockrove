@@ -45,7 +45,7 @@ void main() {
     test(
       'accepts and round trips the current database schema version',
       () async {
-        expect(BackupArchiveCodec.latestSchemaVersion, 20);
+        expect(BackupArchiveCodec.latestSchemaVersion, 21);
         final archive = await BackupArchiveCodec.encode(
           schemaVersion: BackupArchiveCodec.latestSchemaVersion,
           stateVersion: 0,
