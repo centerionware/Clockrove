@@ -42,7 +42,11 @@ internal object RevisionDataRepair {
                 "quote_draft" -> listOf("quote_id", "payload")
                 else -> payloadColumns
             }
-            db.query(table, queryColumns.toTypedArray(), null, null, null, null, null).use { rows ->
+            require(table in BackupImportStore.revisionDataTables.values && queryColumns.all(SqlIdent::isValid)) { "INVALID_SQL_IDENTIFIER" }
+            db.rawQuery(
+                "SELECT " + SqlIdent.columnsSchema(queryColumns) + " FROM " + SqlIdent.quote(table, BackupImportStore.revisionDataTables.values),
+                null,
+            ).use { rows ->
                 while (rows.moveToNext()) {
                     val row = queryColumns.mapIndexed { index, name ->
                         name to cursorValue(rows, index)

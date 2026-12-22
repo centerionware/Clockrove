@@ -224,6 +224,7 @@ internal class BackupImportStore(
             "validation_parents",
             "validation_revisions",
         )
+        internal val localIdentifierTables = setOf("jobs", "job_deletions", "location_points", "task_comments")
         internal const val FILE_PREFIX = "clockrove-import-"
         internal val idPattern = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         internal val blobIdPattern = Regex("[A-Za-z0-9_-]{43}")
@@ -882,10 +883,6 @@ internal class BackupImportStore(
         if (!it.moveToFirst()) throw Failure("STORAGE_UNAVAILABLE", "The local backup state is unavailable.")
         it.getLong(0)
     }
-
-
-
-    internal fun quote(identifier: String): String = "\"" + identifier.replace("\"", "\"\"") + "\""
 }
 
 /** Keeps restore diagnostics single-line, bounded and free of archive payloads. */

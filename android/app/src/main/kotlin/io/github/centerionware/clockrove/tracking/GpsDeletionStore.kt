@@ -54,14 +54,14 @@ internal object GpsDeletionStore {
     }
 
     fun count(db: SQLiteDatabase, range: Range): Long {
-        val jobFilter = if (range.jobId == null) "" else " AND s.job_id=?"
-        val args = buildList {
-            add(range.startUtcMillis.toString())
-            add(range.endUtcMillis.toString())
-            range.jobId?.let(::add)
-        }.toTypedArray()
+        val args = arrayOf(
+            range.startUtcMillis.toString(),
+            range.endUtcMillis.toString(),
+            if (range.jobId == null) "0" else "1",
+            range.jobId.orEmpty(),
+        )
         return db.rawQuery(
-            "SELECT COUNT(*) FROM location_points p JOIN sessions s ON s.id=p.session_id WHERE p.measured_ms>=? AND p.measured_ms<?$jobFilter",
+            "SELECT COUNT(*) FROM location_points p JOIN sessions s ON s.id=p.session_id WHERE p.measured_ms>=? AND p.measured_ms<? AND (CAST(? AS INTEGER)=0 OR s.job_id=?)",
             args,
         ).use { rows -> check(rows.moveToFirst()); rows.getLong(0) }
     }
@@ -127,16 +127,17 @@ internal object GpsDeletionStore {
     }
 
     private fun pointBatch(db: SQLiteDatabase, range: Range, afterId: String?): List<Point> {
-        val idFilter = if (afterId == null) "" else " AND p.id>?"
-        val jobFilter = if (range.jobId == null) "" else " AND s.job_id=?"
-        val args = buildList {
-            add(range.startUtcMillis.toString())
-            add(range.endUtcMillis.toString())
-            afterId?.let(::add)
-            range.jobId?.let(::add)
-        }.toTypedArray()
+        val args = arrayOf(
+            range.startUtcMillis.toString(),
+            range.endUtcMillis.toString(),
+            if (afterId == null) "0" else "1",
+            afterId.orEmpty(),
+            if (range.jobId == null) "0" else "1",
+            range.jobId.orEmpty(),
+            POINT_BATCH_SIZE.toString(),
+        )
         return db.rawQuery(
-            "SELECT p.id,p.session_id,s.job_id FROM location_points p JOIN sessions s ON s.id=p.session_id WHERE p.measured_ms>=? AND p.measured_ms<?$idFilter$jobFilter ORDER BY p.id LIMIT $POINT_BATCH_SIZE",
+            "SELECT p.id,p.session_id,s.job_id FROM location_points p JOIN sessions s ON s.id=p.session_id WHERE p.measured_ms>=? AND p.measured_ms<? AND (CAST(? AS INTEGER)=0 OR p.id>?) AND (CAST(? AS INTEGER)=0 OR s.job_id=?) ORDER BY p.id LIMIT ?",
             args,
         ).use { rows -> buildList {
             while (rows.moveToNext()) add(Point(rows.getString(0), rows.getString(1), rows.getString(2)))

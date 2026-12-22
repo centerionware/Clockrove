@@ -61,11 +61,10 @@ internal object ActualCostStore {
 
     private data class Stored(val entry: Entry, val deleted: Long?)
 
-    private fun amountColumn() = "amount_minor TEXT NOT NULL CHECK(typeof(amount_minor)='text' AND length(amount_minor) BETWEEN 1 AND ${MoneyMath.maxDigits} AND (amount_minor='0' OR (substr(amount_minor,1,1) BETWEEN '1' AND '9' AND amount_minor NOT GLOB '*[^0-9]*')))"
+    private const val AMOUNT_COLUMN = "amount_minor TEXT NOT NULL CHECK(typeof(amount_minor)='text' AND length(amount_minor) BETWEEN 1 AND 1024 AND (amount_minor='0' OR (substr(amount_minor,1,1) BETWEEN '1' AND '9' AND amount_minor NOT GLOB '*[^0-9]*')))"
 
     fun install(db: SQLiteDatabase) {
-        val amount = amountColumn()
-        db.execSQL("CREATE TABLE actual_costs(id TEXT PRIMARY KEY NOT NULL,job_id TEXT,job_name TEXT NOT NULL,customer_id TEXT,customer_name TEXT NOT NULL DEFAULT '',task_id TEXT,task_name TEXT NOT NULL,$amount,currency TEXT NOT NULL,category TEXT NOT NULL CHECK(category IN('MATERIALS','SUBCONTRACT_LABOR','OTHER_DIRECT','OVERHEAD')),occurred_ms INTEGER NOT NULL CHECK(occurred_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),vendor TEXT NOT NULL,reference TEXT NOT NULL,note TEXT NOT NULL,created_ms INTEGER NOT NULL CHECK(created_ms>=0),updated_ms INTEGER NOT NULL CHECK(updated_ms>=created_ms),deleted_ms INTEGER CHECK(deleted_ms IS NULL OR deleted_ms>=created_ms),CHECK(task_id IS NULL OR job_id IS NOT NULL))")
+        db.execSQL("CREATE TABLE actual_costs(id TEXT PRIMARY KEY NOT NULL,job_id TEXT,job_name TEXT NOT NULL,customer_id TEXT,customer_name TEXT NOT NULL DEFAULT '',task_id TEXT,task_name TEXT NOT NULL,$AMOUNT_COLUMN,currency TEXT NOT NULL,category TEXT NOT NULL CHECK(category IN('MATERIALS','SUBCONTRACT_LABOR','OTHER_DIRECT','OVERHEAD')),occurred_ms INTEGER NOT NULL CHECK(occurred_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),vendor TEXT NOT NULL,reference TEXT NOT NULL,note TEXT NOT NULL,created_ms INTEGER NOT NULL CHECK(created_ms>=0),updated_ms INTEGER NOT NULL CHECK(updated_ms>=created_ms),deleted_ms INTEGER CHECK(deleted_ms IS NULL OR deleted_ms>=created_ms),CHECK(task_id IS NULL OR job_id IS NOT NULL))")
         db.execSQL("CREATE INDEX actual_costs_date ON actual_costs(occurred_ms,id)")
         db.execSQL("CREATE INDEX actual_costs_job_date ON actual_costs(job_id,occurred_ms,id)")
         db.execSQL("CREATE INDEX actual_costs_customer_date ON actual_costs(customer_id,occurred_ms,id)")
@@ -82,7 +81,7 @@ internal object ActualCostStore {
     }
 
     private fun snapshotRetained(db: SQLiteDatabase, at: Long, origin: String) {
-        db.query("actual_costs", revisionColumns.toTypedArray(), null, null, null, null, "id").use { rows ->
+        db.rawQuery("SELECT " + SqlIdent.columnsSchema(revisionColumns) + " FROM actual_costs ORDER BY id", null).use { rows ->
             while (rows.moveToNext()) {
                 val values = revisionColumns.mapIndexed { index, name ->
                     name to when (rows.getType(index)) {

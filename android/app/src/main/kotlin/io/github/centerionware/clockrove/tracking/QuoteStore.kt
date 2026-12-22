@@ -84,16 +84,31 @@ internal object QuoteStore {
         require(validDate(today) && limit in 1..50 && (before == null || before.created >= 0 && ids.matches(before.id))) { "INVALID_QUOTE_PAGE" }
         // Metadata only: a valid draft plus issued document can exceed one cursor window.
         require(status == null || status in setOf("DRAFT", "ISSUED", "ACCEPTED", "DECLINED", "EXPIRED")) { "INVALID_QUOTE_PAGE" }
-        val cursor = if (before == null) "" else "AND (q.created_ms<? OR (q.created_ms=? AND q.id<?))"
-        val state = "CASE WHEN d.quote_id IS NOT NULL THEN 'DRAFT' WHEN c.decision IS NOT NULL THEN c.decision WHEN r.valid_until IS NOT NULL AND r.valid_until<? THEN 'EXPIRED' ELSE 'ISSUED' END"
         val args = mutableListOf(status.orEmpty(), today, status.orEmpty())
-        val jobFilter = if (jobId == null) "" else {
-            args.addAll(listOf(jobId, jobId))
-            "AND (CASE WHEN d.quote_id IS NOT NULL THEN d.job_id ELSE r.job_id END=? OR EXISTS(SELECT 1 FROM quote_scope_lines s WHERE s.quote_id=q.id AND s.job_id=?))"
+        if (jobId == null) {
+            args.addAll(listOf("0", "", ""))
+        } else {
+            args.addAll(listOf("1", jobId, jobId))
         }
-        if (before != null) args.addAll(listOf(before.created.toString(), before.created.toString(), before.id))
+        if (before == null) {
+            args.addAll(listOf("0", "0", "0", ""))
+        } else {
+            args.addAll(listOf("1", before.created.toString(), before.created.toString(), before.id))
+        }
         args.add((limit + 1).toString())
-        val keys = db.rawQuery("SELECT q.id,q.created_ms FROM quotes q LEFT JOIN quote_drafts d ON d.quote_id=q.id LEFT JOIN quote_revisions r ON r.quote_id=q.id AND r.revision=(SELECT MAX(x.revision) FROM quote_revisions x WHERE x.quote_id=q.id) LEFT JOIN quote_decisions c ON c.quote_id=r.quote_id AND c.revision=r.revision WHERE (?='' OR $state=?) $jobFilter $cursor ORDER BY q.created_ms DESC,q.id DESC LIMIT ?", args.toTypedArray()).use { rows -> buildList {
+        val keys = db.rawQuery(
+            "SELECT q.id,q.created_ms FROM quotes q " +
+                "LEFT JOIN quote_drafts d ON d.quote_id=q.id " +
+                "LEFT JOIN quote_revisions r ON r.quote_id=q.id AND r.revision=(SELECT MAX(x.revision) FROM quote_revisions x WHERE x.quote_id=q.id) " +
+                "LEFT JOIN quote_decisions c ON c.quote_id=r.quote_id AND c.revision=r.revision " +
+                "WHERE (?='' OR CASE WHEN d.quote_id IS NOT NULL THEN 'DRAFT' WHEN c.decision IS NOT NULL THEN c.decision " +
+                "WHEN r.valid_until IS NOT NULL AND r.valid_until<? THEN 'EXPIRED' ELSE 'ISSUED' END=?) " +
+                "AND (CAST(? AS INTEGER)=0 OR CASE WHEN d.quote_id IS NOT NULL THEN d.job_id ELSE r.job_id END=? " +
+                "OR EXISTS(SELECT 1 FROM quote_scope_lines s WHERE s.quote_id=q.id AND s.job_id=?)) " +
+                "AND (CAST(? AS INTEGER)=0 OR q.created_ms<? OR (q.created_ms=? AND q.id<?)) " +
+                "ORDER BY q.created_ms DESC,q.id DESC LIMIT ?",
+            args.toTypedArray(),
+        ).use { rows -> buildList {
                 while (rows.moveToNext()) add(Cursor(rows.getLong(1), rows.getString(0)))
             } }
         val summaries = keys.take(limit).map { key ->
@@ -145,9 +160,10 @@ internal object QuoteStore {
         db.execSQL("CREATE TRIGGER quote_pdf_retained BEFORE DELETE ON quote_pdfs BEGIN SELECT RAISE(ABORT,'Issued quote PDF is retained'); END")
         QuoteScopeStore.install(db)
         QuoteInvoiceStore.install(db)
-        for (table in listOf("quote_revisions", "quote_decisions")) for (event in listOf("UPDATE", "DELETE")) {
-            db.execSQL("CREATE TRIGGER ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Issued quote history is immutable'); END")
-        }
+        db.execSQL("CREATE TRIGGER quote_revisions_immutable_update BEFORE UPDATE ON quote_revisions BEGIN SELECT RAISE(ABORT,'Issued quote history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_revisions_immutable_delete BEFORE DELETE ON quote_revisions BEGIN SELECT RAISE(ABORT,'Issued quote history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_decisions_immutable_update BEFORE UPDATE ON quote_decisions BEGIN SELECT RAISE(ABORT,'Issued quote history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_decisions_immutable_delete BEFORE DELETE ON quote_decisions BEGIN SELECT RAISE(ABORT,'Issued quote history is immutable'); END")
     }
     fun draft(db: SQLiteDatabase, id: String): Draft? = db.rawQuery("SELECT payload FROM quote_drafts WHERE quote_id=?", arrayOf(id)).use {
         if (it.moveToFirst()) Draft.decode(it.getString(0)) else null

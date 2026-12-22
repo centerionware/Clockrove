@@ -79,14 +79,18 @@ internal object BusinessStore {
         emptyMap()
     }
 
-    fun settings(db: SQLiteDatabase): Settings = db.rawQuery("SELECT ${(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols").joinToString(",")} FROM app_settings WHERE id=1", null).use {
+    fun settings(db: SQLiteDatabase): Settings = db.rawQuery(
+        "SELECT ${SqlIdent.columns(BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols", BusinessSchema.settingsColumns)} FROM app_settings WHERE id=1", null
+    ).use {
         check(it.moveToFirst())
         val billing = InvoiceBillingPolicyStore.defaults(db)
         Settings(it.getString(0), MoneyStore.read(db, "settings_money", "1", if (it.isNull(1)) null else it.getString(1)), it.getString(2), it.getString(3),
             it.getString(4), it.getString(5), it.getString(6), it.getString(7), it.getString(8), it.getString(9), it.getString(10), it.getString(11), BillingTaxStore.defaultUnits(db), InvoicePaymentStore.accountingEmail(db), LocationRecordingStore.defaultEnabled(db),
             billing.hourlyMode, billing.minimumHours, billing.taskMinimumMinor, it.getString(12), decodeCurrencySymbols(it.getString(13)))
     }
-    fun customers(db: SQLiteDatabase): List<Customer> = db.rawQuery("SELECT ${customerColumns.joinToString(",")} FROM customers ORDER BY archived,name,id", null).use { rows ->
+    fun customers(db: SQLiteDatabase): List<Customer> = db.rawQuery(
+        "SELECT ${SqlIdent.columns(customerColumns, customerColumns)} FROM customers ORDER BY archived,name,id", null
+    ).use { rows ->
         buildList { while (rows.moveToNext()) add(Customer(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getString(4), rows.getString(5), rows.getInt(6) != 0)) }
     }
     fun job(db: SQLiteDatabase, id: String): JobDetail = db.rawQuery("SELECT name,color_argb,billing_mode,currency,hourly_rate_minor,customer_id,customer_email_override,archived,archived_ms FROM jobs WHERE id=?", arrayOf(id)).use {
@@ -134,8 +138,10 @@ internal object BusinessStore {
         if (!InvoiceEmailTemplate.valid(value.emailBody, subject = false)) return "INVALID_EMAIL_BODY"
         val columns = BusinessSchema.settingsColumns.drop(1).take(12) + "default_billing_mode" + "currency_symbols"
         // Existing jobs keep their own currency; a new default never converts existing money.
-        db.execSQL("UPDATE app_settings SET ${columns.joinToString(",") { "$it=?" }} WHERE id=1",
-            (value.storedValues() + value.defaultBillingMode + value.currencySymbolsJson()).toTypedArray())
+        db.execSQL(
+            "UPDATE app_settings SET ${SqlIdent.assignments(columns, BusinessSchema.settingsColumns)} WHERE id=1",
+            (value.storedValues() + value.defaultBillingMode + value.currencySymbolsJson()).toTypedArray(),
+        )
         MoneyStore.save(db, "settings_money", "1", null, value.defaultHourlyMinor, at)
         BillingTaxStore.saveDefault(db, value.defaultTaxUnits, at)
         InvoicePaymentStore.saveAccountingEmail(db, value.receivablesEmail, at)

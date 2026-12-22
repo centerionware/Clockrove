@@ -6,6 +6,8 @@ import java.util.UUID
 
 /** SQL helpers used only under TimerRepository's serialized transaction boundary. */
 internal object GeofenceStore {
+    private val siteTables = setOf("work_sites", "work_sites_new")
+
     data class Site(val id: String, val jobId: String, val name: String,
         val latitude: Double, val longitude: Double, val radiusMeters: Double = 150.0,
         val enabled: Boolean = true, val registrationKey: String = "")
@@ -39,13 +41,22 @@ internal object GeofenceStore {
     }
 
     private fun createSiteTable(db: SQLiteDatabase, table: String) {
-        require(table == "work_sites" || table == "work_sites_new")
-        db.execSQL("CREATE TABLE $table(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),name TEXT NOT NULL,latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180),radius REAL NOT NULL CHECK(radius BETWEEN 1.8 AND 10000),enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),registration_key TEXT NOT NULL UNIQUE,presence TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK(presence IN('UNKNOWN','INSIDE','OUTSIDE')),observed_ms INTEGER,CHECK((presence='UNKNOWN' AND observed_ms IS NULL) OR (presence!='UNKNOWN' AND observed_ms IS NOT NULL)))")
+        db.execSQL("CREATE TABLE ${SqlIdent.quote(table, siteTables)}(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),name TEXT NOT NULL,latitude REAL NOT NULL CHECK(latitude BETWEEN -90 AND 90),longitude REAL NOT NULL CHECK(longitude BETWEEN -180 AND 180),radius REAL NOT NULL CHECK(radius BETWEEN 1.8 AND 10000),enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),registration_key TEXT NOT NULL UNIQUE,presence TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK(presence IN('UNKNOWN','INSIDE','OUTSIDE')),observed_ms INTEGER,CHECK((presence='UNKNOWN' AND observed_ms IS NULL) OR (presence!='UNKNOWN' AND observed_ms IS NOT NULL)))")
     }
 
     fun sites(db: SQLiteDatabase, enabledOnly: Boolean = false): List<Site> {
-        val filter = if (enabledOnly) " AND s.enabled=1 AND p.enabled=1" else ""
-        return db.rawQuery("SELECT s.id,s.job_id,s.name,s.latitude,s.longitude,s.radius,s.enabled,s.registration_key FROM work_sites s JOIN jobs j ON j.id=s.job_id LEFT JOIN automation_policies p ON p.job_id=s.job_id WHERE j.archived=0$filter ORDER BY s.job_id,s.id", null).use { cursor ->
+        val rows = if (enabledOnly) {
+            db.rawQuery(
+                "SELECT s.id,s.job_id,s.name,s.latitude,s.longitude,s.radius,s.enabled,s.registration_key FROM work_sites s JOIN jobs j ON j.id=s.job_id LEFT JOIN automation_policies p ON p.job_id=s.job_id WHERE j.archived=0 AND s.enabled=1 AND p.enabled=1 ORDER BY s.job_id,s.id",
+                null,
+            )
+        } else {
+            db.rawQuery(
+                "SELECT s.id,s.job_id,s.name,s.latitude,s.longitude,s.radius,s.enabled,s.registration_key FROM work_sites s JOIN jobs j ON j.id=s.job_id LEFT JOIN automation_policies p ON p.job_id=s.job_id WHERE j.archived=0 ORDER BY s.job_id,s.id",
+                null,
+            )
+        }
+        return rows.use { cursor ->
             buildList { while (cursor.moveToNext()) add(Site(cursor.getString(0), cursor.getString(1),
                 cursor.getString(2), cursor.getDouble(3), cursor.getDouble(4), cursor.getDouble(5),
                 cursor.getInt(6) != 0, cursor.getString(7))) }
@@ -86,9 +97,17 @@ internal object GeofenceStore {
             db.execSQL("UPDATE work_sites SET registration_key=?,presence='UNKNOWN',observed_ms=NULL WHERE id=?",
                 arrayOf(UUID.randomUUID().toString(), it.id))
         }
-        val membership = if (resetMembership) ",armed=0,suppressed=0,last_presence='UNKNOWN'" else ""
-        db.execSQL("UPDATE automation_policies SET configured_ms=?,facts_since_ms=?$membership WHERE job_id=?",
-            arrayOf<Any?>(now, now, jobId))
+        if (resetMembership) {
+            db.execSQL(
+                "UPDATE automation_policies SET configured_ms=?,facts_since_ms=?,armed=0,suppressed=0,last_presence='UNKNOWN' WHERE job_id=?",
+                arrayOf<Any?>(now, now, jobId),
+            )
+        } else {
+            db.execSQL(
+                "UPDATE automation_policies SET configured_ms=?,facts_since_ms=? WHERE job_id=?",
+                arrayOf<Any?>(now, now, jobId),
+            )
+        }
         if (clearDeparture)
             db.execSQL("DELETE FROM pending_departure WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(jobId))
     }

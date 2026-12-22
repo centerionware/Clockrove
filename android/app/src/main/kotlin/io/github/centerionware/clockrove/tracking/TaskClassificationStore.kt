@@ -14,8 +14,10 @@ internal object TaskClassification {
 
 /** Adds explicit historical review state without assuming old charges were labor. */
 internal object TaskClassificationStore {
+    private val classificationTables = setOf("kanban_cards", "task_templates")
+
     private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
-        db.rawQuery("PRAGMA table_info($table)", null).use { rows ->
+        db.rawQuery("PRAGMA table_info(${SqlIdent.quote(table, classificationTables)})", null).use { rows ->
             var found = false
             while (rows.moveToNext()) if (rows.getString(1) == column) found = true
             found

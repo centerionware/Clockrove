@@ -524,20 +524,20 @@ internal fun BackupImportStore.findLocalRow(
         spec: BackupExportStore.ImportTable,
         values: Map<String, Any?>,
     ): PreviewPlannerLocalRow? {
-        val where = spec.primaryKey.joinToString(" AND ") { quote(it) + "=?" }
+        require(table == spec.table) { "INVALID_SQL_IDENTIFIER" }
         val args = spec.primaryKey.map { values.getValue(it).toString() }.toTypedArray()
-        val selected = spec.valueColumns.map(::quote).toMutableList()
-        spec.blobColumns.forEachIndexed { index, column ->
-            selected.add("length(" + quote(column) + ") AS __blob_size_" + index)
-        }
-        val query = "SELECT " + selected.joinToString(",") + " FROM " + quote(table) + " WHERE " + where
-        return db.rawQuery(query, args).use { cursor ->
+        return db.rawQuery(
+            "SELECT " + SqlIdent.columnsWithLengths(spec.valueColumns, spec.blobColumns) +
+                " FROM " + SqlIdent.quote(table, listOf(spec.table)) +
+                " WHERE " + SqlIdent.predicatesSchema(spec.primaryKey),
+            args,
+        ).use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val rowValues = spec.valueColumns.associateWith { column ->
                 cursorValue(cursor, cursor.getColumnIndexOrThrow(column))
             }
             val sizes = spec.blobColumns.mapIndexed { index, column ->
-                val sizeIndex = cursor.getColumnIndexOrThrow("__blob_size_" + index)
+                val sizeIndex = spec.valueColumns.size + index
                 column to if (cursor.isNull(sizeIndex)) null else cursor.getLong(sizeIndex)
             }.toMap()
             PreviewPlannerLocalRow(rowValues, sizes)
@@ -639,17 +639,27 @@ internal fun BackupImportStore.findLocalUniqueConflict(
         spec: BackupExportStore.ImportTable,
         values: Map<String, Any?>,
     ): String? {
+        require(table == spec.table) { "INVALID_SQL_IDENTIFIER" }
         uniqueColumnsForRow(table, values).forEach { columns ->
             if (columns.any { values[it] == null }) return@forEach
-            val where = columns.joinToString(" AND ") { quote(it) + "=?" }
-            val partialPredicate = if (table == "invoice_task_claims" && columns == listOf("task_id")) {
-                " AND released_ms IS NULL"
-            } else {
-                ""
-            }
             val args = columns.map { values.getValue(it).toString() }.toTypedArray()
-            val existing = db.rawQuery("SELECT " + spec.primaryKey.joinToString(",") { quote(it) } +
-                " FROM " + quote(table) + " WHERE " + where + partialPredicate + " LIMIT 1", args).use { cursor ->
+            val cursor = if (table == "invoice_task_claims" && columns == listOf("task_id")) {
+                db.rawQuery(
+                    "SELECT " + SqlIdent.columnsSchema(spec.primaryKey) +
+                        " FROM " + SqlIdent.quote(table, listOf(spec.table)) +
+                        " WHERE " + SqlIdent.predicates(columns, spec.valueColumns) +
+                        " AND released_ms IS NULL LIMIT 1",
+                    args,
+                )
+            } else {
+                db.rawQuery(
+                    "SELECT " + SqlIdent.columnsSchema(spec.primaryKey) +
+                        " FROM " + SqlIdent.quote(table, listOf(spec.table)) +
+                        " WHERE " + SqlIdent.predicates(columns, spec.valueColumns) + " LIMIT 1",
+                    args,
+                )
+            }
+            val existing = cursor.use { cursor ->
                 if (!cursor.moveToFirst()) null else (0 until cursor.columnCount).joinToString("|") { cursor.getString(it) }
             }
             if (existing != null) return existing

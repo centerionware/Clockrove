@@ -6,6 +6,11 @@ import java.util.UUID
 
 /** Native transaction helper. Payload erasure is explicit; this is not tamper-proof history. */
 internal object RevisionStore {
+    private val snapshotTables = setOf(
+        "app_settings", "customers", "jobs", "sessions", "work_sites", "kanban_columns",
+        "kanban_cards", "task_templates", "invoices", "invoice_task_claims", "invoice_time_claims",
+    )
+
     fun createTables(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE entity_revisions(id TEXT PRIMARY KEY,kind TEXT NOT NULL,entity_id TEXT NOT NULL,job_id TEXT,payload TEXT,deleted INTEGER NOT NULL CHECK(deleted IN(0,1)),changed_ms INTEGER NOT NULL,origin TEXT NOT NULL)")
         db.execSQL("CREATE INDEX revision_entity ON entity_revisions(kind,entity_id)")
@@ -43,8 +48,24 @@ internal object RevisionStore {
 
     fun snapshotRows(db: SQLiteDatabase, table: String, kind: String, columns: List<String>, at: Long,
         jobColumn: String? = null, where: String? = null, args: Array<String>? = null, origin: String = "MUTATION") {
-        // Table/column names are internal constants, never public transport input.
-        db.query(table, columns.toTypedArray(), where, args, null, null, "id").use { rows ->
+        require(table in snapshotTables && columns.all(SqlIdent::isValid)) { "INVALID_SQL_IDENTIFIER" }
+        require(jobColumn == null || jobColumn == "job_id") { "INVALID_SQL_IDENTIFIER" }
+        val cursor = when (where) {
+            null -> db.rawQuery(
+                "SELECT " + SqlIdent.columnsSchema(columns) + " FROM " + SqlIdent.quote(table, snapshotTables) + " ORDER BY id",
+                args,
+            )
+            "id=?" -> db.rawQuery(
+                "SELECT " + SqlIdent.columnsSchema(columns) + " FROM " + SqlIdent.quote(table, snapshotTables) + " WHERE id=? ORDER BY id",
+                args,
+            )
+            "job_id=?" -> db.rawQuery(
+                "SELECT " + SqlIdent.columnsSchema(columns) + " FROM " + SqlIdent.quote(table, snapshotTables) + " WHERE job_id=? ORDER BY id",
+                args,
+            )
+            else -> error("INVALID_SQL_PREDICATE")
+        }
+        cursor.use { rows ->
             while (rows.moveToNext()) {
                 val values = columns.mapIndexed { index, name -> name to when (rows.getType(index)) {
                     android.database.Cursor.FIELD_TYPE_NULL -> null

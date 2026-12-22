@@ -63,14 +63,27 @@ internal object JobLifecycleStore {
         }
         // Issued documents and their source reservations are retained financial
         // records. Purging work must neither erase them nor release billed work.
-        val financial = financialRevisionKinds.joinToString(",") { "'$it'" }
-        val entities = db.rawQuery("SELECT kind,entity_id FROM entity_heads WHERE revision_id IN (SELECT id FROM entity_revisions WHERE job_id=? AND kind NOT IN($financial))", arrayOf(id)).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0) to rows.getString(1)) } }
-        db.execSQL("UPDATE entity_revisions SET payload=NULL WHERE job_id=? AND kind NOT IN($financial)", arrayOf(id))
+        val financial = financialRevisionKinds.toList()
+        val financialArgs = (listOf(id) + financial).toTypedArray()
+        val entities = db.rawQuery(
+            "SELECT kind,entity_id FROM entity_heads WHERE revision_id IN (SELECT id FROM entity_revisions WHERE job_id=? AND kind NOT IN(${SqlIdent.placeholders(financial.size)}))",
+            financialArgs,
+        ).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0) to rows.getString(1)) } }
+        db.execSQL(
+            "UPDATE entity_revisions SET payload=NULL WHERE job_id=? AND kind NOT IN(${SqlIdent.placeholders(financial.size)})",
+            financialArgs,
+        )
         entities.forEach { (kind, entityId) -> RevisionStore.record(db, kind, entityId, id, mapOf("id" to entityId, "job_id" to id), now, deleted = true) }
-        listOf("location_points", "pending_departure", "finalized_departures", "geofence_conflicts").forEach { table ->
-            db.execSQL("DELETE FROM $table WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(id))
-        }
-        listOf("sessions", "kanban_cards", "kanban_columns", "work_sites", "automation_policies", "job_tax_rates").forEach { table -> db.execSQL("DELETE FROM $table WHERE job_id=?", arrayOf(id)) }
+        db.execSQL("DELETE FROM location_points WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(id))
+        db.execSQL("DELETE FROM pending_departure WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(id))
+        db.execSQL("DELETE FROM finalized_departures WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(id))
+        db.execSQL("DELETE FROM geofence_conflicts WHERE session_id IN (SELECT id FROM sessions WHERE job_id=?)", arrayOf(id))
+        db.execSQL("DELETE FROM sessions WHERE job_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM kanban_cards WHERE job_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM kanban_columns WHERE job_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM work_sites WHERE job_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM automation_policies WHERE job_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM job_tax_rates WHERE job_id=?", arrayOf(id))
         db.execSQL("DELETE FROM jobs WHERE id=?", arrayOf(id))
         val revision = RevisionStore.record(db, "job", id, id, mapOf("id" to id, "job_id" to id), now, deleted = true)
         db.execSQL("INSERT INTO job_deletions VALUES(?,?,?)", arrayOf<Any?>(id, revision, now))

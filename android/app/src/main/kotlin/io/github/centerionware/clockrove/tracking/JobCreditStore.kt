@@ -26,24 +26,24 @@ internal object JobCreditStore {
     private val idPattern = Regex("[A-Za-z0-9_-]{1,100}")
     private val zones = TimeZone.getAvailableIDs().toSet()
     private fun bounded(value: String, limit: Int) = value.length <= limit && '\u0000' !in value
-    private fun amountColumn() = "amount_minor TEXT NOT NULL CHECK(typeof(amount_minor)='text' AND length(amount_minor) BETWEEN 1 AND ${MoneyMath.maxDigits} AND (amount_minor='0' OR (substr(amount_minor,1,1) BETWEEN '1' AND '9' AND amount_minor NOT GLOB '*[^0-9]*')))"
+    private const val AMOUNT_COLUMN = "amount_minor TEXT NOT NULL CHECK(typeof(amount_minor)='text' AND length(amount_minor) BETWEEN 1 AND 1024 AND (amount_minor='0' OR (substr(amount_minor,1,1) BETWEEN '1' AND '9' AND amount_minor NOT GLOB '*[^0-9]*')))"
 
     fun install(db: SQLiteDatabase) {
-        val amount = amountColumn()
         // Credits are financial history: no FK so purging a job cannot erase them.
-        db.execSQL("CREATE TABLE IF NOT EXISTS job_credits(id TEXT PRIMARY KEY NOT NULL,job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),method TEXT NOT NULL CHECK(method IN('CASH','CHECK','ELECTRONIC')),note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS job_credits(id TEXT PRIMARY KEY NOT NULL,job_id TEXT NOT NULL,$AMOUNT_COLUMN,currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),method TEXT NOT NULL CHECK(method IN('CASH','CHECK','ELECTRONIC')),note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0))")
         db.execSQL("CREATE INDEX IF NOT EXISTS job_credits_job_date ON job_credits(job_id,received_ms,id)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS invoice_credit_applications(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,$amount,currency TEXT NOT NULL,applied_ms INTEGER NOT NULL CHECK(applied_ms>=0))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS invoice_credit_applications(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,$AMOUNT_COLUMN,currency TEXT NOT NULL,applied_ms INTEGER NOT NULL CHECK(applied_ms>=0))")
         db.execSQL("CREATE INDEX IF NOT EXISTS invoice_credit_applications_job ON invoice_credit_applications(job_id,invoice_id)")
         // A void supersedes one entry. The entry itself is never updated or deleted,
         // and an edit is a void plus a replacement row.
         db.execSQL("CREATE TABLE IF NOT EXISTS job_credit_voids(credit_id TEXT PRIMARY KEY NOT NULL REFERENCES job_credits(id),job_id TEXT NOT NULL,replacement_credit_id TEXT NOT NULL,voided_ms INTEGER NOT NULL CHECK(voided_ms>=0),timezone TEXT NOT NULL,CHECK(replacement_credit_id='' OR replacement_credit_id<>credit_id))")
         db.execSQL("CREATE INDEX IF NOT EXISTS job_credit_voids_job ON job_credit_voids(job_id,credit_id)")
-        for (table in listOf("job_credits", "invoice_credit_applications", "job_credit_voids")) {
-            for (event in listOf("UPDATE", "DELETE")) {
-                db.execSQL("CREATE TRIGGER IF NOT EXISTS ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
-            }
-        }
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS job_credits_immutable_update BEFORE UPDATE ON job_credits BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS job_credits_immutable_delete BEFORE DELETE ON job_credits BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS invoice_credit_applications_immutable_update BEFORE UPDATE ON invoice_credit_applications BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS invoice_credit_applications_immutable_delete BEFORE DELETE ON invoice_credit_applications BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS job_credit_voids_immutable_update BEFORE UPDATE ON job_credit_voids BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS job_credit_voids_immutable_delete BEFORE DELETE ON job_credit_voids BEGIN SELECT RAISE(ABORT,'Credit history is immutable'); END")
     }
 
     data class Draft(

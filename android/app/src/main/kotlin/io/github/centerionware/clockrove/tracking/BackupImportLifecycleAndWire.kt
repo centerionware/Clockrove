@@ -147,7 +147,7 @@ internal fun BackupImportStore.digestDatabaseBlob(
         values: Map<String, Any?>,
         size: Long,
     ): ByteArray {
-        val where = spec.primaryKey.joinToString(" AND ") { quote(it) + "=?" }
+        require(table == spec.table) { "INVALID_SQL_IDENTIFIER" }
         val keyArgs = spec.primaryKey.map { values.getValue(it).toString() }
         val digest = MessageDigest.getInstance("SHA-256")
         var offset = 0L
@@ -155,7 +155,9 @@ internal fun BackupImportStore.digestDatabaseBlob(
             val chunkSize = minOf(STORAGE_CHUNK_BYTES.toLong(), size - offset).toInt()
             val args = arrayOf((offset + 1L).toString(), chunkSize.toString()) + keyArgs.toTypedArray()
             val chunk = db.rawQuery(
-                "SELECT substr(" + quote(column) + ",?,?) FROM " + quote(table) + " WHERE " + where,
+                "SELECT substr(" + SqlIdent.quote(column, spec.blobColumns) + ",?,?) FROM " +
+                    SqlIdent.quote(table, listOf(spec.table)) +
+                    " WHERE " + SqlIdent.predicatesSchema(spec.primaryKey),
                 args,
             ).use { cursor ->
                 if (!cursor.moveToFirst() || cursor.isNull(0)) {

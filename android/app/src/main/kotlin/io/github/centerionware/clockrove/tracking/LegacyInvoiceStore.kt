@@ -63,12 +63,17 @@ internal object LegacyInvoiceStore {
         val ordered = value.spans.sortedWith(compareBy({ it.start }, { it.end }))
         if (ordered.zipWithNext().any { (left, right) -> left.end > right.start }) return "INVALID_COVERED_TIME"
         for (chunk in value.tasks.chunked(400)) {
-            val placeholders = chunk.joinToString(",") { "?" }
-            val found = db.rawQuery("SELECT id FROM kanban_cards WHERE job_id=? AND id IN($placeholders)", (listOf(header) + chunk).toTypedArray()).use { rows ->
+            val found = db.rawQuery(
+                "SELECT id FROM kanban_cards WHERE job_id=? AND id IN(${SqlIdent.placeholders(chunk.size)})",
+                (listOf(header) + chunk).toTypedArray(),
+            ).use { rows ->
                 buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
             }
             if (found.size != chunk.size) return "INVOICE_SOURCE_UNAVAILABLE"
-            if (db.rawQuery("SELECT id FROM invoice_task_claims WHERE released_ms IS NULL AND task_id IN($placeholders) LIMIT 1", chunk.toTypedArray()).use { it.moveToFirst() }) return "INVOICE_SOURCE_ALREADY_CLAIMED"
+            if (db.rawQuery(
+                    "SELECT id FROM invoice_task_claims WHERE released_ms IS NULL AND task_id IN(${SqlIdent.placeholders(chunk.size)}) LIMIT 1",
+                    chunk.toTypedArray(),
+                ).use { it.moveToFirst() }) return "INVOICE_SOURCE_ALREADY_CLAIMED"
         }
         for (span in ordered) {
             if (db.rawQuery("SELECT id FROM invoice_time_claims WHERE job_id=? AND released_ms IS NULL AND start_ms<? AND end_ms>? LIMIT 1",
