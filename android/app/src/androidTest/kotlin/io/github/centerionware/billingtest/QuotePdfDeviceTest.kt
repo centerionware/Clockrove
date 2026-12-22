@@ -95,7 +95,7 @@ class QuotePdfDeviceTest {
                 "2026-12-01", "Valid after local acceptance. No advance payment requested.", "Synthetic notes")
             assertNull(repository.saveQuote("quote-save-$token", version, draft).conflict)
             assertNull(repository.issueQuote("quote-issue-$token", version, id, true).conflict)
-            val original = render(id, 1, "clockrove-quote-$token", listOf("385.00", "28.88", "413.88", "Validuntil2026-12-01", "26units×12.50USDeach", "1.5estimatedhours×40.00USD/hour"))
+            val original = render(id, 1, "clockrove-quote-$token", listOf("385.00", "28.88", "413.88", "Validuntil2026-12-01", "26units×12.50\$each", "1.5estimatedhours×40.00\$/hour"))
             assertNull(repository.saveQuote("quote-revise-$token", version, draft.copy(lines = draft.lines.map { if (it.id == "tile") it.copy(unitPrice = "1350") else it })).conflict)
             assertNull(repository.issueQuote("quote-reissue-$token", version, id, true).conflict)
             render(id, 2, "clockrove-quote-revision-$token", listOf("411.00", "30.83", "441.83"))
