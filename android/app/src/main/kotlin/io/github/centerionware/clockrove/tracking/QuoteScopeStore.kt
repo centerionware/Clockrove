@@ -9,6 +9,7 @@ import org.json.JSONObject
 /** Reviewed planning only. Actual work and exclusive invoice claims are separate commands. */
 internal object QuoteScopeStore {
     private val id = Regex("[A-Za-z0-9_-]{1,128}")
+    private val usedTables = mapOf("jobs" to "job", "kanban_cards" to "card")
     data class Item(val lineId: String, val taskId: String, val title: String, val existing: Boolean = false) {
         fun json() = JSONObject(mapOf("line_id" to lineId, "task_id" to taskId, "title" to title, "existing" to existing))
     }
@@ -23,9 +24,10 @@ internal object QuoteScopeStore {
     fun install(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE quote_scope_lines(quote_id TEXT NOT NULL REFERENCES quotes(id),line_id TEXT NOT NULL,job_id TEXT NOT NULL,task_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL CHECK(kind IN('ITEM','HOURS')),original_revision INTEGER NOT NULL,created_ms INTEGER NOT NULL,PRIMARY KEY(quote_id,line_id),FOREIGN KEY(quote_id,original_revision) REFERENCES quote_revisions(quote_id,revision))")
         db.execSQL("CREATE TABLE quote_scope_revisions(quote_id TEXT NOT NULL,revision INTEGER NOT NULL,line_id TEXT NOT NULL,note TEXT NOT NULL,recorded_ms INTEGER NOT NULL,historical_reviewed INTEGER NOT NULL CHECK(historical_reviewed IN(0,1)),job_differences_reviewed INTEGER NOT NULL CHECK(job_differences_reviewed IN(0,1)),PRIMARY KEY(quote_id,revision,line_id),FOREIGN KEY(quote_id,revision) REFERENCES quote_revisions(quote_id,revision),FOREIGN KEY(quote_id,line_id) REFERENCES quote_scope_lines(quote_id,line_id))")
-        for (table in listOf("quote_scope_lines", "quote_scope_revisions")) for (event in listOf("UPDATE", "DELETE")) {
-            db.execSQL("CREATE TRIGGER ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Quote scope history is immutable'); END")
-        }
+        db.execSQL("CREATE TRIGGER quote_scope_lines_immutable_update BEFORE UPDATE ON quote_scope_lines BEGIN SELECT RAISE(ABORT,'Quote scope history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_scope_lines_immutable_delete BEFORE DELETE ON quote_scope_lines BEGIN SELECT RAISE(ABORT,'Quote scope history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_scope_revisions_immutable_update BEFORE UPDATE ON quote_scope_revisions BEGIN SELECT RAISE(ABORT,'Quote scope history is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_scope_revisions_immutable_delete BEFORE DELETE ON quote_scope_revisions BEGIN SELECT RAISE(ABORT,'Quote scope history is immutable'); END")
     }
     fun bindings(db: SQLiteDatabase, quoteId: String): List<Binding> = db.rawQuery("SELECT line_id,job_id,task_id,kind,original_revision FROM quote_scope_lines WHERE quote_id=? ORDER BY line_id", arrayOf(quoteId)).use { rows -> buildList {
         while (rows.moveToNext()) add(Binding(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getInt(4)))
@@ -34,8 +36,13 @@ internal object QuoteScopeStore {
         "SELECT s.line_id,s.job_id FROM quote_scope_lines s JOIN quote_scope_revisions r ON r.quote_id=s.quote_id AND r.line_id=s.line_id WHERE r.quote_id=? AND r.revision=?",
         arrayOf(quoteId, revision.toString())
     ).use { rows -> buildMap { while (rows.moveToNext()) put(rows.getString(0), rows.getString(1)) } }
-    private fun used(db: SQLiteDatabase, table: String, kind: String, value: String): Boolean = db.rawQuery(
-        "SELECT id FROM $table WHERE id=? UNION ALL SELECT entity_id FROM entity_heads WHERE kind=? AND entity_id=? LIMIT 1", arrayOf(value, kind, value)).use { it.moveToFirst() }
+    private fun used(db: SQLiteDatabase, table: String, kind: String, value: String): Boolean {
+        require(usedTables[table] == kind) { "INVALID_SQL_IDENTIFIER" }
+        return db.rawQuery(
+            "SELECT id FROM ${SqlIdent.quote(table, usedTables.keys)} WHERE id=? UNION ALL SELECT entity_id FROM entity_heads WHERE kind=? AND entity_id=? LIMIT 1",
+            arrayOf(value, kind, value),
+        ).use { it.moveToFirst() }
+    }
     fun apply(db: SQLiteDatabase, value: Draft, at: Long, strings: Context): String? {
         if (!value.confirmed || value.revision < 1 || value.note.length > 2000 || '\u0000' in value.note || at < 0 ||
             !id.matches(value.jobId) || value.items.size !in 1..2000 || value.items.map { it.lineId }.toSet().size != value.items.size ||

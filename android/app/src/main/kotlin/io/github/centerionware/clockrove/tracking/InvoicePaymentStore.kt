@@ -9,7 +9,8 @@ internal object InvoicePaymentStore {
     private val idPattern = Regex("[A-Za-z0-9_-]{1,100}")
     private val zones = TimeZone.getAvailableIDs().toSet()
     private fun text(value: String, limit: Int) = value.length <= limit && '\u0000' !in value
-    private fun amountColumn(name: String) = "$name TEXT NOT NULL CHECK(typeof($name)='text' AND length($name) BETWEEN 1 AND ${PaymentMath.maxDigits} AND ($name='0' OR (substr($name,1,1) BETWEEN '1' AND '9' AND $name NOT GLOB '*[^0-9]*')))"
+    private const val AMOUNT_COLUMN = "amount_minor TEXT NOT NULL CHECK(typeof(amount_minor)='text' AND length(amount_minor) BETWEEN 1 AND 4096 AND (amount_minor='0' OR (substr(amount_minor,1,1) BETWEEN '1' AND '9' AND amount_minor NOT GLOB '*[^0-9]*')))"
+    private val revisionTables = setOf("invoice_payments", "invoice_payment_reversals")
 
     fun accountingEmail(db: SQLiteDatabase): String = db.rawQuery("SELECT receivables_email FROM invoice_accounting_settings WHERE id=1", null).use {
         check(it.moveToFirst()); it.getString(0)
@@ -26,7 +27,7 @@ internal object InvoicePaymentStore {
             db, "invoice_accounting_settings", "1", null,
             mapOf("id" to 1, "receivables_email" to ""), at, origin = "MIGRATION",
         )
-        db.execSQL("CREATE TABLE invoice_payments(id TEXT PRIMARY KEY NOT NULL,original_invoice_id TEXT NOT NULL REFERENCES invoices(id),${amountColumn("amount_minor")},currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),received_label TEXT NOT NULL,method TEXT NOT NULL,reference TEXT NOT NULL,note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0),CHECK(amount_minor<>'0'))")
+        db.execSQL("CREATE TABLE invoice_payments(id TEXT PRIMARY KEY NOT NULL,original_invoice_id TEXT NOT NULL REFERENCES invoices(id),$AMOUNT_COLUMN,currency TEXT NOT NULL,received_ms INTEGER NOT NULL CHECK(received_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),received_label TEXT NOT NULL,method TEXT NOT NULL,reference TEXT NOT NULL,note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0),CHECK(amount_minor<>'0'))")
         db.execSQL("CREATE TABLE payment_destinations(payment_id TEXT PRIMARY KEY NOT NULL REFERENCES invoice_payments(id),invoice_id TEXT NOT NULL REFERENCES invoices(id))")
         db.execSQL("CREATE INDEX payment_destination_invoice ON payment_destinations(invoice_id,payment_id)")
         db.execSQL("CREATE TABLE invoice_payment_reversals(id TEXT PRIMARY KEY NOT NULL,payment_id TEXT NOT NULL UNIQUE REFERENCES invoice_payments(id),effective_ms INTEGER NOT NULL CHECK(effective_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL CHECK(offset_seconds BETWEEN -64800 AND 64800),effective_label TEXT NOT NULL,note TEXT NOT NULL,recorded_ms INTEGER NOT NULL CHECK(recorded_ms>=0))")
@@ -36,9 +37,12 @@ internal object InvoicePaymentStore {
         db.execSQL("CREATE INDEX invoice_payment_event_order ON invoice_payment_events(invoice_id,command_version,ordinal)")
         InvoiceCopyStore.install(db)
         InvoiceLifecycleStore.install(db)
-        for (table in listOf("invoice_payments", "invoice_payment_reversals", "invoice_payment_events")) {
-            for (event in listOf("UPDATE", "DELETE")) db.execSQL("CREATE TRIGGER ${table}_immutable_${event.lowercase()} BEFORE $event ON $table BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
-        }
+        db.execSQL("CREATE TRIGGER invoice_payments_immutable_update BEFORE UPDATE ON invoice_payments BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_payments_immutable_delete BEFORE DELETE ON invoice_payments BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_payment_reversals_immutable_update BEFORE UPDATE ON invoice_payment_reversals BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_payment_reversals_immutable_delete BEFORE DELETE ON invoice_payment_reversals BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_payment_events_immutable_update BEFORE UPDATE ON invoice_payment_events BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_payment_events_immutable_delete BEFORE DELETE ON invoice_payment_events BEGIN SELECT RAISE(ABORT,'Financial event is immutable'); END")
     }
 
     data class Draft(val id: String, val invoiceId: String, val amountMinor: String, val currency: String,
@@ -136,7 +140,8 @@ internal object InvoicePaymentStore {
 
     private fun timeLabel(instant: Long, timezone: String): String = ReportCsv.instant(instant, timezone) + " · " + timezone
     private fun revision(db: SQLiteDatabase, table: String, kind: String, id: String, jobId: String, at: Long) {
-        val values = db.rawQuery("SELECT * FROM $table WHERE id=?", arrayOf(id)).use { row ->
+        require(table in revisionTables) { "INVALID_SQL_IDENTIFIER" }
+        val values = db.rawQuery("SELECT * FROM ${SqlIdent.quote(table, revisionTables)} WHERE id=?", arrayOf(id)).use { row ->
             check(row.moveToFirst()); row.columnNames.mapIndexed { index, name -> name to if (row.getType(index) == android.database.Cursor.FIELD_TYPE_INTEGER) row.getLong(index) else row.getString(index) }.toMap()
         }
         RevisionStore.record(db, kind, id, jobId, values, at)

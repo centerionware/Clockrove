@@ -20,10 +20,19 @@ internal object SessionHistoryStore {
     private fun jobExists(db: SQLiteDatabase, id: String) = db.rawQuery("SELECT id FROM jobs WHERE id=?", arrayOf(id)).use { it.moveToFirst() }
     fun read(db: SQLiteDatabase, jobId: String, before: Cursor?, limit: Int): Page {
         require(limit in 1..500 && jobExists(db, jobId)) { "INVALID_HISTORY_QUERY" }
-        val filter = if (before == null) "" else " AND (start_ms<? OR (start_ms=? AND id<?))"
-        val args = if (before == null) arrayOf(jobId) else arrayOf(jobId, before.start.toString(), before.start.toString(), before.id)
-        val rows = db.rawQuery("SELECT id,job_id,start_ms,end_ms,timezone,offset_seconds,origin,EXISTS(SELECT 1 FROM geofence_conflicts c WHERE c.session_id=sessions.id) FROM sessions WHERE job_id=?$filter ORDER BY start_ms DESC,id DESC LIMIT ${limit + 1}", args).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(decode(cursor)) }
+        val cursor = if (before == null) {
+            db.rawQuery(
+                "SELECT id,job_id,start_ms,end_ms,timezone,offset_seconds,origin,EXISTS(SELECT 1 FROM geofence_conflicts c WHERE c.session_id=sessions.id) FROM sessions WHERE job_id=? ORDER BY start_ms DESC,id DESC LIMIT ?",
+                arrayOf(jobId, (limit + 1).toString()),
+            )
+        } else {
+            db.rawQuery(
+                "SELECT id,job_id,start_ms,end_ms,timezone,offset_seconds,origin,EXISTS(SELECT 1 FROM geofence_conflicts c WHERE c.session_id=sessions.id) FROM sessions WHERE job_id=? AND (start_ms<? OR (start_ms=? AND id<?)) ORDER BY start_ms DESC,id DESC LIMIT ?",
+                arrayOf(jobId, before.start.toString(), before.start.toString(), before.id, (limit + 1).toString()),
+            )
+        }
+        val rows = cursor.use { rows ->
+            buildList { while (rows.moveToNext()) add(decode(rows)) }
         }
         val visible = rows.take(limit)
         return Page(visible, if (rows.size > limit) visible.last().let { Cursor(it.start, it.id) } else null)
@@ -42,10 +51,20 @@ internal object SessionHistoryStore {
     data class AuditPage(val events: List<AuditEvent>, val next: Long?)
     fun audit(db: SQLiteDatabase, jobId: String, before: Long?, limit: Int): AuditPage {
         require(limit in 1..500 && (before == null || before > 0) && jobExists(db, jobId)) { "INVALID_HISTORY_QUERY" }
-        val filter = if (before == null) "" else " AND rowid<?"
-        val args = if (before == null) arrayOf(jobId) else arrayOf(jobId, before.toString())
+        val args = if (before == null) arrayOf(jobId, (limit + 1).toString()) else arrayOf(jobId, before.toString(), (limit + 1).toString())
         // Insertion sequence, not a mutable wall clock, orders the local audit trail.
-        val events = db.rawQuery("SELECT rowid,entity_id,id,changed_ms,origin,deleted,payload FROM entity_revisions WHERE kind='session' AND job_id=?$filter ORDER BY rowid DESC LIMIT ${limit + 1}", args).use { rows -> buildList {
+        val cursor = if (before == null) {
+            db.rawQuery(
+                "SELECT rowid,entity_id,id,changed_ms,origin,deleted,payload FROM entity_revisions WHERE kind='session' AND job_id=? ORDER BY rowid DESC LIMIT ?",
+                args,
+            )
+        } else {
+            db.rawQuery(
+                "SELECT rowid,entity_id,id,changed_ms,origin,deleted,payload FROM entity_revisions WHERE kind='session' AND job_id=? AND rowid<? ORDER BY rowid DESC LIMIT ?",
+                args,
+            )
+        }
+        val events = cursor.use { rows -> buildList {
             while (rows.moveToNext()) {
                 val revisionId = rows.getString(2)
                 val parents = db.rawQuery("SELECT parent_id FROM revision_parents WHERE revision_id=? ORDER BY parent_id", arrayOf(revisionId)).use { p -> buildList { while (p.moveToNext()) add(p.getString(0)) } }
@@ -98,13 +117,23 @@ internal object SessionHistoryStore {
     private fun forgetAutomation(db: SQLiteDatabase, id: String) {
         // Historical correction must not cancel another session's live departure,
         // even when that current session belongs to the same job.
-        for (table in listOf("pending_departure", "finalized_departures", "geofence_conflicts")) db.execSQL("DELETE FROM $table WHERE session_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM pending_departure WHERE session_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM finalized_departures WHERE session_id=?", arrayOf(id))
+        db.execSQL("DELETE FROM geofence_conflicts WHERE session_id=?", arrayOf(id))
     }
     private fun prunePoints(db: SQLiteDatabase, id: String, jobId: String, start: Long?, end: Long?, now: Long) {
-        val filter = if (start == null) "" else " AND (measured_ms<? OR measured_ms>?)"
         val args = if (start == null) arrayOf(id) else arrayOf(id, start.toString(), requireNotNull(end).toString())
-        val points = db.rawQuery("SELECT id FROM location_points WHERE session_id=?$filter", args).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
+        val cursor = if (start == null) {
+            db.rawQuery("SELECT id FROM location_points WHERE session_id=?", args)
+        } else {
+            db.rawQuery("SELECT id FROM location_points WHERE session_id=? AND (measured_ms<? OR measured_ms>?)", args)
+        }
+        val points = cursor.use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
         points.forEach { point -> RevisionStore.record(db, "location", point, jobId, mapOf("id" to point, "session_id" to id), now, deleted = true, origin = "MANUAL_CORRECTION") }
-        db.execSQL("DELETE FROM location_points WHERE session_id=?$filter", args)
+        if (start == null) {
+            db.execSQL("DELETE FROM location_points WHERE session_id=?", args)
+        } else {
+            db.execSQL("DELETE FROM location_points WHERE session_id=? AND (measured_ms<? OR measured_ms>?)", args)
+        }
     }
 }

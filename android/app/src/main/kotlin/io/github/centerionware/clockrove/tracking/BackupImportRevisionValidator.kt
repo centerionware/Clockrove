@@ -311,7 +311,8 @@ internal fun BackupImportStore.validateRevisionAcyclicity(db: SQLiteDatabase) {
             db.execSQL("DELETE FROM validation_revision_batch")
             db.execSQL(
                 "INSERT INTO validation_revision_batch " +
-                    "SELECT revision_id FROM validation_revision_ready ORDER BY revision_id LIMIT $REVISION_VALIDATION_BATCH_SIZE",
+                    "SELECT revision_id FROM validation_revision_ready ORDER BY revision_id LIMIT ?",
+                arrayOf<Any>(REVISION_VALIDATION_BATCH_SIZE),
             )
             if (scalarLong(db, "SELECT COUNT(*) FROM validation_revision_batch") == 0L) break
             db.execSQL(
@@ -347,9 +348,7 @@ internal fun BackupImportStore.clearRevisionValidation(handle: RevisionValidator
         try {
             db.beginTransaction()
             try {
-                revisionValidationTables.forEach { table ->
-                    db.execSQL("DROP TABLE IF EXISTS ${quote(table)}")
-                }
+                revisionValidationTables.forEach { table -> db.execSQL("DROP TABLE IF EXISTS ${SqlIdent.quote(table, revisionValidationTables)}") }
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
@@ -486,7 +485,8 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
                     arrayOf(table),
                 ).use { rows -> if (rows.moveToFirst()) rows.getString(0) else null }
                     ?: throw RevisionValidatorFailure("SCHEMA_UNSUPPORTED", "A portable table schema is unavailable.")
-                db.execSQL(createSql)
+                require(table in handle.catalog && createSql.startsWith("CREATE TABLE", ignoreCase = true)) { "SCHEMA_UNSUPPORTED" }
+                db.execSQL(createSql) // sql-audit: allow-schema-ddl (trusted local schema DDL, bound allowlisted table)
             }
             allTablesCreated = true
             db.rawQuery("SELECT ordinal,table_name,row_json FROM import_rows ORDER BY ordinal", null).use { rows ->
@@ -495,6 +495,7 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
                     val table = rows.getString(1)
                     val spec = handle.catalog[table]
                         ?: throw RevisionValidatorFailure("TABLE_NOT_ALLOWED", "The backup contains an unsupported table.")
+                    require(table == spec.table) { "TABLE_NOT_ALLOWED" }
                     val row = JSONObject(rows.getString(2))
                     val values = decodedObjectValues(row.getJSONObject("values"))
                     val blobs = stagedBlobs(handle, ordinal)
@@ -502,17 +503,18 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
                     val normalizedValues = validatePortableValueTypes(table, spec, columns, values)
                     val content = validationContentValues(table, spec, columns, normalizedValues, blobs, ordinal)
                     try {
-                        db.insertOrThrow(table, null, content)
+                        db.insertOrThrow(SqlIdent.requireSelected(table, handle.catalog.keys), null, content)
                     } catch (_: SQLiteConstraintException) {
                         invalidArchiveRow()
                     } catch (_: Exception) {
                         invalidArchiveRow()
                     }
 
-                    val where = spec.primaryKey.joinToString(" AND ") { quote(it) + "=?" }
                     val args = spec.primaryKey.map { normalizedValues.getValue(it).toString() }.toTypedArray()
                     val stagedValues = db.rawQuery(
-                        "SELECT ${spec.valueColumns.joinToString(",") { quote(it) }} FROM ${quote(table)} WHERE $where",
+                        "SELECT " + SqlIdent.columnsSchema(spec.valueColumns) + " FROM " +
+                            SqlIdent.quote(table, handle.catalog.keys) +
+                            " WHERE " + SqlIdent.predicatesSchema(spec.primaryKey),
                         args,
                     ).use { stagedRow ->
                         if (!stagedRow.moveToFirst()) invalidArchiveRow()
@@ -523,7 +525,11 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
                     if (canonicalValues(normalizedValues, spec.valueColumns) != canonicalValues(stagedValues, spec.valueColumns)) {
                         invalidArchiveRow()
                     }
-                    if (db.delete(table, where, args) != 1) invalidArchiveRow()
+                    if (db.delete(
+                            SqlIdent.requireSelected(table, handle.catalog.keys),
+                            SqlIdent.predicatesSchema(spec.primaryKey),
+                            args,
+                        ) != 1) invalidArchiveRow()
                 }
             }
             if (File(db.path).length() > MAX_STAGE_DATABASE_BYTES ||
@@ -532,13 +538,15 @@ internal fun BackupImportStore.validatePortableRows(localDb: SQLiteDatabase, han
             }
         } finally {
             if (allTablesCreated) {
-                tables.asReversed().forEach { table -> db.execSQL("DROP TABLE IF EXISTS ${quote(table)}") }
+                tables.asReversed().forEach { table ->
+                    db.execSQL("DROP TABLE IF EXISTS ${SqlIdent.quote(table, handle.catalog.keys)}")
+                }
             }
         }
     }
 
 internal fun BackupImportStore.validationColumns(db: SQLiteDatabase, table: String): List<RevisionValidatorValidationColumn> =
-        db.rawQuery("PRAGMA table_info(${quote(table)})", null).use { rows ->
+        db.rawQuery("PRAGMA table_info(${SqlIdent.quoteSchema(table)})", null).use { rows ->
             buildList {
                 while (rows.moveToNext()) {
                     add(RevisionValidatorValidationColumn(
@@ -728,7 +736,7 @@ internal fun BackupImportStore.foreignKeySpecs(
         data class Group(val parentTable: String, val columns: MutableList<Column>)
 
         val groups = linkedMapOf<Int, Group>()
-        db.rawQuery("PRAGMA foreign_key_list(${quote(table)})", null).use { rows ->
+        db.rawQuery("PRAGMA foreign_key_list(${SqlIdent.quoteSchema(table)})", null).use { rows ->
             while (rows.moveToNext()) {
                 val id = rows.getInt(0)
                 val parentTable = rows.getString(2)
@@ -751,7 +759,7 @@ internal fun BackupImportStore.foreignKeySpecs(
 
 internal fun BackupImportStore.tablePrimaryKey(db: SQLiteDatabase, table: String): List<String> {
         val columns = mutableListOf<Pair<Int, String>>()
-        db.rawQuery("PRAGMA table_info(${quote(table)})", null).use { rows ->
+        db.rawQuery("PRAGMA table_info(${SqlIdent.quoteSchema(table)})", null).use { rows ->
             while (rows.moveToNext()) {
                 val order = rows.getInt(5)
                 if (order > 0) columns.add(order to rows.getString(1))
@@ -792,11 +800,11 @@ internal fun BackupImportStore.localForeignKeyExists(
         values: List<Any?>,
     ): Boolean {
         if (values.any { it is ByteArray }) return false
-        val where = foreignKey.parentColumns.joinToString(" AND ") { quote(it) + "=?" }
         val args = values.map { it.toString() }.toTypedArray()
         return try {
             db.rawQuery(
-                "SELECT 1 FROM ${quote(foreignKey.parentTable)} WHERE $where LIMIT 1",
+                "SELECT 1 FROM ${SqlIdent.quoteSchema(foreignKey.parentTable)} WHERE " +
+                    SqlIdent.predicatesSchema(foreignKey.parentColumns) + " LIMIT 1",
                 args,
             ).use { it.moveToFirst() }
         } catch (_: Exception) {
@@ -904,7 +912,9 @@ internal fun BackupImportStore.validateAppliedState(db: SQLiteDatabase, handle: 
     }
 
 internal fun BackupImportStore.validateAppliedRevisionGraph(db: SQLiteDatabase) {
-        revisionValidationTables.forEach { table -> db.execSQL("DROP TABLE IF EXISTS ${quote(table)}") }
+        revisionValidationTables.forEach { table ->
+            db.execSQL("DROP TABLE IF EXISTS ${SqlIdent.quote(table, revisionValidationTables)}")
+        }
         try {
             db.execSQL(
                 "CREATE TABLE validation_revisions(" +
@@ -954,7 +964,7 @@ internal fun BackupImportStore.validateAppliedRevisionGraph(db: SQLiteDatabase) 
             )
         } finally {
             revisionValidationTables.forEach { table ->
-                try { db.execSQL("DROP TABLE IF EXISTS ${quote(table)}") } catch (_: Exception) { }
+                try { db.execSQL("DROP TABLE IF EXISTS ${SqlIdent.quote(table, revisionValidationTables)}") } catch (_: Exception) { }
             }
         }
     }

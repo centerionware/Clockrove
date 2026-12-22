@@ -71,6 +71,10 @@ private val revisionTombstoneRows = BackupImportStore.revisionTombstoneRows
 private val divergentHeadMergeChoices = BackupImportStore.divergentHeadMergeChoices
 private val immutableDivergentMergeKinds = BackupImportStore.immutableDivergentMergeKinds
 private val customerDeletionChoices = BackupImportStore.customerDeletionChoices
+private val revisionContentTables = setOf("entity_revisions", "validation_revisions")
+private val lookupTables = setOf("kanban_cards", "invoices")
+private val lookupColumns = setOf("id", "job_id")
+private val parentTables = setOf("revision_parents", "validation_parents")
 
 
 internal fun BackupImportStore.normalizeImportedRuntimeRevisions(
@@ -233,7 +237,7 @@ internal fun BackupImportStore.divergentHeadChoices(kind: String): List<String> 
 
 internal fun BackupImportStore.revisionContent(db: SQLiteDatabase, table: String, revisionId: String): RevisionMergeRevisionContent? =
         db.rawQuery(
-            "SELECT kind,entity_id,job_id,payload,deleted FROM ${quote(table)} WHERE id=?",
+            "SELECT kind,entity_id,job_id,payload,deleted FROM ${SqlIdent.quote(table, revisionContentTables)} WHERE id=?",
             arrayOf(revisionId),
         ).use { rows ->
             if (!rows.moveToFirst()) return null
@@ -271,8 +275,6 @@ private fun revisionJsonValue(value: Any?): Any? = when {
         else -> null
     }
 
-private fun revisionQuote(identifier: String): String = "\"" + identifier.replace("\"", "\"\"") + "\""
-
 private fun revisionCursorValue(cursor: Cursor, index: Int): Any? = when (cursor.getType(index)) {
         Cursor.FIELD_TYPE_NULL -> null
         Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index)
@@ -303,7 +305,7 @@ internal fun payloadValuesForDataRow(
             }
             if (staged != null) return staged
             return db.rawQuery(
-                "SELECT ${revisionQuote(valueColumn)} FROM ${revisionQuote(table)} WHERE ${revisionQuote(keyColumn)}=? LIMIT 1",
+                "SELECT ${SqlIdent.quote(valueColumn, lookupColumns)} FROM ${SqlIdent.quote(table, lookupTables)} WHERE ${SqlIdent.quote(keyColumn, lookupColumns)}=? LIMIT 1",
                 arrayOf(key),
             ).use { rows -> if (!rows.moveToFirst() || rows.isNull(0)) null else revisionCursorValue(rows, 0) }
         }
@@ -375,7 +377,7 @@ internal fun BackupImportStore.revisionJobMatchesData(
                 }
             }
             return db.rawQuery(
-                "SELECT ${quote(valueColumn)} FROM ${quote(table)} WHERE ${quote(keyColumn)}=? LIMIT 1",
+                "SELECT ${SqlIdent.quote(valueColumn, lookupColumns)} FROM ${SqlIdent.quote(table, lookupTables)} WHERE ${SqlIdent.quote(keyColumn, lookupColumns)}=? LIMIT 1",
                 arrayOf(keyValue),
             ).use { rows -> if (!rows.moveToFirst() || rows.isNull(0)) null else cursorValue(rows, 0) }
         }
@@ -496,10 +498,10 @@ internal fun BackupImportStore.safeDivergentUpdate(
                     !localForeignKeyExists(db, foreignKey, referenced)
             }) return false
 
+        require(table == spec.table) { "INVALID_SQL_IDENTIFIER" }
         val primaryKey = spec.primaryKey
-        val primaryWhere = primaryKey.joinToString(" AND ") { quote(it) + "=?" }
         val primaryArgs = primaryKey.map { local.values[it]?.toString().orEmpty() }
-        db.rawQuery("PRAGMA index_list(${quote(table)})", null).use { indexes ->
+        db.rawQuery("PRAGMA index_list(${SqlIdent.quote(table, handle.catalog.keys)})", null).use { indexes ->
             val uniqueIndex = indexes.getColumnIndex("unique")
             val nameIndex = indexes.getColumnIndex("name")
             val partialIndex = indexes.getColumnIndex("partial")
@@ -508,7 +510,7 @@ internal fun BackupImportStore.safeDivergentUpdate(
                 val indexName = indexes.getString(nameIndex)
                 val columns = mutableListOf<String>()
                 var expressionColumn = false
-                db.rawQuery("PRAGMA index_info(${quote(indexName)})", null).use { details ->
+                db.rawQuery("PRAGMA index_info(${SqlIdent.quoteSchema(indexName)})", null).use { details ->
                     while (details.moveToNext()) {
                         if (details.isNull(2)) {
                             expressionColumn = true
@@ -545,10 +547,10 @@ internal fun BackupImportStore.safeDivergentUpdate(
                 if (columns.all { it !in values }) continue
                 if (columns.any { it !in values }) return false
                 if (columns.any { values[it] == null }) return false
-                val where = columns.joinToString(" AND ") { quote(it) + "=?" }
                 val args = columns.map { values.getValue(it).toString() } + primaryArgs
                 val collision = db.rawQuery(
-                    "SELECT 1 FROM ${quote(table)} WHERE $where AND NOT ($primaryWhere) LIMIT 1",
+                    "SELECT 1 FROM ${SqlIdent.quote(table, handle.catalog.keys)} WHERE " +
+                        SqlIdent.predicatesSchema(columns) + " AND NOT (" + SqlIdent.predicatesSchema(primaryKey) + ") LIMIT 1",
                     args.toTypedArray(),
                 ).use { it.moveToFirst() }
                 if (collision) return false
@@ -809,11 +811,10 @@ internal fun BackupImportStore.isRevisionAncestor(
         ancestor: String,
         descendant: String,
     ): Boolean {
-        val table = quote(parentsTable)
         return db.rawQuery(
             "WITH RECURSIVE reachable(revision_id) AS (" +
-                "SELECT parent_id FROM $table WHERE revision_id=? UNION " +
-                "SELECT p.parent_id FROM $table p JOIN reachable r ON p.revision_id=r.revision_id) " +
+                "SELECT parent_id FROM ${SqlIdent.quote(parentsTable, parentTables)} WHERE revision_id=? UNION " +
+                "SELECT p.parent_id FROM ${SqlIdent.quote(parentsTable, parentTables)} p JOIN reachable r ON p.revision_id=r.revision_id) " +
                 "SELECT 1 FROM reachable WHERE revision_id=? LIMIT 1",
             arrayOf(descendant, ancestor),
         ).use { it.moveToFirst() }

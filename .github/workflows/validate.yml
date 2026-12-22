@@ -134,6 +134,10 @@ jobs:
             flags+=(--strict)
           fi
           dart run tool/localization_audit.dart "${flags[@]}" > "$RUNNER_TEMP/localization-audit.txt"
+      - name: Audit native SQL queries for prepared statements
+        id: sql_audit
+        continue-on-error: true
+        run: python3 tool/sql_audit.py
       - name: Export localization findings
         id: localization_audit_artifact
         if: always()

@@ -429,7 +429,7 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                                         ApplyApplyRow(ordinal, table, values, stagedBlobs(handle, ordinal)),
                                     )
                                     try {
-                                        db.insertOrThrow(table, null, event)
+                                        db.insertOrThrow(SqlIdent.requireSelected(table, handle.catalog.keys), null, event)
                                     } catch (exception: Exception) {
                                         throw applyInsertFailure(table, exception)
                                     }
@@ -537,13 +537,16 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                                             ApplyApplyRow(plan.data.ordinal, table, plan.data.values, plan.data.blobs),
                                             existingSiteRegistrationKey,
                                         )
-                                        val where = plan.data.spec.primaryKey.joinToString(" AND ") {
-                                            quote(it) + "=?"
-                                        }
+                                        require(table == plan.data.spec.table) { "TABLE_NOT_ALLOWED" }
                                         val args = plan.data.spec.primaryKey.map {
                                             plan.data.values[it].toString()
                                         }.toTypedArray()
-                                        if (db.update(table, content, where, args) != 1) {
+                                        if (db.update(
+                                                SqlIdent.requireSelected(table, handle.catalog.keys),
+                                                content,
+                                                SqlIdent.predicatesSchema(plan.data.spec.primaryKey),
+                                                args,
+                                            ) != 1) {
                                             throw ApplyFailure("PREVIEW_STALE", "A divergent backup entity changed after preview.")
                                         }
                                     }
@@ -579,7 +582,7 @@ internal fun BackupImportStore.applyRowsWithinTransaction(
                             }
                             val content = applyContentValues(handle, ApplyApplyRow(ordinal, table, values, blobs))
                             try {
-                                db.insertOrThrow(table, null, content)
+                                db.insertOrThrow(SqlIdent.requireSelected(table, handle.catalog.keys), null, content)
                             } catch (exception: Exception) {
                                 throw applyInsertFailure(table, exception)
                             }

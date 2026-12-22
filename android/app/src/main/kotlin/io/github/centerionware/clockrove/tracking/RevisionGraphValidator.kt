@@ -76,8 +76,8 @@ internal object RevisionGraphValidator {
 
         val graphRowCount = scalarLong(
             sourceDb,
-            "SELECT (SELECT COUNT(*) FROM ${quote(revisionTable)})+" +
-                "(SELECT COUNT(*) FROM ${quote(parentTable)})",
+            "SELECT (SELECT COUNT(*) FROM " + SqlIdent.quoteSchema(revisionTable) + ")+" +
+                "(SELECT COUNT(*) FROM " + SqlIdent.quoteSchema(parentTable) + ")",
         )
         if (graphRowCount > maxRows) throw LimitExceeded()
 
@@ -108,7 +108,7 @@ internal object RevisionGraphValidator {
             transactionStarted = true
 
             validationDb.execSQL(
-                "CREATE TABLE ${quote(PENDING)}(" +
+                "CREATE TABLE " + SqlIdent.quoteSchema(PENDING) + "(" +
                     "revision_id TEXT PRIMARY KEY,remaining_parents INTEGER NOT NULL) WITHOUT ROWID",
             )
             validationDb.execSQL(
@@ -152,39 +152,48 @@ internal object RevisionGraphValidator {
         db: SQLiteDatabase,
         parentTable: String,
     ) {
-        val pending = quote(PENDING)
-        val batch = quote(BATCH)
-        val pendingIndex = quote(PENDING_INDEX)
-        db.execSQL("DROP TABLE IF EXISTS $batch")
+        db.execSQL("DROP TABLE IF EXISTS " + SqlIdent.quoteSchema(BATCH))
         try {
-            db.execSQL("CREATE INDEX $pendingIndex ON $pending(remaining_parents,revision_id)")
-            db.execSQL("CREATE TABLE $batch(revision_id TEXT PRIMARY KEY) WITHOUT ROWID")
+            db.execSQL(
+                "CREATE INDEX " + SqlIdent.quoteSchema(PENDING_INDEX) +
+                    " ON " + SqlIdent.quoteSchema(PENDING) + "(remaining_parents,revision_id)",
+            )
+            db.execSQL(
+                "CREATE TABLE " + SqlIdent.quoteSchema(BATCH) + "(revision_id TEXT PRIMARY KEY) WITHOUT ROWID",
+            )
             requireWithinLimit(db)
             while (true) {
-                db.execSQL("DELETE FROM $batch")
+                db.execSQL("DELETE FROM " + SqlIdent.quoteSchema(BATCH))
                 db.execSQL(
-                    "INSERT INTO $batch SELECT revision_id FROM $pending " +
-                        "WHERE remaining_parents=0 ORDER BY revision_id LIMIT $BATCH_SIZE",
+                    "INSERT INTO " + SqlIdent.quoteSchema(BATCH) +
+                        " SELECT revision_id FROM " + SqlIdent.quoteSchema(PENDING) +
+                        " WHERE remaining_parents=0 ORDER BY revision_id LIMIT ?",
+                    arrayOf<Any>(BATCH_SIZE),
                 )
-                if (scalarLong(db, "SELECT COUNT(*) FROM $batch") == 0L) break
+                if (scalarLong(db, "SELECT COUNT(*) FROM " + SqlIdent.quoteSchema(BATCH)) == 0L) break
                 db.execSQL(
-                    "DELETE FROM $pending WHERE revision_id IN (SELECT revision_id FROM $batch)",
+                    "DELETE FROM " + SqlIdent.quoteSchema(PENDING) + " WHERE revision_id IN " +
+                        "(SELECT revision_id FROM " + SqlIdent.quoteSchema(BATCH) + ")",
                 )
                 db.execSQL(
-                    "UPDATE $pending SET remaining_parents=remaining_parents-(" +
-                        "SELECT COUNT(*) FROM $parentTable p JOIN $batch b " +
-                        "ON b.revision_id=p.parent_id WHERE p.revision_id=$PENDING.revision_id) " +
-                        "WHERE EXISTS(SELECT 1 FROM $parentTable p JOIN $batch b " +
-                        "ON b.revision_id=p.parent_id WHERE p.revision_id=$PENDING.revision_id)",
+                    "UPDATE " + SqlIdent.quoteSchema(PENDING) + " SET remaining_parents=remaining_parents-(" +
+                        "SELECT COUNT(*) FROM " + SqlIdent.quoteSchema(parentTable) + " p JOIN " +
+                        SqlIdent.quoteSchema(BATCH) + " b " +
+                        "ON b.revision_id=p.parent_id WHERE p.revision_id=" +
+                        SqlIdent.quoteSchema(PENDING) + ".revision_id) " +
+                        "WHERE EXISTS(SELECT 1 FROM " + SqlIdent.quoteSchema(parentTable) + " p JOIN " +
+                        SqlIdent.quoteSchema(BATCH) + " b " +
+                        "ON b.revision_id=p.parent_id WHERE p.revision_id=" +
+                        SqlIdent.quoteSchema(PENDING) + ".revision_id)",
                 )
                 requireWithinLimit(db)
             }
-            if (scalarLong(db, "SELECT COUNT(*) FROM $pending") != 0L) {
+            if (scalarLong(db, "SELECT COUNT(*) FROM " + SqlIdent.quoteSchema(PENDING)) != 0L) {
                 throw CycleDetected()
             }
         } finally {
-            db.execSQL("DROP TABLE IF EXISTS $batch")
-            db.execSQL("DROP TABLE IF EXISTS $pending")
+            db.execSQL("DROP TABLE IF EXISTS " + SqlIdent.quoteSchema(BATCH))
+            db.execSQL("DROP TABLE IF EXISTS " + SqlIdent.quoteSchema(PENDING))
         }
     }
 
@@ -195,11 +204,11 @@ internal object RevisionGraphValidator {
         parentTable: String,
     ) {
         val insertNode = validationDb.compileStatement(
-            "INSERT INTO ${quote(PENDING)}(revision_id,remaining_parents) VALUES (?,0)",
+            "INSERT INTO " + SqlIdent.quoteSchema(PENDING) + "(revision_id,remaining_parents) VALUES (?,0)",
         )
         try {
             sourceDb.rawQuery(
-                "SELECT id FROM ${quote(revisionTable)} ORDER BY id",
+                "SELECT id FROM " + SqlIdent.quoteSchema(revisionTable) + " ORDER BY id",
                 null,
             ).use { rows ->
                 var copied = 0L
@@ -219,11 +228,13 @@ internal object RevisionGraphValidator {
             "INSERT INTO graph_parents(revision_id,parent_id) VALUES (?,?)",
         )
         val incrementParents = validationDb.compileStatement(
-            "UPDATE ${quote(PENDING)} SET remaining_parents=remaining_parents+1 WHERE revision_id=?",
+            "UPDATE " + SqlIdent.quoteSchema(PENDING) +
+                " SET remaining_parents=remaining_parents+1 WHERE revision_id=?",
         )
         try {
             sourceDb.rawQuery(
-                "SELECT revision_id,parent_id FROM ${quote(parentTable)} ORDER BY revision_id,parent_id",
+                "SELECT revision_id,parent_id FROM " + SqlIdent.quoteSchema(parentTable) +
+                    " ORDER BY revision_id,parent_id",
                 null,
             ).use { rows ->
                 var copied = 0L
@@ -274,6 +285,4 @@ internal object RevisionGraphValidator {
         current.addSuppressed(next)
         return current
     }
-
-    private fun quote(identifier: String): String = "\"$identifier\""
 }

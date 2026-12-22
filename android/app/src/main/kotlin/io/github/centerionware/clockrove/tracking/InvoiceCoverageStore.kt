@@ -32,14 +32,12 @@ internal object InvoiceCoverageStore {
         db.execSQL("CREATE INDEX invoice_tasks_job ON invoice_task_claims(job_id,invoice_id)")
         db.execSQL("CREATE TABLE invoice_time_claims(id TEXT PRIMARY KEY NOT NULL,invoice_id TEXT NOT NULL REFERENCES invoices(id),job_id TEXT NOT NULL,session_id TEXT NOT NULL,start_ms INTEGER NOT NULL CHECK(typeof(start_ms)='integer'),end_ms INTEGER NOT NULL CHECK(typeof(end_ms)='integer' AND end_ms>start_ms),timezone TEXT NOT NULL,released_ms INTEGER CHECK(released_ms IS NULL OR released_ms>=0))")
         db.execSQL("CREATE INDEX invoice_active_time ON invoice_time_claims(job_id,start_ms,end_ms) WHERE released_ms IS NULL")
-        for (table in listOf("invoice_task_claims", "invoice_time_claims")) {
-            for (event in listOf("INSERT", "UPDATE")) {
-                db.execSQL("CREATE TRIGGER ${table}_job_${event.lowercase()} BEFORE $event ON $table WHEN NOT EXISTS(SELECT 1 FROM invoices i WHERE i.id=NEW.invoice_id AND i.job_id=NEW.job_id) BEGIN SELECT RAISE(ABORT,'Invoice claim job mismatch'); END")
-            }
-        }
-        for (event in listOf("INSERT", "UPDATE")) {
-            db.execSQL("CREATE TRIGGER invoice_time_overlap_${event.lowercase()} BEFORE $event ON invoice_time_claims WHEN NEW.released_ms IS NULL AND EXISTS(SELECT 1 FROM invoice_time_claims c WHERE c.id<>NEW.id AND c.job_id=NEW.job_id AND c.released_ms IS NULL AND c.start_ms<NEW.end_ms AND c.end_ms>NEW.start_ms) BEGIN SELECT RAISE(ABORT,'Invoice time already claimed'); END")
-        }
+        db.execSQL("CREATE TRIGGER invoice_task_claims_job_insert BEFORE INSERT ON invoice_task_claims WHEN NOT EXISTS(SELECT 1 FROM invoices i WHERE i.id=NEW.invoice_id AND i.job_id=NEW.job_id) BEGIN SELECT RAISE(ABORT,'Invoice claim job mismatch'); END")
+        db.execSQL("CREATE TRIGGER invoice_task_claims_job_update BEFORE UPDATE ON invoice_task_claims WHEN NOT EXISTS(SELECT 1 FROM invoices i WHERE i.id=NEW.invoice_id AND i.job_id=NEW.job_id) BEGIN SELECT RAISE(ABORT,'Invoice claim job mismatch'); END")
+        db.execSQL("CREATE TRIGGER invoice_time_claims_job_insert BEFORE INSERT ON invoice_time_claims WHEN NOT EXISTS(SELECT 1 FROM invoices i WHERE i.id=NEW.invoice_id AND i.job_id=NEW.job_id) BEGIN SELECT RAISE(ABORT,'Invoice claim job mismatch'); END")
+        db.execSQL("CREATE TRIGGER invoice_time_claims_job_update BEFORE UPDATE ON invoice_time_claims WHEN NOT EXISTS(SELECT 1 FROM invoices i WHERE i.id=NEW.invoice_id AND i.job_id=NEW.job_id) BEGIN SELECT RAISE(ABORT,'Invoice claim job mismatch'); END")
+        db.execSQL("CREATE TRIGGER invoice_time_overlap_insert BEFORE INSERT ON invoice_time_claims WHEN NEW.released_ms IS NULL AND EXISTS(SELECT 1 FROM invoice_time_claims c WHERE c.id<>NEW.id AND c.job_id=NEW.job_id AND c.released_ms IS NULL AND c.start_ms<NEW.end_ms AND c.end_ms>NEW.start_ms) BEGIN SELECT RAISE(ABORT,'Invoice time already claimed'); END")
+        db.execSQL("CREATE TRIGGER invoice_time_overlap_update BEFORE UPDATE ON invoice_time_claims WHEN NEW.released_ms IS NULL AND EXISTS(SELECT 1 FROM invoice_time_claims c WHERE c.id<>NEW.id AND c.job_id=NEW.job_id AND c.released_ms IS NULL AND c.start_ms<NEW.end_ms AND c.end_ms>NEW.start_ms) BEGIN SELECT RAISE(ABORT,'Invoice time already claimed'); END")
         BillingTaxStore.install(db, at)
         TaskQuantityStore.install(db)
         MoneyStore.install(db, at)

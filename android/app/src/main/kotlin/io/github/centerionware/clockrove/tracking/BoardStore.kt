@@ -18,6 +18,7 @@ internal object BoardStore {
         val sourceJobName: String?, val quantityUnits: Long = TaskQuantityStore.one,
         val chargeType: String = TaskClassification.UNCLASSIFIED)
     data class Board(val jobId: String, val name: String, val currency: String, val archived: Boolean, val columns: List<Column>, val cards: List<Card>)
+    private const val CARD_SELECT = "SELECT c.id,c.job_id,c.column_id,c.title,c.description,c.due_date,c.position,c.completed_ms,c.billable,CASE WHEN m.id IS NOT NULL THEN m.minor_text ELSE CAST(c.price_minor AS TEXT) END,c.currency,c.template_id,c.charge_type,COALESCE(q.quantity_units,10000) FROM kanban_cards c LEFT JOIN task_quantities q ON q.card_id=c.id LEFT JOIN card_money m ON m.id=c.id"
     val cardColumns = listOf("id", "job_id", "column_id", "title", "description", "due_date", "position", "completed_ms", "billable", "price_minor", "currency", "template_id", "charge_type")
     val templateColumns = listOf("id", "title", "description", "price_minor", "currency", "source_job_id", "source_card_id", "charge_type")
 
@@ -28,10 +29,15 @@ internal object BoardStore {
     fun columns(db: SQLiteDatabase, jobId: String): List<Column> = db.rawQuery("SELECT id,job_id,name,position,completed FROM kanban_columns WHERE job_id=? ORDER BY position,id", arrayOf(jobId)).use { rows ->
         buildList { while (rows.moveToNext()) add(Column(rows.getString(0), rows.getString(1), rows.getString(2), rows.getInt(3), rows.getInt(4) != 0)) }
     }
-    fun cards(db: SQLiteDatabase, jobId: String, id: String? = null): List<Card> = db.rawQuery("SELECT ${cardColumns.joinToString(",") { if (it == "price_minor") "CASE WHEN m.id IS NOT NULL THEN m.minor_text ELSE CAST(c.price_minor AS TEXT) END" else "c.$it" }},COALESCE(q.quantity_units,10000) FROM kanban_cards c LEFT JOIN task_quantities q ON q.card_id=c.id LEFT JOIN card_money m ON m.id=c.id WHERE c.job_id=?${if (id == null) "" else " AND c.id=?"} ORDER BY c.column_id,c.position,c.id", if (id == null) arrayOf(jobId) else arrayOf(jobId, id)).use { rows ->
-        buildList { while (rows.moveToNext()) add(Card(rows.getString(0), rows.getString(1), rows.getString(2), rows.getString(3), rows.getString(4),
-            if (rows.isNull(5)) null else rows.getString(5), rows.getInt(6), if (rows.isNull(7)) null else rows.getLong(7), rows.getInt(8) != 0,
-            if (rows.isNull(9)) null else MoneyMath.parse(rows.getString(9)), rows.getString(10), if (rows.isNull(11)) null else rows.getString(11), rows.getLong(13), rows.getString(12))) }
+    fun cards(db: SQLiteDatabase, jobId: String, id: String? = null): List<Card> {
+        val rows = if (id == null) {
+            db.rawQuery("$CARD_SELECT WHERE c.job_id=? ORDER BY c.column_id,c.position,c.id", arrayOf(jobId))
+        } else {
+            db.rawQuery("$CARD_SELECT WHERE c.job_id=? AND c.id=? ORDER BY c.column_id,c.position,c.id", arrayOf(jobId, id))
+        }
+        return rows.use { cursor -> buildList { while (cursor.moveToNext()) add(Card(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(4),
+            if (cursor.isNull(5)) null else cursor.getString(5), cursor.getInt(6), if (cursor.isNull(7)) null else cursor.getLong(7), cursor.getInt(8) != 0,
+            if (cursor.isNull(9)) null else MoneyMath.parse(cursor.getString(9)), cursor.getString(10), if (cursor.isNull(11)) null else cursor.getString(11), cursor.getLong(13), cursor.getString(12))) } }
     }
     fun templates(db: SQLiteDatabase, search: String = ""): List<Template> = db.rawQuery(
         "SELECT t.id,t.title,t.description,CASE WHEN m.id IS NOT NULL THEN m.minor_text ELSE CAST(t.price_minor AS TEXT) END,t.currency,j.name,COALESCE(q.quantity_units,10000),t.charge_type FROM task_templates t LEFT JOIN jobs j ON j.id=t.source_job_id LEFT JOIN template_quantities q ON q.template_id=t.id LEFT JOIN template_money m ON m.id=t.id WHERE t.title LIKE ? OR t.description LIKE ? ORDER BY t.title,t.id",

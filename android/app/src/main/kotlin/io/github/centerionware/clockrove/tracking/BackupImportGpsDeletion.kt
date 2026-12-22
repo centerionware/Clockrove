@@ -83,7 +83,10 @@ internal fun BackupImportStore.stagedIdentifierExists(handle: GpsDeletionHandle,
         ).use { it.moveToFirst() }
 
 internal fun BackupImportStore.localIdentifierExists(db: SQLiteDatabase, table: String, id: String): Boolean =
-        db.rawQuery("SELECT 1 FROM ${quote(table)} WHERE id=? LIMIT 1", arrayOf(id)).use { it.moveToFirst() }
+        db.rawQuery(
+            "SELECT 1 FROM ${SqlIdent.quote(table, BackupImportStore.localIdentifierTables)} WHERE id=? LIMIT 1",
+            arrayOf(id),
+        ).use { it.moveToFirst() }
 
 internal fun BackupImportStore.hasUnprovenLocalGpsCoverage(
         localDb: SQLiteDatabase,
@@ -119,15 +122,16 @@ internal fun BackupImportStore.backupGpsPointsWithoutRangeParent(
         val end = revisionInteger(range["end_ms"])
         val rangeJobId = nullableRevisionString(range["job_id"])
         val rangeRevisionId = revisionString(range["revision_id"])
-        val jobFilter = if (rangeJobId == null) "" else " AND job_id=?"
-        val args = buildList {
-            add(start.toString())
-            add(end.toString())
-            rangeJobId?.let(::add)
-            add(rangeRevisionId)
-        }.toTypedArray()
+        val args = arrayOf(
+            start.toString(),
+            end.toString(),
+            if (rangeJobId == null) "0" else "1",
+            rangeJobId.orEmpty(),
+            rangeRevisionId,
+        )
         return handle.database.rawQuery(
-            "SELECT p.id FROM validation_points p WHERE measured_ms>=? AND measured_ms<?$jobFilter " +
+            "SELECT p.id FROM validation_points p WHERE measured_ms>=? AND measured_ms<? " +
+                "AND (CAST(? AS INTEGER)=0 OR job_id=?) " +
                 "AND NOT EXISTS(SELECT 1 FROM validation_parents rp " +
                 "WHERE rp.revision_id=p.revision_id AND rp.parent_id=?) ORDER BY p.id",
             args,
@@ -223,16 +227,16 @@ internal fun BackupImportStore.hasUnprovenLocalGpsPoints(db: SQLiteDatabase, ran
         val end = revisionInteger(range["end_ms"])
         val revisionId = revisionString(range["revision_id"])
         val jobId = nullableRevisionString(range["job_id"])
-        val jobFilter = if (jobId == null) "" else " AND s.job_id=?"
-        val args = buildList {
-            add(start.toString())
-            add(end.toString())
-            jobId?.let(::add)
-            add(revisionId)
-        }.toTypedArray()
+        val args = arrayOf(
+            start.toString(),
+            end.toString(),
+            if (jobId == null) "0" else "1",
+            jobId.orEmpty(),
+            revisionId,
+        )
         return db.rawQuery(
             "SELECT 1 FROM location_points p JOIN sessions s ON s.id=p.session_id " +
-                "WHERE p.measured_ms>=? AND p.measured_ms<?$jobFilter AND NOT EXISTS(" +
+                "WHERE p.measured_ms>=? AND p.measured_ms<? AND (CAST(? AS INTEGER)=0 OR s.job_id=?) AND NOT EXISTS(" +
                 "SELECT 1 FROM entity_heads h WHERE h.kind='location' AND h.entity_id=p.id " +
                 "AND EXISTS(SELECT 1 FROM revision_parents rp WHERE rp.revision_id=h.revision_id AND rp.parent_id=?)) LIMIT 1",
             args,
@@ -266,17 +270,17 @@ internal fun BackupImportStore.localGpsPointsWithoutRangeParent(
         val end = revisionInteger(range["end_ms"])
         val revisionId = revisionString(range["revision_id"])
         val jobId = nullableRevisionString(range["job_id"])
-        val jobFilter = if (jobId == null) "" else " AND s.job_id=?"
-        val args = buildList {
-            add(start.toString())
-            add(end.toString())
-            jobId?.let(::add)
-            add(revisionId)
-        }.toTypedArray()
+        val args = arrayOf(
+            start.toString(),
+            end.toString(),
+            if (jobId == null) "0" else "1",
+            jobId.orEmpty(),
+            revisionId,
+        )
         return db.rawQuery(
             "SELECT p.id FROM location_points p JOIN sessions s ON s.id=p.session_id " +
                 "JOIN entity_heads h ON h.kind='location' AND h.entity_id=p.id " +
-                "WHERE p.measured_ms>=? AND p.measured_ms<?$jobFilter AND NOT EXISTS(" +
+                "WHERE p.measured_ms>=? AND p.measured_ms<? AND (CAST(? AS INTEGER)=0 OR s.job_id=?) AND NOT EXISTS(" +
                 "SELECT 1 FROM revision_parents rp WHERE rp.revision_id=h.revision_id AND rp.parent_id=?) " +
                 "ORDER BY p.id",
             args,

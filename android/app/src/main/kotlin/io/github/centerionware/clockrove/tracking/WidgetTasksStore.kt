@@ -25,9 +25,18 @@ internal object WidgetTasksStore {
         val today = date(calendar)
         calendar.add(Calendar.DAY_OF_MONTH, 6)
         val through = date(calendar)
-        val filter = if (jobId == null) "" else " AND c.job_id=?"
-        val args = if (jobId == null) arrayOf(through) else arrayOf(through, jobId)
-        val items = db.rawQuery("SELECT c.id,c.job_id,j.name,c.title,c.due_date FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE j.archived=0 AND c.completed_ms IS NULL AND c.due_date IS NOT NULL AND c.due_date<=?$filter ORDER BY c.due_date,c.id", args).use { cursor ->
+        val rows = if (jobId == null) {
+            db.rawQuery(
+                "SELECT c.id,c.job_id,j.name,c.title,c.due_date FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE j.archived=0 AND c.completed_ms IS NULL AND c.due_date IS NOT NULL AND c.due_date<=? ORDER BY c.due_date,c.id",
+                arrayOf(through),
+            )
+        } else {
+            db.rawQuery(
+                "SELECT c.id,c.job_id,j.name,c.title,c.due_date FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE j.archived=0 AND c.completed_ms IS NULL AND c.due_date IS NOT NULL AND c.due_date<=? AND c.job_id=? ORDER BY c.due_date,c.id",
+                arrayOf(through, jobId),
+            )
+        }
+        val items = rows.use { cursor ->
             buildList { while (cursor.moveToNext()) add(Task(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3), cursor.getString(4))) }
         }
         return Tasks(today, through, items, jobId)

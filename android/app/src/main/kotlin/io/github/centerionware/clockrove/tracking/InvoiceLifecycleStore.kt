@@ -32,10 +32,12 @@ internal object InvoiceLifecycleStore {
     data class Claim(val id: String, val taskId: String? = null, val sessionId: String? = null,
         val start: Long? = null, val end: Long? = null, val timezone: String? = null, val label: String = "")
 
-    private fun amountColumn(name: String) = "$name TEXT NOT NULL CHECK(typeof($name)='text' AND length($name) BETWEEN 1 AND ${PaymentMath.maxDigits} AND ($name='0' OR (substr($name,1,1) BETWEEN '1' AND '9' AND $name NOT GLOB '*[^0-9]*')))"
+    private const val CREDITED_COLUMN = "credited_minor TEXT NOT NULL CHECK(typeof(credited_minor)='text' AND length(credited_minor) BETWEEN 1 AND 4096 AND (credited_minor='0' OR (substr(credited_minor,1,1) BETWEEN '1' AND '9' AND credited_minor NOT GLOB '*[^0-9]*')))"
+    private const val CANCELLED_COLUMN = "cancelled_minor TEXT NOT NULL CHECK(typeof(cancelled_minor)='text' AND length(cancelled_minor) BETWEEN 1 AND 4096 AND (cancelled_minor='0' OR (substr(cancelled_minor,1,1) BETWEEN '1' AND '9' AND cancelled_minor NOT GLOB '*[^0-9]*')))"
     fun install(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE invoice_voids(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),replacement_id TEXT UNIQUE REFERENCES invoices(id),${amountColumn("credited_minor")},${amountColumn("cancelled_minor")},created_ms INTEGER NOT NULL CHECK(created_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL,time_label TEXT NOT NULL,reason TEXT NOT NULL,command_version INTEGER NOT NULL CHECK(command_version>0),CHECK(replacement_id IS NULL OR replacement_id<>invoice_id))")
-        for (event in listOf("UPDATE", "DELETE")) db.execSQL("CREATE TRIGGER invoice_void_immutable_${event.lowercase()} BEFORE $event ON invoice_voids BEGIN SELECT RAISE(ABORT,'Invoice cancellation is immutable'); END")
+        db.execSQL("CREATE TABLE invoice_voids(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),replacement_id TEXT UNIQUE REFERENCES invoices(id),$CREDITED_COLUMN,$CANCELLED_COLUMN,created_ms INTEGER NOT NULL CHECK(created_ms>=0),timezone TEXT NOT NULL,offset_seconds INTEGER NOT NULL,time_label TEXT NOT NULL,reason TEXT NOT NULL,command_version INTEGER NOT NULL CHECK(command_version>0),CHECK(replacement_id IS NULL OR replacement_id<>invoice_id))")
+        db.execSQL("CREATE TRIGGER invoice_void_immutable_update BEFORE UPDATE ON invoice_voids BEGIN SELECT RAISE(ABORT,'Invoice cancellation is immutable'); END")
+        db.execSQL("CREATE TRIGGER invoice_void_immutable_delete BEFORE DELETE ON invoice_voids BEGIN SELECT RAISE(ABORT,'Invoice cancellation is immutable'); END")
     }
     fun voidInfo(db: SQLiteDatabase, invoiceId: String): VoidInfo? = db.rawQuery(
         "SELECT replacement_id,credited_minor,cancelled_minor,created_ms,timezone,reason FROM invoice_voids WHERE invoice_id=?", arrayOf(invoiceId)).use {
@@ -186,11 +188,22 @@ internal object InvoiceLifecycleStore {
     }
     private fun release(db: SQLiteDatabase, invoice: InvoiceStore.Record, claims: List<Claim>, at: Long) {
         for (claim in claims) {
-            val task = claim.taskId != null
-            val table = if (task) "invoice_task_claims" else "invoice_time_claims"
-            db.execSQL("UPDATE $table SET released_ms=? WHERE id=? AND invoice_id=? AND released_ms IS NULL", arrayOf<Any?>(at, claim.id, invoice.id))
-            RevisionStore.snapshotRows(db, table, if (task) "invoice_task_claim" else "invoice_time_claim",
-                if (task) listOf("id", "invoice_id", "job_id", "task_id", "released_ms") else listOf("id", "invoice_id", "job_id", "session_id", "start_ms", "end_ms", "timezone", "released_ms"), at, "job_id", "id=?", arrayOf(claim.id))
+            if (claim.taskId != null) {
+                db.execSQL(
+                    "UPDATE invoice_task_claims SET released_ms=? WHERE id=? AND invoice_id=? AND released_ms IS NULL",
+                    arrayOf<Any?>(at, claim.id, invoice.id),
+                )
+                RevisionStore.snapshotRows(db, "invoice_task_claims", "invoice_task_claim",
+                    listOf("id", "invoice_id", "job_id", "task_id", "released_ms"), at, "job_id", "id=?", arrayOf(claim.id))
+            } else {
+                db.execSQL(
+                    "UPDATE invoice_time_claims SET released_ms=? WHERE id=? AND invoice_id=? AND released_ms IS NULL",
+                    arrayOf<Any?>(at, claim.id, invoice.id),
+                )
+                RevisionStore.snapshotRows(db, "invoice_time_claims", "invoice_time_claim",
+                    listOf("id", "invoice_id", "job_id", "session_id", "start_ms", "end_ms", "timezone", "released_ms"),
+                    at, "job_id", "id=?", arrayOf(claim.id))
+            }
         }
     }
     private fun transferCoverage(db: SQLiteDatabase, original: InvoiceStore.Record, replacementId: String,

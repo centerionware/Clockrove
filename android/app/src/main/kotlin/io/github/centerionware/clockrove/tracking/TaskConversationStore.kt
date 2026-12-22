@@ -11,6 +11,7 @@ internal object TaskConversationStore {
     private const val MAX_IMAGES_PER_TASK = ImageLimits.TASK_IMAGES_PER_TASK
     private const val MAX_IMAGE_BYTES_PER_JOB = ImageLimits.TASK_IMAGE_BYTES_PER_JOB
     private const val ATTACHMENT_READ_CHUNK_BYTES = 512 * 1024
+    private val attachmentTables = setOf("task_attachments", "task_attachments_expanded")
     private val id = Regex("[A-Za-z0-9_-]{1,128}")
 
     data class AttachmentInfo(val id: String, val commentId: String?, val createdMillis: Long, val bytes: Int)
@@ -114,19 +115,38 @@ internal object TaskConversationStore {
     }
 
     private fun createAttachmentsTable(db: SQLiteDatabase, table: String) {
-        db.execSQL("CREATE TABLE $table(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES kanban_cards(id) ON DELETE CASCADE,comment_id TEXT REFERENCES task_comments(id) ON DELETE CASCADE,created_ms INTEGER NOT NULL,mime TEXT NOT NULL CHECK(mime='image/png'),data BLOB NOT NULL CHECK(length(data) BETWEEN 1 AND $MAX_IMAGE_BYTES))")
+        db.execSQL("CREATE TABLE ${SqlIdent.quote(table, attachmentTables)}(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES kanban_cards(id) ON DELETE CASCADE,comment_id TEXT REFERENCES task_comments(id) ON DELETE CASCADE,created_ms INTEGER NOT NULL,mime TEXT NOT NULL CHECK(mime='image/png'),data BLOB NOT NULL CHECK(length(data) BETWEEN 1 AND $MAX_IMAGE_BYTES))")
     }
 
     private fun exists(db: SQLiteDatabase, jobId: String, taskId: String, editable: Boolean): Boolean {
-        val archived = if (editable) "AND j.archived=0" else ""
-        return db.rawQuery("SELECT c.id FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE c.id=? AND c.job_id=? $archived", arrayOf(taskId, jobId)).use { it.moveToFirst() }
+        val rows = if (editable) {
+            db.rawQuery(
+                "SELECT c.id FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE c.id=? AND c.job_id=? AND j.archived=0",
+                arrayOf(taskId, jobId),
+            )
+        } else {
+            db.rawQuery(
+                "SELECT c.id FROM kanban_cards c JOIN jobs j ON j.id=c.job_id WHERE c.id=? AND c.job_id=?",
+                arrayOf(taskId, jobId),
+            )
+        }
+        return rows.use { it.moveToFirst() }
     }
 
     private fun attachmentInfo(db: SQLiteDatabase, taskId: String, commentId: String? = null): List<AttachmentInfo> {
-        val filter = if (commentId == null) "AND comment_id IS NULL" else "AND comment_id=?"
-        val args = if (commentId == null) arrayOf(taskId) else arrayOf(taskId, commentId)
-        return db.rawQuery("SELECT id,comment_id,created_ms,length(data) FROM task_attachments WHERE task_id=? $filter ORDER BY created_ms,id", args).use { rows ->
-            buildList { while (rows.moveToNext()) add(AttachmentInfo(rows.getString(0), if (rows.isNull(1)) null else rows.getString(1), rows.getLong(2), rows.getInt(3))) }
+        val rows = if (commentId == null) {
+            db.rawQuery(
+                "SELECT id,comment_id,created_ms,length(data) FROM task_attachments WHERE task_id=? AND comment_id IS NULL ORDER BY created_ms,id",
+                arrayOf(taskId),
+            )
+        } else {
+            db.rawQuery(
+                "SELECT id,comment_id,created_ms,length(data) FROM task_attachments WHERE task_id=? AND comment_id=? ORDER BY created_ms,id",
+                arrayOf(taskId, commentId),
+            )
+        }
+        return rows.use { cursor ->
+            buildList { while (cursor.moveToNext()) add(AttachmentInfo(cursor.getString(0), if (cursor.isNull(1)) null else cursor.getString(1), cursor.getLong(2), cursor.getInt(3))) }
         }
     }
 

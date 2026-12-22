@@ -7,6 +7,8 @@ import org.json.JSONObject
 
 /** Same source claims as ordinary invoices; retained links describe original issue. */
 internal object QuoteInvoiceStore {
+    private const val LINKS_SQL = "SELECT q.invoice_id,i.number,q.revision,q.original_invoice_id,q.created_ms FROM quote_invoice_links q JOIN invoices i ON i.id=q.invoice_id WHERE q.quote_id=? ORDER BY q.created_ms DESC,q.invoice_id DESC LIMIT ?"
+    private const val LINKS_BEFORE_SQL = "SELECT q.invoice_id,i.number,q.revision,q.original_invoice_id,q.created_ms FROM quote_invoice_links q JOIN invoices i ON i.id=q.invoice_id WHERE q.quote_id=? AND (q.created_ms<? OR (q.created_ms=? AND q.invoice_id<?)) ORDER BY q.created_ms DESC,q.invoice_id DESC LIMIT ?"
     data class Draft(val invoiceId: String, val request: QuoteInvoiceReviewStore.Request, val choices: QuoteInvoiceReviewStore.Choices) {
         fun fingerprint(): String = JSONObject(mapOf("invoice" to invoiceId, "quote" to request.quoteId, "revision" to request.revision,
             "first" to request.selection.firstDate, "last" to request.selection.lastDate, "timezone" to request.selection.timezone,
@@ -19,14 +21,21 @@ internal object QuoteInvoiceStore {
     fun install(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE quote_invoice_links(invoice_id TEXT PRIMARY KEY NOT NULL REFERENCES invoices(id),quote_id TEXT NOT NULL,revision INTEGER NOT NULL,original_invoice_id TEXT NOT NULL REFERENCES invoices(id),created_ms INTEGER NOT NULL CHECK(created_ms>=0),payload TEXT NOT NULL,FOREIGN KEY(quote_id,revision) REFERENCES quote_revisions(quote_id,revision))")
         db.execSQL("CREATE INDEX quote_invoice_history ON quote_invoice_links(quote_id,created_ms,invoice_id)")
-        for (event in listOf("UPDATE", "DELETE")) db.execSQL("CREATE TRIGGER quote_invoice_immutable_${event.lowercase()} BEFORE $event ON quote_invoice_links BEGIN SELECT RAISE(ABORT,'Quote invoice origin is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_invoice_immutable_update BEFORE UPDATE ON quote_invoice_links BEGIN SELECT RAISE(ABORT,'Quote invoice origin is immutable'); END")
+        db.execSQL("CREATE TRIGGER quote_invoice_immutable_delete BEFORE DELETE ON quote_invoice_links BEGIN SELECT RAISE(ABORT,'Quote invoice origin is immutable'); END")
     }
     data class Summary(val invoiceId: String, val number: String, val revision: Int, val originalInvoiceId: String, val created: Long)
     fun links(db: SQLiteDatabase, quoteId: String, before: Pair<Long, String>? = null, limit: Int = 20): List<Summary> {
         require(limit in 1..50)
-        val tail = if (before == null) "" else " AND (q.created_ms<? OR (q.created_ms=? AND q.invoice_id<?))"
-        val args = if (before == null) arrayOf(quoteId, limit.toString()) else arrayOf(quoteId, before.first.toString(), before.first.toString(), before.second, limit.toString())
-        return db.rawQuery("SELECT q.invoice_id,i.number,q.revision,q.original_invoice_id,q.created_ms FROM quote_invoice_links q JOIN invoices i ON i.id=q.invoice_id WHERE q.quote_id=?$tail ORDER BY q.created_ms DESC,q.invoice_id DESC LIMIT ?", args).use { rows -> buildList {
+        val cursor = if (before == null) {
+            db.rawQuery(LINKS_SQL, arrayOf(quoteId, limit.toString()))
+        } else {
+            db.rawQuery(
+                LINKS_BEFORE_SQL,
+                arrayOf(quoteId, before.first.toString(), before.first.toString(), before.second, limit.toString()),
+            )
+        }
+        return cursor.use { rows -> buildList {
             while (rows.moveToNext()) add(Summary(rows.getString(0), rows.getString(1), rows.getInt(2), rows.getString(3), rows.getLong(4)))
         } }
     }

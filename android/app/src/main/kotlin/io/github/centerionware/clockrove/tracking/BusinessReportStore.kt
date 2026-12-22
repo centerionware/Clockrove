@@ -10,6 +10,10 @@ import org.json.JSONObject
 /** Read-only, event-dated accounting summaries. Amounts remain exact minor-unit integers. */
 internal object BusinessReportStore {
     private const val ROW_LIMIT = 20_000
+    private const val INVOICE_SELECT = "SELECT i.id,i.number,i.created_ms,i.job_id,i.customer_id,i.payload FROM invoices i"
+    private const val EVENT_SELECT = "SELECT e.id,e.invoice_id,e.payment_id,e.kind,e.effective_ms,e.payload,p.reference FROM invoice_payment_events e JOIN invoices i ON i.id=e.invoice_id JOIN invoice_payments p ON p.id=e.payment_id"
+    private const val COST_SELECT = "SELECT id,job_id,job_name,customer_id,customer_name,task_id,task_name,amount_minor,currency,category,occurred_ms,timezone,offset_seconds,vendor,reference,note FROM actual_costs"
+    private const val VOID_SELECT = "SELECT invoice_id,replacement_id,credited_minor,cancelled_minor,created_ms,timezone,reason FROM invoice_voids"
     private val idPattern = Regex("[A-Za-z0-9_-]{1,128}")
 
     data class Selection(
@@ -265,18 +269,23 @@ internal object BusinessReportStore {
 
         // Keep zero-activity currencies visible when a selected job establishes
         // the currency but has not yet issued a document or recorded an expense.
-        val jobsWhere = mutableListOf<String>()
         val jobsArgs = mutableListOf<String>()
-        if (selection.jobIds.isNotEmpty()) {
-            jobsWhere += "id IN (${placeholders(selection.jobIds.size)})"
-            jobsArgs.addAll(selection.jobIds)
+        if (selection.jobIds.isNotEmpty()) jobsArgs.addAll(selection.jobIds)
+        if (selection.customerIds.isNotEmpty()) jobsArgs.addAll(selection.customerIds)
+        val jobsRows = when {
+            selection.jobIds.isEmpty() && selection.customerIds.isEmpty() ->
+                db.rawQuery("SELECT currency FROM jobs", null)
+            selection.customerIds.isEmpty() ->
+                db.rawQuery("SELECT currency FROM jobs WHERE id IN (${SqlIdent.placeholders(selection.jobIds.size)})", jobsArgs.toTypedArray())
+            selection.jobIds.isEmpty() ->
+                db.rawQuery("SELECT currency FROM jobs WHERE customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)})", jobsArgs.toTypedArray())
+            else ->
+                db.rawQuery(
+                    "SELECT currency FROM jobs WHERE id IN (${SqlIdent.placeholders(selection.jobIds.size)}) AND customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)})",
+                    jobsArgs.toTypedArray(),
+                )
         }
-        if (selection.customerIds.isNotEmpty()) {
-            jobsWhere += "customer_id IN (${placeholders(selection.customerIds.size)})"
-            jobsArgs.addAll(selection.customerIds)
-        }
-        val jobsSql = "SELECT currency FROM jobs" + if (jobsWhere.isEmpty()) "" else " WHERE ${jobsWhere.joinToString(" AND ")}"
-        db.rawQuery(jobsSql, jobsArgs.toTypedArray().takeIf { it.isNotEmpty() }).use { rows ->
+        jobsRows.use { rows ->
             while (rows.moveToNext()) accumulator(rows.getString(0))
         }
 
@@ -334,18 +343,30 @@ internal object BusinessReportStore {
     }
 
     private fun readInvoices(db: SQLiteDatabase, selection: Selection, end: Long): List<InvoiceRecord> {
-        val where = mutableListOf("i.created_ms<?")
         val args = mutableListOf(end.toString())
-        if (selection.jobIds.isNotEmpty()) {
-            where += "i.job_id IN (${placeholders(selection.jobIds.size)})"
-            args.addAll(selection.jobIds)
+        if (selection.jobIds.isNotEmpty()) args.addAll(selection.jobIds)
+        if (selection.customerIds.isNotEmpty()) args.addAll(selection.customerIds)
+        args.add((ROW_LIMIT + 1).toString())
+        val cursor = when {
+            selection.jobIds.isEmpty() && selection.customerIds.isEmpty() ->
+                db.rawQuery("$INVOICE_SELECT WHERE i.created_ms<? ORDER BY i.created_ms,i.id LIMIT ?", args.toTypedArray())
+            selection.customerIds.isEmpty() ->
+                db.rawQuery(
+                    "$INVOICE_SELECT WHERE i.created_ms<? AND i.job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) ORDER BY i.created_ms,i.id LIMIT ?",
+                    args.toTypedArray(),
+                )
+            selection.jobIds.isEmpty() ->
+                db.rawQuery(
+                    "$INVOICE_SELECT WHERE i.created_ms<? AND i.customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY i.created_ms,i.id LIMIT ?",
+                    args.toTypedArray(),
+                )
+            else ->
+                db.rawQuery(
+                    "$INVOICE_SELECT WHERE i.created_ms<? AND i.job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) AND i.customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY i.created_ms,i.id LIMIT ?",
+                    args.toTypedArray(),
+                )
         }
-        if (selection.customerIds.isNotEmpty()) {
-            where += "i.customer_id IN (${placeholders(selection.customerIds.size)})"
-            args.addAll(selection.customerIds)
-        }
-        val sql = "SELECT i.id,i.number,i.created_ms,i.job_id,i.customer_id,i.payload FROM invoices i WHERE ${where.joinToString(" AND ")} ORDER BY i.created_ms,i.id LIMIT ${ROW_LIMIT + 1}"
-        val values = db.rawQuery(sql, args.toTypedArray()).use { rows -> buildList {
+        val values = cursor.use { rows -> buildList {
             while (rows.moveToNext()) add(InvoiceRecord(
                 rows.getString(0), rows.getString(1), rows.getLong(2), rows.getString(3),
                 if (rows.isNull(4)) null else rows.getString(4), InvoiceStore.Snapshot.decode(rows.getString(5)),
@@ -356,18 +377,30 @@ internal object BusinessReportStore {
     }
 
     private fun readEvents(db: SQLiteDatabase, selection: Selection, end: Long): List<Event> {
-        val where = mutableListOf("e.effective_ms<?")
         val args = mutableListOf(end.toString())
-        if (selection.jobIds.isNotEmpty()) {
-            where += "i.job_id IN (${placeholders(selection.jobIds.size)})"
-            args.addAll(selection.jobIds)
+        if (selection.jobIds.isNotEmpty()) args.addAll(selection.jobIds)
+        if (selection.customerIds.isNotEmpty()) args.addAll(selection.customerIds)
+        args.add((ROW_LIMIT + 1).toString())
+        val cursor = when {
+            selection.jobIds.isEmpty() && selection.customerIds.isEmpty() ->
+                db.rawQuery("$EVENT_SELECT WHERE e.effective_ms<? ORDER BY e.effective_ms,e.command_version,e.ordinal LIMIT ?", args.toTypedArray())
+            selection.customerIds.isEmpty() ->
+                db.rawQuery(
+                    "$EVENT_SELECT WHERE e.effective_ms<? AND i.job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) ORDER BY e.effective_ms,e.command_version,e.ordinal LIMIT ?",
+                    args.toTypedArray(),
+                )
+            selection.jobIds.isEmpty() ->
+                db.rawQuery(
+                    "$EVENT_SELECT WHERE e.effective_ms<? AND i.customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY e.effective_ms,e.command_version,e.ordinal LIMIT ?",
+                    args.toTypedArray(),
+                )
+            else ->
+                db.rawQuery(
+                    "$EVENT_SELECT WHERE e.effective_ms<? AND i.job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) AND i.customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY e.effective_ms,e.command_version,e.ordinal LIMIT ?",
+                    args.toTypedArray(),
+                )
         }
-        if (selection.customerIds.isNotEmpty()) {
-            where += "i.customer_id IN (${placeholders(selection.customerIds.size)})"
-            args.addAll(selection.customerIds)
-        }
-        val sql = "SELECT e.id,e.invoice_id,e.payment_id,e.kind,e.effective_ms,e.payload,p.reference FROM invoice_payment_events e JOIN invoices i ON i.id=e.invoice_id JOIN invoice_payments p ON p.id=e.payment_id WHERE ${where.joinToString(" AND ")} ORDER BY e.effective_ms,e.command_version,e.ordinal LIMIT ${ROW_LIMIT + 1}"
-        val events = db.rawQuery(sql, args.toTypedArray()).use { rows -> buildList {
+        val events = cursor.use { rows -> buildList {
             while (rows.moveToNext()) {
                 val payload = JSONObject(rows.getString(5))
                 add(Event(
@@ -382,38 +415,57 @@ internal object BusinessReportStore {
     }
 
     private fun readCosts(db: SQLiteDatabase, selection: Selection, start: Long, end: Long): Pair<List<CostMovement>, Int> {
-        val where = mutableListOf("deleted_ms IS NULL", "occurred_ms>=?", "occurred_ms<?")
         val args = mutableListOf(start.toString(), end.toString())
-        if (selection.jobIds.isNotEmpty()) {
-            where += "job_id IN (${placeholders(selection.jobIds.size)})"
-            args.addAll(selection.jobIds)
+        if (selection.jobIds.isNotEmpty()) args.addAll(selection.jobIds)
+        if (selection.customerIds.isNotEmpty()) args.addAll(selection.customerIds)
+        args.add((ROW_LIMIT + 1).toString())
+        val cursor = when {
+            selection.jobIds.isEmpty() && selection.customerIds.isEmpty() ->
+                db.rawQuery("$COST_SELECT WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? ORDER BY occurred_ms,id LIMIT ?", args.toTypedArray())
+            selection.customerIds.isEmpty() ->
+                db.rawQuery(
+                    "$COST_SELECT WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? AND job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) ORDER BY occurred_ms,id LIMIT ?",
+                    args.toTypedArray(),
+                )
+            selection.jobIds.isEmpty() ->
+                db.rawQuery(
+                    "$COST_SELECT WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? AND customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY occurred_ms,id LIMIT ?",
+                    args.toTypedArray(),
+                )
+            else ->
+                db.rawQuery(
+                    "$COST_SELECT WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? AND job_id IN (${SqlIdent.placeholders(selection.jobIds.size)}) AND customer_id IN (${SqlIdent.placeholders(selection.customerIds.size)}) ORDER BY occurred_ms,id LIMIT ?",
+                    args.toTypedArray(),
+                )
         }
-        if (selection.customerIds.isNotEmpty()) {
-            where += "customer_id IN (${placeholders(selection.customerIds.size)})"
-            args.addAll(selection.customerIds)
-        }
-        val sql = "SELECT id,job_id,job_name,customer_id,customer_name,task_id,task_name,amount_minor,currency,category,occurred_ms,timezone,offset_seconds,vendor,reference,note FROM actual_costs WHERE ${where.joinToString(" AND ")} ORDER BY occurred_ms,id LIMIT ${ROW_LIMIT + 1}"
-        val rows = db.rawQuery(sql, args.toTypedArray()).use { cursor -> buildList {
-            while (cursor.moveToNext()) add(CostMovement(
-                cursor.getString(0), if (cursor.isNull(1)) null else cursor.getString(1), cursor.getString(2),
-                if (cursor.isNull(3)) null else cursor.getString(3), cursor.getString(4),
-                if (cursor.isNull(5)) null else cursor.getString(5), cursor.getString(6),
-                cursor.getLong(10), cursor.getString(11), cursor.getInt(12), cursor.getString(8),
-                CurrencyCatalog.requireDigits(cursor.getString(8)), cursor.getString(9),
-                MoneyMath.parse(cursor.getString(7)), cursor.getString(13), cursor.getString(14), cursor.getString(15),
+        val rows = cursor.use { resultCursor -> buildList {
+            while (resultCursor.moveToNext()) add(CostMovement(
+                resultCursor.getString(0), if (resultCursor.isNull(1)) null else resultCursor.getString(1), resultCursor.getString(2),
+                if (resultCursor.isNull(3)) null else resultCursor.getString(3), resultCursor.getString(4),
+                if (resultCursor.isNull(5)) null else resultCursor.getString(5), resultCursor.getString(6),
+                resultCursor.getLong(10), resultCursor.getString(11), resultCursor.getInt(12), resultCursor.getString(8),
+                CurrencyCatalog.requireDigits(resultCursor.getString(8)), resultCursor.getString(9),
+                MoneyMath.parse(resultCursor.getString(7)), resultCursor.getString(13), resultCursor.getString(14), resultCursor.getString(15),
             ))
         } }
         require(rows.size <= ROW_LIMIT) { "BUSINESS_REPORT_TOO_LARGE" }
 
         var excludedUnknownCustomer = 0
         if (selection.customerIds.isNotEmpty()) {
-            val unknownWhere = mutableListOf("deleted_ms IS NULL", "occurred_ms>=?", "occurred_ms<?", "customer_id IS NULL")
             val unknownArgs = mutableListOf(start.toString(), end.toString())
-            if (selection.jobIds.isNotEmpty()) {
-                unknownWhere += "job_id IN (${placeholders(selection.jobIds.size)})"
-                unknownArgs.addAll(selection.jobIds)
+            if (selection.jobIds.isNotEmpty()) unknownArgs.addAll(selection.jobIds)
+            val countCursor = if (selection.jobIds.isEmpty()) {
+                db.rawQuery(
+                    "SELECT COUNT(*) FROM actual_costs WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? AND customer_id IS NULL",
+                    unknownArgs.toTypedArray(),
+                )
+            } else {
+                db.rawQuery(
+                    "SELECT COUNT(*) FROM actual_costs WHERE deleted_ms IS NULL AND occurred_ms>=? AND occurred_ms<? AND customer_id IS NULL AND job_id IN (${SqlIdent.placeholders(selection.jobIds.size)})",
+                    unknownArgs.toTypedArray(),
+                )
             }
-            db.rawQuery("SELECT COUNT(*) FROM actual_costs WHERE ${unknownWhere.joinToString(" AND ")}", unknownArgs.toTypedArray()).use {
+            countCursor.use {
                 if (it.moveToFirst()) excludedUnknownCustomer = it.getInt(0)
             }
         }
@@ -424,8 +476,7 @@ internal object BusinessReportStore {
         val result = mutableMapOf<String, InvoiceLifecycleStore.VoidInfo>()
         records.map { it.id }.chunked(900).forEach { ids ->
             if (ids.isEmpty()) return@forEach
-            val sql = "SELECT invoice_id,replacement_id,credited_minor,cancelled_minor,created_ms,timezone,reason FROM invoice_voids WHERE invoice_id IN (${placeholders(ids.size)})"
-            db.rawQuery(sql, ids.toTypedArray()).use { rows ->
+            db.rawQuery("$VOID_SELECT WHERE invoice_id IN (${SqlIdent.placeholders(ids.size)})", ids.toTypedArray()).use { rows ->
                 while (rows.moveToNext()) result[rows.getString(0)] = InvoiceLifecycleStore.VoidInfo(
                     if (rows.isNull(1)) null else rows.getString(1), rows.getString(2), rows.getString(3),
                     rows.getLong(4), rows.getString(5), rows.getString(6),
@@ -469,6 +520,4 @@ internal object BusinessReportStore {
 
     private fun optionalBig(value: JSONObject, key: String): BigInteger? =
         if (!value.has(key) || value.isNull(key)) null else BigInteger(value.getString(key))
-
-    private fun placeholders(count: Int) = List(count) { "?" }.joinToString(",")
 }

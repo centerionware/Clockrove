@@ -28,13 +28,22 @@ internal object MoneyStore {
         db.execSQL("CREATE TABLE job_money(id TEXT PRIMARY KEY NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,$amount)")
         db.execSQL("CREATE TABLE card_money(id TEXT PRIMARY KEY NOT NULL REFERENCES kanban_cards(id) ON DELETE CASCADE,$amount)")
         db.execSQL("CREATE TABLE template_money(id TEXT PRIMARY KEY NOT NULL REFERENCES task_templates(id) ON DELETE CASCADE,$amount)")
-        listOf(Triple("settings_money", "app_settings", "default_hourly_minor"), Triple("job_money", "jobs", "hourly_rate_minor"),
-            Triple("card_money", "kanban_cards", "price_minor"), Triple("template_money", "task_templates", "price_minor")).forEach { (table, source, column) ->
-            db.rawQuery("SELECT id,CAST($column AS TEXT)${if (source == "kanban_cards") ",job_id" else ""} FROM $source", null).use { rows ->
-                while (rows.moveToNext()) {
-                    val id = rows.getString(0)
-                    val value = if (rows.isNull(1)) null else MoneyMath.parse(rows.getString(1))
-                    val jobId = when (table) { "job_money" -> id; "card_money" -> rows.getString(2); else -> null }
+        for (table in listOf("settings_money", "job_money", "card_money", "template_money")) {
+            val rows = when (table) {
+                "settings_money" -> db.rawQuery("SELECT id,CAST(default_hourly_minor AS TEXT) FROM app_settings", null)
+                "job_money" -> db.rawQuery("SELECT id,CAST(hourly_rate_minor AS TEXT) FROM jobs", null)
+                "card_money" -> db.rawQuery("SELECT id,CAST(price_minor AS TEXT),job_id FROM kanban_cards", null)
+                else -> db.rawQuery("SELECT id,CAST(price_minor AS TEXT) FROM task_templates", null)
+            }
+            rows.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    val value = if (cursor.isNull(1)) null else MoneyMath.parse(cursor.getString(1))
+                    val jobId = when (table) {
+                        "job_money" -> id
+                        "card_money" -> cursor.getString(2)
+                        else -> null
+                    }
                     save(db, table, id, jobId, value, at, "MIGRATION")
                 }
             }
@@ -42,14 +51,19 @@ internal object MoneyStore {
     }
     fun read(db: SQLiteDatabase, table: String, id: String, legacy: String?): BigInteger? {
         require(table in tables)
-        val text = db.rawQuery("SELECT minor_text FROM $table WHERE id=?", arrayOf(id)).use {
+        val text = db.rawQuery(
+            "SELECT minor_text FROM ${SqlIdent.quote(table, tables)} WHERE id=?", arrayOf(id)
+        ).use {
             if (!it.moveToFirst()) legacy else if (it.isNull(0)) null else it.getString(0)
         }
         return text?.let(MoneyMath::parse)
     }
     fun save(db: SQLiteDatabase, table: String, id: String, jobId: String?, value: BigInteger?, at: Long, origin: String = "MANUAL") {
         require(table in tables && MoneyMath.valid(value)) { "INVALID_MONEY" }
-        db.execSQL("INSERT OR REPLACE INTO $table(id,minor_text) VALUES(?,?)", arrayOf<Any?>(id, value?.toString()))
+        db.execSQL(
+            "INSERT OR REPLACE INTO ${SqlIdent.quote(table, tables)}(id,minor_text) VALUES(?,?)",
+            arrayOf<Any?>(id, value?.toString()),
+        )
         RevisionStore.record(db, table, id, jobId, mapOf("id" to id, "minor_text" to value?.toString(), "job_id" to jobId), at, origin = origin)
     }
     fun remove(db: SQLiteDatabase, table: String, id: String, jobId: String?, at: Long) {

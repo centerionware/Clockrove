@@ -138,8 +138,18 @@ internal object InvoiceCopyStore {
     }
     private data class Copy(val invoiceId: String, val kind: String, val created: Long, val version: Long, val metadata: JSONObject)
     private fun events(db: SQLiteDatabase, invoiceId: String, version: Long, eventId: String?, digits: Int, strings: Context): List<InvoiceStore.Line> {
-        val args = if (eventId == null) arrayOf(invoiceId, version.toString()) else arrayOf(invoiceId, version.toString(), eventId)
-        return db.rawQuery("SELECT e.kind,e.effective_ms,e.payload,p.method,p.reference FROM invoice_payment_events e JOIN invoice_payments p ON p.id=e.payment_id WHERE e.invoice_id=? AND e.command_version<=? ${if (eventId == null) "" else "AND e.id=?"} ORDER BY e.command_version,e.ordinal LIMIT 5001", args).use { rows -> buildList {
+        val cursor = if (eventId == null) {
+            db.rawQuery(
+                "SELECT e.kind,e.effective_ms,e.payload,p.method,p.reference FROM invoice_payment_events e JOIN invoice_payments p ON p.id=e.payment_id WHERE e.invoice_id=? AND e.command_version<=? ORDER BY e.command_version,e.ordinal LIMIT 5001",
+                arrayOf(invoiceId, version.toString()),
+            )
+        } else {
+            db.rawQuery(
+                "SELECT e.kind,e.effective_ms,e.payload,p.method,p.reference FROM invoice_payment_events e JOIN invoice_payments p ON p.id=e.payment_id WHERE e.invoice_id=? AND e.command_version<=? AND e.id=? ORDER BY e.command_version,e.ordinal LIMIT 5001",
+                arrayOf(invoiceId, version.toString(), eventId),
+            )
+        }
+        return cursor.use { rows -> buildList {
             while (rows.moveToNext()) {
                 require(size < 5000) { "PAYMENT_HISTORY_TOO_LARGE" }
                 val kind = rows.getString(0); val value = JSONObject(rows.getString(2))

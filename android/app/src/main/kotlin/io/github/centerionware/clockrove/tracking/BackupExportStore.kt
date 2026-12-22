@@ -89,6 +89,7 @@ internal class BackupExportStore(
     )
 
     data class ImportTable(
+        val table: String,
         val valueColumns: Set<String>,
         val blobColumns: Set<String>,
         val primaryKey: List<String>,
@@ -200,6 +201,9 @@ internal class BackupExportStore(
             Dataset("template_quantities"),
             Dataset("work_sites", setOf("registration_key", "presence", "observed_ms")),
         )
+        internal val datasetTables = datasets.map { it.table }.toSet()
+        internal val blobColumns = datasets.flatMap { it.blobFields }.map { it.column }.toSet()
+        internal val blobKeyColumns = datasets.flatMap { it.blobFields }.map { it.keyColumn }.toSet()
     }
 
     private val appContext = context.applicationContext
@@ -247,6 +251,7 @@ internal class BackupExportStore(
         return datasets.associate { spec ->
             val resolved = resolveDataset(db, spec)
             spec.table to ImportTable(
+                table = spec.table,
                 valueColumns = resolved.columns.toSet(),
                 blobColumns = spec.blobFields.map { it.column }.toSet(),
                 primaryKey = resolved.primaryKey,
@@ -532,38 +537,41 @@ internal class BackupExportStore(
     }
 
     private fun scanLengths(db: SQLiteDatabase, dataset: ResolvedDataset, consume: (Long, List<Long?>) -> Unit) {
-        val scalarExpr = dataset.columns.joinToString(" + ") {
-            "COALESCE(length(CAST(" + quote(it) + " AS BLOB)),0)"
-        }.ifEmpty { "0" }
-        val blobExpr = dataset.spec.blobFields.mapIndexed { index, field ->
-            "length(" + quote(field.column) + ") AS __blob_size_" + index
-        }
-        val query = "SELECT (" + scalarExpr + ") AS __scalar_bytes" +
-            (if (blobExpr.isEmpty()) "" else "," + blobExpr.joinToString(",")) +
-            " FROM " + quote(dataset.spec.table) + " ORDER BY " + orderBy(dataset.primaryKey)
-        db.rawQuery(query, null).use { cursor ->
+        db.rawQuery(
+            "SELECT (" +
+                dataset.columns.joinToString(" + ") {
+                    "COALESCE(length(CAST(" + SqlIdent.quoteSchema(it) + " AS BLOB)),0)"
+                }.ifEmpty { "0" } +
+                ") AS __scalar_bytes" +
+                dataset.spec.blobFields.joinToString("") {
+                    ",length(" + SqlIdent.quoteSchema(it.column) + ")"
+                } +
+                " FROM " + SqlIdent.quote(dataset.spec.table, datasetTables) +
+                " ORDER BY " + SqlIdent.columnsSchema(dataset.primaryKey),
+            null,
+        ).use { cursor ->
             while (cursor.moveToNext()) {
                 val sizes = dataset.spec.blobFields.indices.map { index ->
-                    val column = cursor.getColumnIndexOrThrow("__blob_size_" + index)
+                    val column = 1 + index
                     if (cursor.isNull(column)) null else cursor.getLong(column)
                 }
                 if (sizes.any { it != null && it < 0 }) throw Failure("STORAGE_UNAVAILABLE", "The backup contains invalid media data.")
-                consume(cursor.getLong(cursor.getColumnIndexOrThrow("__scalar_bytes")), sizes)
+                consume(cursor.getLong(0), sizes)
             }
         }
     }
 
     private fun scanRows(db: SQLiteDatabase, dataset: ResolvedDataset, consume: (Cursor, List<Long?>) -> Unit) {
-        val selected = dataset.columns.map(::quote).toMutableList()
-        dataset.spec.blobFields.forEachIndexed { index, field ->
-            selected.add("length(" + quote(field.column) + ") AS __blob_size_" + index)
-        }
-        val query = "SELECT " + selected.joinToString(",") + " FROM " + quote(dataset.spec.table) +
-            " ORDER BY " + orderBy(dataset.primaryKey)
-        db.rawQuery(query, null).use { cursor ->
+        db.rawQuery(
+            "SELECT " +
+                SqlIdent.columnsWithLengths(dataset.columns, dataset.spec.blobFields.map { it.column }) +
+                " FROM " + SqlIdent.quote(dataset.spec.table, datasetTables) +
+                " ORDER BY " + SqlIdent.columnsSchema(dataset.primaryKey),
+            null,
+        ).use { cursor ->
             while (cursor.moveToNext()) {
                 val sizes = dataset.spec.blobFields.indices.map { index ->
-                    val column = cursor.getColumnIndexOrThrow("__blob_size_" + index)
+                    val column = dataset.columns.size + index
                     if (cursor.isNull(column)) null else cursor.getLong(column)
                 }
                 consume(cursor, sizes)
@@ -575,7 +583,7 @@ internal class BackupExportStore(
         val all = mutableListOf<String>()
         val primary = mutableListOf<Pair<Int, String>>()
         val declaredBlobColumns = spec.blobFields.map { it.column }.toSet()
-        db.rawQuery("PRAGMA table_info(" + quote(spec.table) + ")", null).use { cursor ->
+        db.rawQuery("PRAGMA table_info(" + SqlIdent.quote(spec.table, datasetTables) + ")", null).use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(cursor.getColumnIndexOrThrow("name"))
                 val type = cursor.getString(cursor.getColumnIndexOrThrow("type")).orEmpty().uppercase()
@@ -650,8 +658,9 @@ internal class BackupExportStore(
             val chunkSize = minOf(STORAGE_BLOB_CHUNK_BYTES.toLong(), size - offset).toInt()
             val start = offset + 1L
             val chunk = db.rawQuery(
-                "SELECT substr(" + quote(field.column) + ",?,?) FROM " + quote(table) +
-                    " WHERE " + quote(field.keyColumn) + "=?",
+                "SELECT substr(" + SqlIdent.quote(field.column, blobColumns) + ",?,?) FROM " +
+                    SqlIdent.quote(table, datasetTables) +
+                    " WHERE " + SqlIdent.quote(field.keyColumn, blobKeyColumns) + "=?",
                 arrayOf(start.toString(), chunkSize.toString(), key),
             ).use { cursor ->
                 if (!cursor.moveToFirst() || cursor.isNull(0)) {
@@ -951,10 +960,6 @@ internal class BackupExportStore(
 
     private fun encodedEnvelopeSize(value: Any): Int =
         StandardMethodCodec.INSTANCE.encodeSuccessEnvelope(value).position()
-
-    private fun orderBy(primaryKey: List<String>): String = primaryKey.joinToString(",") { quote(it) }
-
-    private fun quote(identifier: String): String = "\"" + identifier.replace("\"", "\"\"") + "\""
 
     private fun Page.toWireMap(): Map<String, Any?> = mapOf(
         "snapshotId" to snapshotId,

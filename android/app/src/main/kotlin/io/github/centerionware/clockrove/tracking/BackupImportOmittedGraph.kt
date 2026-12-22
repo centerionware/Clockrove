@@ -499,7 +499,10 @@ private fun BackupImportStore.stagedOrLocalJobId(
                 if (jobId.isNotEmpty()) return jobId
             }
         }
-        return localDb.rawQuery("SELECT job_id FROM $table WHERE id=?", arrayOf(id)).use { rows ->
+        return localDb.rawQuery(
+            "SELECT job_id FROM ${SqlIdent.quote(table, handle.catalog.keys)} WHERE id=?",
+            arrayOf(id),
+        ).use { rows ->
             if (rows.moveToFirst() && !rows.isNull(0)) rows.getString(0) else null
         }
     }
