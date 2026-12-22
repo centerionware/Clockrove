@@ -691,7 +691,7 @@ void main() {
     );
     final encoded = settings.encode();
     expect(encoded['currencySymbols'], {'USD': 'US\$'});
-    final decoded = CompanySettings.decode(encoded);
+    final decoded = CompanySettings.decode({...encoded, 'fractionDigits': 2});
     expect(decoded.currencySymbols, {'USD': 'US\$'});
   });
   testWidgets(
