@@ -481,6 +481,8 @@ internal object CurrencyCatalog {
     )
 
     fun digits(code: String): Int? = digitsByCode[code]
+    fun requireDigits(code: String): Int =
+        digitsByCode[code] ?: throw IllegalArgumentException("INVALID_CURRENCY")
     fun valid(code: String): Boolean = code in digitsByCode
 
     fun symbol(code: String, locale: Locale): String {

@@ -1,6 +1,7 @@
 // Generated from CLDR currency data and the app localization catalogs.
 // Do not edit by hand. Regenerate currency names and symbols with the
 // currency catalog update used for the localization overlays.
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
